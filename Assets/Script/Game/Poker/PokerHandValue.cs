@@ -60,6 +60,9 @@ namespace Game.Poker
         /// <summary>マークの優劣を付けずに役とキッカーを比較する。</summary>
         /// <param name="other">比較対象</param>
         /// <returns>強ければ正、同じなら0、弱ければ負</returns>
+        /// <summary>役を除いた比較値。</summary>
+        internal int TieValue => comparisonValue & 0xFFFFF;
+
         public int CompareTo(PokerHandValue other)
         {
             return comparisonValue.CompareTo(other.comparisonValue);

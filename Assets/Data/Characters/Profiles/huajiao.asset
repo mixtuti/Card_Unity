@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 262585d6a99f80b42932d59181406639, type: 3}
+  m_Name: huajiao
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Characters.CharacterData
+  CharacterId: huajiao
+  DisplayName: "\u82B1\u6912"
+  Appearance: {fileID: 11400000, guid: 6852b9d812c9dc849b2dc0ccd5e8c547, type: 2}
+  PokerAbility: {fileID: 11400000, guid: 3794d10ab7e26464486352900989b318, type: 2}
+  Description: 
+  InitiallyUnlocked: 1
+  UnlockPrice: 300

@@ -1,6 +1,10 @@
 using System;
 using System.Collections.Generic;
 using Game.Cards;
+using Framework.Abilities;
+using Framework.Abilities.UI;
+using Game.Poker.Abilities;
+using Game.Statistics;
 using Game.Cards.UI;
 using Game.Table.UI;
 using TMPro;
@@ -15,7 +19,7 @@ namespace Game.Poker
     /// アイコンやカードのデザイン、保存処理は専用コンポーネントへ任せる。
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class PokerGameController : MonoBehaviour
+    public sealed partial class PokerGameController : MonoBehaviour
     {
         /// <summary>自分、CPU1、CPU2、CPU3の表示順の席。</summary>
         [Header("席と盤面")]
@@ -76,6 +80,59 @@ namespace Game.Poker
         /// <summary>同じ局の公開演出を重複して再生しないための記録。</summary>
         private int presentedResultRound = -1;
 
+        /// <summary>能力ルールを有効にするか。</summary>
+        [Header("キャラクター能力")]
+        [SerializeField] private bool enableAbilities;
+
+        /// <summary>仮のキャラクター設定。将来は選択画面から席順に渡す。</summary>
+        [SerializeField] private PokerAbilityDefinition[] seatAbilities = new PokerAbilityDefinition[PokerMatch.SeatCount];
+
+        /// <summary>固有能力有効時に連携能力も使用するか。</summary>
+        [Header("連携・カットイン")]
+        [SerializeField] private bool enableBonds = true;
+        /// <summary>調整用の連携設定。未指定なら既定の32組を使用。</summary>
+        [SerializeField] private PokerBondCatalog bondCatalog;
+        /// <summary>共通カットインプレイヤー。未指定なら演出のみスキップ。</summary>
+        [SerializeField] private AbilityCutinPlayer cutinPlayer;
+        /// <summary>カットインの表示有無。</summary>
+        [SerializeField] private bool showAbilityCutins = true;
+        /// <summary>決着時に役・勝利演出を見せてからカットインを開始する待機秒数。</summary>
+        [SerializeField, Min(0)] private float resultCutinDelay = 0.7f;
+        /// <summary>カットインの再生中は進行操作を受け付けない。</summary>
+        private bool IsCutinPlaying => cutinPlayer != null && cutinPlayer.IsPlaying;
+        /// <summary>試合開始時に固定したキャラクターID。専用カットイン画像の検索に使う。</summary>
+        private readonly string[] matchCharacterIds = new string[PokerMatch.SeatCount];
+
+        /// <summary>任意発動ボタン。未設定の場合は標準操作欄に生成する。</summary>
+        [SerializeField] private Button abilityButton;
+        /// <summary>対象・候補を切り替えるボタン。</summary>
+        [SerializeField] private Button abilityOptionButton;
+        /// <summary>先読み・相手確認など、自分専用情報を表示する任意のテキスト。</summary>
+        [SerializeField] private TMP_Text abilityPrivateText;
+        /// <summary>能力発動や残り回数を一覧表示する任意のテキスト。</summary>
+        [SerializeField] private TMP_Text abilityLogText;
+
+        /// <summary>能力統計を永続化するか。調整用試遊ではOFFにできる。</summary>
+        [SerializeField] private bool saveAbilityStatistics = true;
+
+        /// <summary>Easy Saveの統計専用ファイル。</summary>
+        [SerializeField] private string abilityStatisticsFile = AbilityStatisticsStore.DefaultFilePath;
+
+        /// <summary>能力を再調整した場合は変更する統計用のバージョン。</summary>
+        [SerializeField] private string balanceVersion = "v2";
+
+        /// <summary>試合開始時のバランスバージョン。試合中に変更しない。</summary>
+        private string matchBalanceVersion;
+
+        /// <summary>能力の発動記録をConsoleにも表示するか。</summary>
+        [SerializeField] private bool logAbilityActivations = true;
+
+        /// <summary>能力統計の保存処理。</summary>
+        private AbilityStatisticsStore abilityStatistics;
+
+        /// <summary>この試合で記録を処理した最後の局。</summary>
+        private int recordedAbilityRound = -1;
+
         /// <summary>開始時の所持点。</summary>
         [Header("ノーマルルール")]
         [SerializeField]
@@ -119,6 +176,7 @@ namespace Game.Poker
         private void Awake()
         {
             configured = ValidateReferences();
+            if (configured) ApplyPendingSetup();
             if (!configured)
             {
                 Debug.LogError("PokerGameControllerのUI参照が未設定または重複しています。", this);
@@ -139,6 +197,13 @@ namespace Game.Poker
             foldButton.onClick.AddListener(RequestFold);
             EnsureSortButton();
             if (sortButton != null) sortButton.onClick.AddListener(CycleSortMode);
+            if (enableAbilities)
+            {
+                if (abilityButton == null) abilityButton = CreateAbilityButton("AbilityButton");
+                if (abilityOptionButton == null) abilityOptionButton = CreateAbilityButton("AbilityOptionButton");
+            }
+            if (abilityButton != null) abilityButton.onClick.AddListener(UseAbility);
+            if (abilityOptionButton != null) abilityOptionButton.onClick.AddListener(CycleAbilityOption);
 
             if (match != null) Refresh();
         }
@@ -146,13 +211,20 @@ namespace Game.Poker
         /// <summary>シーンの初期化完了後に試合を開始する。</summary>
         private void Start()
         {
-            if (configured) StartMatch();
+            if (configured)
+            {
+                playback.Paused = spectatorMode && spectatorStartPaused;
+                StartMatch();
+                if (spectatorMode) DelaySpectator();
+            }
         }
 
         /// <summary>UIイベントを解除する。</summary>
         private void OnDisable()
         {
             if (!configured) return;
+            if (cutinPlayer != null) cutinPlayer.CancelAll();
+            if (saveAbilityStatistics) abilityStatistics?.Save();
             if (seats[0] != null && seats[0].HandView != null)
                 seats[0].HandView.CardClicked -= ToggleSelection;
             if (amountButtons[0] != null) amountButtons[0].onClick.RemoveListener(ChooseOne);
@@ -166,6 +238,8 @@ namespace Game.Poker
                 sortButton.onClick.RemoveListener(CycleSortMode);
                 sortButton.gameObject.SetActive(false);
             }
+            if (abilityButton != null) { abilityButton.onClick.RemoveListener(UseAbility); abilityButton.gameObject.SetActive(false); }
+            if (abilityOptionButton != null) { abilityOptionButton.onClick.RemoveListener(CycleAbilityOption); abilityOptionButton.gameObject.SetActive(false); }
             foreach (PlayerSeatView seat in seats)
                 if (seat != null) seat.ClearEffects();
             ResetSelection();
@@ -196,10 +270,40 @@ namespace Game.Poker
         /// <summary>初期点数に戻し、新しい試合を始める。</summary>
         private void StartMatch()
         {
+            ResetMatchReward();
             ResetSelection();
             confirmingFold = false;
             presentedResultRound = -1;
-            match = new PokerMatch(initialPoints, maxRounds, includeJoker, allowRaise, useMultiplier);
+            recordedAbilityRound = -1;
+            matchBalanceVersion = balanceVersion;
+            PokerAbilitySetData[] sets = null;
+            Array.Clear(matchCharacterIds, 0, matchCharacterIds.Length);
+            for (int i = 0; i < matchCharacterIds.Length; i++)
+                if (seatAbilities != null && i < seatAbilities.Length && seatAbilities[i] != null)
+                    matchCharacterIds[i] = seatAbilities[i].CreateSnapshot().CharacterId;
+            if (enableAbilities)
+            {
+                sets = new PokerAbilitySetData[PokerMatch.SeatCount];
+                for (int i = 0; i < sets.Length; i++)
+                    if (seatAbilities != null && i < seatAbilities.Length && seatAbilities[i] != null)
+                    {
+                        sets[i] = seatAbilities[i].CreateSnapshot();
+                        matchCharacterIds[i] = sets[i].CharacterId;
+                    }
+
+                if (saveAbilityStatistics && abilityStatistics == null)
+                {
+                    string file = spectatorMode ? spectatorStatisticsFile : abilityStatisticsFile;
+                    if (spectatorMode && string.Equals(file, abilityStatisticsFile, StringComparison.OrdinalIgnoreCase))
+                        Debug.LogError("観戦統計と通常統計の保存先が同じため、観戦統計を保存しません。", this);
+                    else abilityStatistics = new AbilityStatisticsStore(file);
+                }
+            }
+            PokerBondRule[] bonds = enableAbilities && enableBonds
+                ? (bondCatalog != null ? bondCatalog.CreateSnapshot() : PokerBondPresets.Create()) : null;
+            match = new PokerMatch(initialPoints, maxRounds, includeJoker, allowRaise, useMultiplier,
+                abilitySets: sets, bondRules: bonds, allCpu: spectatorMode);
+            playback.ResetClock(Time.unscaledTime);
             Refresh();
         }
 
@@ -216,7 +320,7 @@ namespace Game.Poker
         /// <param name="amount">支払う点数</param>
         private void ChooseAmount(int amount)
         {
-            if (match == null || confirmingFold) return;
+            if (spectatorMode || IsCutinPlaying || match == null || confirmingFold) return;
             bool changed = match.Phase == PokerPhase.Bet ? match.Bet(amount) : match.Raise(amount);
             if (changed) Refresh();
         }
@@ -224,7 +328,8 @@ namespace Game.Poker
         /// <summary>現在の局面に応じてメイン操作を実行する。</summary>
         private void Advance()
         {
-            if (match == null) return;
+            if (spectatorMode) { ToggleSpectatorPause(); return; }
+            if (IsCutinPlaying || match == null) return;
 
             if (confirmingFold)
             {
@@ -240,6 +345,9 @@ namespace Game.Poker
             {
                 case PokerPhase.Exchange:
                     changed = match.Exchange(new List<int>(selected.Keys));
+                    break;
+                case PokerPhase.AfterExchange:
+                    changed = match.FinishExchange();
                     break;
                 case PokerPhase.Raise:
                     changed = match.Raise(0);
@@ -259,7 +367,7 @@ namespace Game.Poker
         /// <param name="view">操作したカード</param>
         private void ToggleSelection(CardView view)
         {
-            if (match == null || match.Phase != PokerPhase.Exchange || confirmingFold ||
+            if (spectatorMode || IsCutinPlaying || match == null || (match.Phase != PokerPhase.Exchange && match.Phase != PokerPhase.AfterExchange) || match.MustChooseAbility || confirmingFold ||
                 view == null || !view.Card.IsValid || !view.IsFaceUp) return;
 
             int id = view.Card.Id;
@@ -267,7 +375,7 @@ namespace Game.Poker
             {
                 view.SetSelected(false);
             }
-            else if (selected.Count < PokerMatch.ExchangeLimit)
+            else if (selected.Count < match.HumanSelectionLimit)
             {
                 selected.Add(id, view);
                 view.SetSelected(true);
@@ -279,7 +387,8 @@ namespace Game.Poker
         /// <summary>すべての選択を解除するか、フォールド確認を取り消す。</summary>
         private void ClearSelection()
         {
-            if (match == null) return;
+            if (spectatorMode) { StepSpectator(); return; }
+            if (IsCutinPlaying || match == null) return;
 
             if (confirmingFold)
             {
@@ -304,7 +413,8 @@ namespace Game.Poker
         /// <summary>誤操作防止のため、フォールドの確認表示を開く。</summary>
         private void RequestFold()
         {
-            if (match == null || !match.CanFold) return;
+            if (spectatorMode) { CycleSpectatorSpeed(); return; }
+            if (IsCutinPlaying || match == null || !match.CanFold) return;
             confirmingFold = true;
             RefreshControls(true);
         }
@@ -318,6 +428,8 @@ namespace Game.Poker
             HashSet<int> leaders = match.Phase == PokerPhase.Finished ? new HashSet<int>(match.GetLeaders()) : null;
             bool playResultEffects = match.Phase == PokerPhase.Result && presentedResultRound != match.Round;
             if (playResultEffects) presentedResultRound = match.Round;
+            RecordAbilityRound();
+            RefreshAbilityLog();
 
             for (int i = 0; i < seats.Length; i++)
             {
@@ -325,14 +437,15 @@ namespace Game.Poker
                 CardHandView hand = seats[i].HandView;
                 string detail;
                 PokerHandValue value = default(PokerHandValue);
-                bool showFace = seat.Active && !seat.Folded && (i == 0 || revealed);
+                bool showFace = seat.Active && !seat.Folded && (revealed || (spectatorMode ? spectatorRevealHands : i == 0));
 
                 if (showFace)
                 {
                     CardData[] cards = seat.CopyHand();
-                    hand.ShowCards(PokerHandOrder.Sort(cards, sortMode), true, i == 0 && match.Phase == PokerPhase.Exchange);
-                    value = PokerHandEvaluator.Evaluate(cards);
+                    hand.ShowCards(PokerHandOrder.Sort(cards, sortMode), true, !spectatorMode && i == 0 && (match.Phase == PokerPhase.Exchange || match.Phase == PokerPhase.AfterExchange) && !match.MustChooseAbility);
+                    value = match.EvaluateSeatHand(i);
                     detail = DescribeHand(value);
+                    if (!match.CanSeatWin(i)) detail += "（上がり条件未達）";
                 }
                 else if (seat.Active)
                 {
@@ -356,6 +469,15 @@ namespace Game.Poker
                 int delta = seat.Points - seat.RoundStartPoints;
                 string score = seat.Points + T("点", " pts");
                 if (revealed) score += " (" + (delta >= 0 ? "+" : "") + delta + ")";
+                if (revealed && abilityLogText == null)
+                {
+                    foreach (PokerAbilityRoundRecord record in match.Abilities.Records)
+                        if (record.SeatIndex == i && record.Activated)
+                            detail += " / " + record.DisplayName + " " + FormatAbilityDelta(record);
+                    foreach (PokerBondRoundRecord record in match.Bonds.Records)
+                        if (record.Activated && (record.FirstSeat == i || record.SecondSeat == i))
+                            detail += " / " + record.DisplayName;
+                }
                 seats[i].Present(score, detail);
                 bool champion = leaders != null && leaders.Contains(i);
                 bool won = match.Phase == PokerPhase.Result && seat.Won;
@@ -370,12 +492,124 @@ namespace Game.Poker
             }
 
             RefreshControls(true);
+            PublishAbilityCutins(playResultEffects);
+            PresentMatchReward();
+        }
+
+        /// <summary>固有・連携の通知を消費し、現在の席の名前とアイコンから表示データを組み立てる。</summary>
+        private void PublishAbilityCutins(bool result)
+        {
+            bool first = true;
+            while (match.Activations.TryTake(out AbilityActivation activation))
+            {
+                if (!showAbilityCutins || cutinPlayer == null) continue;
+                if (activation.ActorSeat < 0 || activation.ActorSeat >= seats.Length) continue;
+                PlayerSeatView actor = seats[activation.ActorSeat];
+                PlayerSeatView partner = activation.PartnerSeat >= 0 && activation.PartnerSeat < seats.Length
+                    ? seats[activation.PartnerSeat] : null;
+                var request = new AbilityCutinRequest(activation, actor.PlayerName, actor.PlayerIcon,
+                    partner != null ? partner.PlayerName : "", partner != null ? partner.PlayerIcon : null,
+                    matchCharacterIds[activation.ActorSeat], partner != null ? matchCharacterIds[activation.PartnerSeat] : "");
+                cutinPlayer.Enqueue(request, first && result ? resultCutinDelay : 0f);
+                first = false;
+            }
+        }
+
+        /// <summary>決着済みの局を一度だけ統計に反映する。UIの再描画では重複記録しない。</summary>
+        private void RecordAbilityRound()
+        {
+            if (match.Phase != PokerPhase.Result || recordedAbilityRound == match.Round) return;
+            recordedAbilityRound = match.Round;
+            foreach (PokerAbilityRoundRecord record in match.Abilities.Records)
+            {
+                if (saveAbilityStatistics && abilityStatistics != null)
+                    abilityStatistics.Record("poker", record.CharacterId, record.AbilityId,
+                        !spectatorMode && record.SeatIndex == PokerMatch.HumanSeat, record.OwnerWon, record.Eligible,
+                        record.Blocked, record.Activated, record.SelfDelta, record.OtherDelta, matchBalanceVersion, record.ResourceGained, record.ResourceSpent, record.Recovered);
+                if (logAbilityActivations && record.Activated)
+                    Debug.Log($"[Poker Ability] Round {record.Round} / Seat {record.SeatIndex + 1} / {record.DisplayName} {FormatAbilityDelta(record)}", this);
+            }
+            foreach (PokerBondRoundRecord record in match.Bonds.Records)
+            {
+                // ペアを1件として保存し、固有能力とIDを区別する。
+                if (saveAbilityStatistics && abilityStatistics != null)
+                    abilityStatistics.Record("poker", "bond:" + record.BondId, "bond:" + record.BondId,
+                        !spectatorMode && (record.FirstSeat == PokerMatch.HumanSeat || record.SecondSeat == PokerMatch.HumanSeat),
+                        record.EitherWon, record.Eligible, record.Blocked, record.Activated,
+                        record.FirstDelta, record.SecondDelta, matchBalanceVersion);
+                if (logAbilityActivations && record.Activated)
+                    Debug.Log($"[Poker Bond] Round {record.Round} / {record.DisplayName} / {record.Detail}", this);
+            }
+            if (saveAbilityStatistics) abilityStatistics?.Save();
+        }
+
+        /// <summary>能力一覧または発動結果を任意の専用欄に表示する。</summary>
+        private void RefreshAbilityLog()
+        {
+            if (abilityLogText == null) return;
+            List<string> lines = new List<string>();
+            bool settled = match.Phase == PokerPhase.Result || match.Phase == PokerPhase.Finished;
+            for (int i = 0; i < PokerMatch.SeatCount; i++)
+            {
+                string description = match.Abilities.Describe(i, match.Round, settled);
+                if (!string.IsNullOrEmpty(description))
+                    lines.Add(seats[i].PlayerName + " : " + description);
+            }
+            if (settled)
+                foreach (PokerAbilityRoundRecord record in match.Abilities.Records)
+                    if (record.Activated || record.ResourceGained > 0 || record.Recovered > 0)
+                        lines.Add(seats[record.SeatIndex].PlayerName + "：" + record.DisplayName + " " +
+                            (record.Activated ? FormatAbilityDelta(record) : "") +
+                            (record.ResourceGained > 0 ? " 蓄積+" + record.ResourceGained : "") +
+                            (record.Recovered > 0 ? " 回数回復+" + record.Recovered : ""));
+            var names = new string[seats.Length];
+            for (int i = 0; i < names.Length; i++) names[i] = seats[i].PlayerName;
+            lines.AddRange(match.Bonds.Describe(match.Seats, match.Round, settled, names));
+            if (settled)
+                foreach (PokerBondRoundRecord record in match.Bonds.Records)
+                    if (record.Activated)
+                        lines.Add(seats[record.FirstSeat].PlayerName + " × " + seats[record.SecondSeat].PlayerName + "：" +
+                            record.DisplayName + " " + record.Detail);
+            abilityLogText.text = string.Join("\n", lines);
+        }
+
+        /// <summary>発動による実際の増減を表示する。</summary>
+        /// <param name="record">能力発動記録</param>
+        /// <returns>自身と他者の点数増減</returns>
+        private static string FormatAbilityDelta(PokerAbilityRoundRecord record)
+        {
+            string label = record.SelfDelta != 0 ? "自身 " + record.SelfDelta.ToString("+0;-0;0") : "";
+            if (record.OtherDelta != 0)
+                label += (label.Length > 0 ? " / " : "") + "他 " + record.OtherDelta.ToString("+0;-0;0");
+            return string.IsNullOrEmpty(label) ? "発動" : label;
+        }
+
+        /// <summary>Inspectorで保存済み統計をConsoleに出力する。</summary>
+        [ContextMenu("Print Ability Statistics")]
+        private void PrintAbilityStatistics()
+        {
+            // メモリ上の値ではなく、保存されたファイルを再読込して検証する。
+            string file = spectatorMode
+                ? spectatorStatisticsFile
+                : abilityStatisticsFile;
+
+            var store = new AbilityStatisticsStore(file);
+            Debug.Log($"[Ability Stats] 保存ファイル: {file} / 読込正常: {store.IsWritable} / 保存キーあり: {store.HasSavedData} / 保存済み行数: {store.Data.Entries.Count} / 保存先: {Application.persistentDataPath}", this);
+            foreach (AbilityStatisticEntry entry in store.Data.Entries)
+            {
+                if (entry == null || entry.GameId != "poker") continue;
+                Debug.Log($"[Ability Stats] {entry.BalanceVersion} / {entry.CharacterId}/{entry.AbilityId} ({(entry.IsHuman ? "Human" : "CPU")}) " +
+                    $"参加={entry.ParticipatingRounds}, 勝利={entry.RoundWins}, 条件成立={entry.EligibleCount}, " +
+                    $"発動={entry.ActivatedCount}, 制限={entry.BlockedCount}, 発動局勝利={entry.ActivatedWinCount}, " +
+                    $"自身増減={entry.SelfPointsDelta}, 他者増減={entry.OtherPointsDelta}, 蓄積={entry.ResourceGained}, 消費={entry.ResourceSpent}, 回復={entry.Recovered}", this);
+            }
         }
 
         /// <summary>現在の局面に応じてボタンと案内を切り替える。</summary>
         /// <param name="moveFocus">EventSystemのフォーカスを移すか</param>
         private void RefreshControls(bool moveFocus)
         {
+            if (spectatorMode) { RefreshSpectatorControls(); return; }
             int limit = match.Phase == PokerPhase.Bet ? match.MaxBet : match.MaxRaise;
             bool amountsVisible = !confirmingFold && (match.Phase == PokerPhase.Bet || match.Phase == PokerPhase.Raise);
 
@@ -389,7 +623,8 @@ namespace Game.Poker
             }
 
             primaryButton.gameObject.SetActive(match.Phase != PokerPhase.Bet || confirmingFold);
-            clearButton.gameObject.SetActive(match.Phase == PokerPhase.Exchange || confirmingFold);
+            clearButton.gameObject.SetActive((match.Phase == PokerPhase.Exchange || match.Phase == PokerPhase.AfterExchange) && !match.MustChooseAbility || confirmingFold);
+            primaryButton.interactable = !match.MustChooseAbility;
             clearButton.interactable = true;
             foldButton.gameObject.SetActive(match.CanFold && !confirmingFold);
             TMP_Text clearLabel = clearButton.GetComponentInChildren<TMP_Text>(true);
@@ -414,7 +649,11 @@ namespace Game.Poker
                     case PokerPhase.Exchange:
                         primaryLabel.text = selected.Count == 0 ? T("交換せず進む", "Stand pat") : T("交換する", "Exchange");
                         statusText.text = T("交換するカードを選択 ", "Select cards to exchange ") +
-                            $"{selected.Count}/3  |  " + T("山札 ", "Deck ") + match.RemainingCards;
+                            $"{selected.Count}/{match.HumanDrawLimit}  |  " + T("山札 ", "Deck ") + match.RemainingCards;
+                        break;
+                    case PokerPhase.AfterExchange:
+                        primaryLabel.text = "能力を使わず進む";
+                        statusText.text = "能力用の札を選択して発動、または次へ";
                         break;
                     case PokerPhase.Raise:
                         primaryLabel.text = T("追加せず公開", "Check / Reveal");
@@ -422,7 +661,7 @@ namespace Game.Poker
                         break;
                     case PokerPhase.Result:
                         primaryLabel.text = T("次へ", "Next");
-                        statusText.text = WinnerNames(false) + T(" 勝利！  配当 ", " win!  Prize ") + match.LastPrize +
+                        statusText.text = (string.IsNullOrEmpty(WinnerNames(false)) ? "勝者なし" : WinnerNames(false) + T(" 勝利！", " win!")) + T(" 配当 ", " Prize ") + match.LastPrize +
                             (match.LastBonus > 0 ? T("（役ボーナス +", " (bonus +") + match.LastBonus + ")" : "");
                         break;
                     case PokerPhase.Finished:
@@ -432,6 +671,14 @@ namespace Game.Poker
                 }
             }
 
+            bool showPrivate = !confirmingFold && match.Phase != PokerPhase.Result && match.Phase != PokerPhase.Finished;
+            if (abilityPrivateText != null) abilityPrivateText.text = showPrivate ? match.AbilityPrivateInfo : "";
+            else if (showPrivate && !string.IsNullOrEmpty(match.AbilityPrivateInfo))
+                statusText.text += "\n" + match.AbilityPrivateInfo;
+            if (!string.IsNullOrEmpty(match.PublicAbilityInfo)) statusText.text += "\n" + match.PublicAbilityInfo;
+            if (match.ReverseNumbers || match.ReverseRoles)
+                titleText.text += (match.ReverseNumbers ? " | 数字反転" : "") + (match.ReverseRoles ? " | 役反転" : "");
+            RefreshAbilityButtons();
             if (sortButton != null)
             {
                 sortButton.gameObject.SetActive(!confirmingFold);
@@ -448,10 +695,79 @@ namespace Game.Poker
             }
         }
 
+        /// <summary>任意能力を発動する。無効な選択では消費しない。</summary>
+        public void UseAbility()
+        {
+            if (spectatorMode) return;
+            if (spectatorMode || IsCutinPlaying || match == null || confirmingFold) return;
+            if (match.UseHumanAbility(new List<int>(selected.Keys))) Refresh();
+            else statusText.text = "能力の対象または交換札を選択してください。";
+        }
+
+        /// <summary>能力の候補を切り替える。</summary>
+        public void CycleAbilityOption()
+        {
+            if (spectatorMode) return;
+            if (spectatorMode || IsCutinPlaying || match == null || confirmingFold) return;
+            match.CycleAbilityOption();
+            RefreshControls(false);
+        }
+
+        /// <summary>現在の能力ボタン表示を更新する。</summary>
+        private void RefreshAbilityButtons()
+        {
+            bool available = !confirmingFold && match.CanUseHumanAbility;
+            if (abilityButton != null)
+            {
+                abilityButton.gameObject.SetActive(available);
+                TMP_Text label = abilityButton.GetComponentInChildren<TMP_Text>(true);
+                if (label != null) label.text = match.MustChooseAbility ? "選択を確定" : "能力：" + match.HumanAbilityName;
+            }
+            if (abilityOptionButton != null)
+            {
+                string option = match.HumanAbilityOption;
+                abilityOptionButton.gameObject.SetActive(!confirmingFold && !string.IsNullOrEmpty(option));
+                TMP_Text label = abilityOptionButton.GetComponentInChildren<TMP_Text>(true);
+                if (label != null) label.text = option;
+            }
+        }
+
+        /// <summary>標準の横並び操作欄に任意能力用のボタンを新規作成する。</summary>
+        private Button CreateAbilityButton(string objectName)
+        {
+            Transform parent = primaryButton.transform.parent;
+            if (parent == null || parent.GetComponent<HorizontalLayoutGroup>() == null) return null;
+            GameObject go = new GameObject(objectName, typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
+            go.transform.SetParent(parent, false);
+            LayoutElement layout = go.GetComponent<LayoutElement>();
+            layout.minWidth = 120f;
+            layout.preferredWidth = 200f;
+            Image image = go.GetComponent<Image>();
+            image.color = new Color32(225, 202, 148, 255);
+            Button button = go.GetComponent<Button>();
+            button.targetGraphic = image;
+            button.colors = primaryButton.colors;
+            GameObject labelObject = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+            RectTransform rect = labelObject.GetComponent<RectTransform>();
+            rect.SetParent(go.transform, false);
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            TextMeshProUGUI label = labelObject.GetComponent<TextMeshProUGUI>();
+            label.font = primaryLabel.font;
+            label.color = new Color32(40,45,38,255);
+            label.alignment = TextAlignmentOptions.Center;
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 12f;
+            label.fontSizeMax = 24f;
+            label.raycastTarget = false;
+            return button;
+        }
+
         /// <summary>現在の表示順から次の表示順に切り替える。</summary>
         public void CycleSortMode()
         {
-            if (match == null || confirmingFold || !isActiveAndEnabled) return;
+            if (IsCutinPlaying || match == null || confirmingFold || !isActiveAndEnabled) return;
             switch (sortMode)
             {
                 case PokerHandSortMode.Rank: sortMode = PokerHandSortMode.Suit; break;
@@ -466,7 +782,7 @@ namespace Game.Poker
             for (int i = 0; i < seats.Length; i++)
             {
                 PokerSeat seat = match.Seats[i];
-                if (seat.Active && !seat.Folded && (i == 0 || revealed))
+                if (seat.Active && !seat.Folded && (revealed || (spectatorMode ? spectatorRevealHands : i == 0)))
                     seats[i].HandView.ReorderCards(PokerHandOrder.Sort(seat.CopyHand(), sortMode));
             }
 

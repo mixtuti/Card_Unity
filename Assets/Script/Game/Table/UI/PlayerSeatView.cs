@@ -50,6 +50,9 @@ namespace Game.Table.UI
         /// <summary>表示名を取得する。</summary>
         public string PlayerName => string.IsNullOrWhiteSpace(playerName) ? "Player" : playerName;
 
+        /// <summary>現在のプレイヤーアイコン。カットインなど別UIの表示にも使用できる。</summary>
+        public Sprite PlayerIcon => playerIcon;
+
         /// <summary>手札UIを取得する。</summary>
         public CardHandView HandView => handView;
 

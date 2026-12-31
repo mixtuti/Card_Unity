@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using Game.Cards;
+using Framework.Abilities;
+using Game.Poker.Abilities;
 
 namespace Game.Poker
 {
@@ -8,7 +10,7 @@ namespace Game.Poker
     /// 4人・1人操作の5枚交換ポーカーを管理する。
     /// Unityコンポーネントや外観に依存しない。将来の通信ではホスト側に配置する。
     /// </summary>
-    public sealed class PokerMatch
+    public sealed partial class PokerMatch
     {
         /// <summary>固定の席数。</summary>
         public const int SeatCount = 4;
@@ -29,6 +31,13 @@ namespace Game.Poker
         private readonly bool useMultiplier;
         /// <summary>現在の局の山札。</summary>
         private CardDeck deck;
+
+        /// <summary>試合中の能力状態。ノーマルでは空の設定。</summary>
+        public PokerAbilitySession Abilities { get; }
+        /// <summary>試合中の連携能力状態。</summary>
+        public PokerBondSession Bonds { get; }
+        /// <summary>演出用の確定通知。ルール側は再生完了を待たない。</summary>
+        public AbilityActivationQueue Activations { get; } = new AbilityActivationQueue();
 
         /// <summary>現在の進行段階。</summary>
         public PokerPhase Phase { get; private set; }
@@ -63,7 +72,7 @@ namespace Game.Poker
         /// <summary>追加参加料の上限（最大3点、支払える相手がいる額）。</summary>
         public int MaxRaise => Phase == PokerPhase.Raise ? CalculateRaiseLimit() : 0;
         /// <summary>現在の局から降りることができるか。</summary>
-        public bool CanFold => Phase == PokerPhase.Exchange || Phase == PokerPhase.Raise;
+        public bool CanFold => !AllCpu && !MustChooseAbility && (Phase == PokerPhase.Exchange || Phase == PokerPhase.Raise || Phase == PokerPhase.AfterExchange);
 
         /// <summary>指定したルールで試合を開始する。</summary>
         /// <param name="initialPoints">開始時のおやつ点（1〜1000）</param>
@@ -72,8 +81,10 @@ namespace Game.Poker
         /// <param name="allowRaise">交換後のレイズを許可するか</param>
         /// <param name="useMultiplier">役倍率を使用するか</param>
         /// <param name="random">テスト用などの乱数源</param>
+        /// <param name="abilitySets">席順の能力設定。未指定ならノーマルルール</param>
+        /// <param name="bondRules">試合で有効な連携設定。nullなら連携なし</param>
         public PokerMatch(int initialPoints = 20, int maxRounds = 8, bool includeJoker = true,
-            bool allowRaise = true, bool useMultiplier = true, Random random = null)
+            bool allowRaise = true, bool useMultiplier = true, Random random = null, PokerAbilitySetData[] abilitySets = null, PokerBondRule[] bondRules = null, bool allCpu = false)
         {
             if (initialPoints < 1 || initialPoints > 1000) throw new ArgumentOutOfRangeException(nameof(initialPoints));
             if (maxRounds < 1 || maxRounds > 100) throw new ArgumentOutOfRangeException(nameof(maxRounds));
@@ -82,6 +93,9 @@ namespace Game.Poker
             this.allowRaise = allowRaise;
             this.useMultiplier = useMultiplier;
             MaxRounds = maxRounds;
+            AllCpu = allCpu;
+            Abilities = new PokerAbilitySession(abilitySets, Activations);
+            Bonds = new PokerBondSession(abilitySets, bondRules, Abilities, Activations);
 
             for (int i = 0; i < seats.Length; i++) seats[i] = new PokerSeat { Points = initialPoints };
 
@@ -97,9 +111,10 @@ namespace Game.Poker
             if (Phase != PokerPhase.Bet || amount < 1 || amount > MaxBet) return false;
 
             foreach (PokerSeat seat in seats)
-                if (seat.Active) Pay(seat, amount);
+                if (seat.Active) { seat.EntryFee = amount; Pay(seat, amount); }
 
             Phase = PokerPhase.Exchange;
+            CpuActions(PokerPhase.Exchange);
             return true;
         }
 
@@ -108,26 +123,22 @@ namespace Game.Poker
         /// <returns>確定できたか</returns>
         public bool Exchange(IReadOnlyCollection<int> discardIds)
         {
-            if (Phase != PokerPhase.Exchange || discardIds == null || discardIds.Count > ExchangeLimit) return false;
+            if (AllCpu || MustChooseAbility) return false;
+            return ExchangeInternal(discardIds, -1);
+        }
 
-            List<int> indices = new List<int>();
-            HashSet<int> unique = new HashSet<int>();
-            CardData[] cards = seats[HumanSeat].Cards;
-
-            foreach (int id in discardIds)
-            {
-                int index = Array.FindIndex(cards, card => card.Id == id);
-                if (index < 0 || !unique.Add(id)) return false;
-                indices.Add(index);
-            }
-
-            // HashSetの列挙順序に交換結果が左右されないよう、手札順に処理する。
-            indices.Sort();
-            Draw(seats[HumanSeat], indices.ToArray());
+        /// <summary>選択したカードを通常交換し、必要なら最後の札を能力で指定する。</summary>
+        private bool ExchangeInternal(IReadOnlyCollection<int> discardIds, int forcedId)
+        {
+            if (Phase != PokerPhase.Exchange || discardIds == null || discardIds.Count > HumanDrawLimit ||
+                !TryIndices(seats[HumanSeat], discardIds, out int[] indices)) return false;
+            if (forcedId >= 0 && (indices.Length == 0 || !deck.Contains(forcedId))) return false;
+            Draw(seats[HumanSeat], indices, true, forcedId);
+            reordering = false;
+            AbilityPrivateInfo = "";
             DrawCpuHands();
-
-            if (allowRaise && CalculateRaiseLimit() > 0) Phase = PokerPhase.Raise;
-            else Settle();
+            Phase = PokerPhase.AfterExchange;
+            if (!CanUseHumanAbility) FinishExchange();
             return true;
         }
 
@@ -140,16 +151,19 @@ namespace Game.Poker
 
             if (amount > 0)
             {
-                PokerSeat player = seats[HumanSeat];
+                int actor = AllCpu ? CpuRoundActor : HumanSeat;
+                PokerSeat player = seats[actor];
                 Pay(player, amount);
                 int callers = 0;
 
-                for (int i = 1; i < seats.Length; i++)
+                for (int i = 0; i < seats.Length; i++)
                 {
+                    if (i == actor) continue;
                     PokerSeat cpu = seats[i];
                     if (!cpu.Active || cpu.Folded) continue;
 
-                    if (PokerCpu.ShouldCall(PokerHandEvaluator.Evaluate(cpu.Cards), cpu.Points, amount, random))
+                    if (PokerCpu.ShouldCall(PokerHandEvaluator.Evaluate(cpu.Cards), cpu.Points, amount, random) &&
+                        (cpuKnownRank[i] == 0 || (int)PokerHandEvaluator.Evaluate(cpu.Cards).Rank >= cpuKnownRank[i] || amount == 1))
                     {
                         Pay(cpu, amount);
                         callers++;
@@ -177,7 +191,8 @@ namespace Game.Poker
             if (!CanFold) return false;
             seats[HumanSeat].Folded = true;
 
-            if (Phase == PokerPhase.Exchange) DrawCpuHands();
+            if (Phase == PokerPhase.Exchange) { DrawCpuHands(); CpuActions(PokerPhase.AfterExchange); }
+            else if (Phase == PokerPhase.AfterExchange) CpuActions(PokerPhase.AfterExchange);
 
             Settle();
             return true;
@@ -191,7 +206,7 @@ namespace Game.Poker
             int survivors = 0;
             foreach (PokerSeat seat in seats) if (seat.Points > 0) survivors++;
 
-            if (Round >= MaxRounds || seats[HumanSeat].Points == 0 || survivors <= 1)
+            if (Round >= MaxRounds || (!AllCpu && seats[HumanSeat].Points == 0) || survivors <= 1)
             {
                 Phase = PokerPhase.Finished;
             }
@@ -227,6 +242,7 @@ namespace Game.Poker
         /// <summary>新しい山札で局を開始し、脱落していない人に5枚ずつ配る。</summary>
         private void DealRound()
         {
+            ResetAbilityRound();
             deck = new CardDeck(includeJoker, random);
             deck.Shuffle();
             Pot = 0;
@@ -239,6 +255,7 @@ namespace Game.Poker
                 seat.Active = seat.Points > 0;
                 seat.RoundStartPoints = seat.Points;
                 seat.Paid = 0;
+                seat.EntryFee = 0;
                 seat.Folded = false;
                 seat.Won = false;
                 seat.ExchangeCount = 0;
@@ -249,7 +266,9 @@ namespace Game.Poker
                 foreach (PokerSeat seat in seats)
                     if (seat.Active) seat.Cards[i] = deck.Draw();
 
+            foreach (PokerSeat seat in seats) if (seat.Active) seat.InitialRank = PokerHandEvaluator.Evaluate(seat.Cards).Rank;
             Phase = PokerPhase.Bet;
+            CpuActions(PokerPhase.Bet);
         }
 
         /// <summary>点数を場に移す。</summary>
@@ -265,29 +284,60 @@ namespace Game.Poker
         /// <summary>CPUをそれぞれ自身の手札だけで交換する。</summary>
         private void DrawCpuHands()
         {
-            for (int i = 1; i < seats.Length; i++)
-                if (seats[i].Active && !seats[i].Folded)
-                    Draw(seats[i], PokerCpu.ChooseDiscards(seats[i].Cards));
+            for (int step = AllCpu ? 0 : 1; step < seats.Length; step++)
+            {
+                int i = AllCpu ? (CpuRoundActor + step) % seats.Length : step;
+                if (!seats[i].Active || seats[i].Folded) continue;
+                int[] indices = PokerCpu.ChooseDiscards(seats[i].Cards);
+                Array.Resize(ref indices, Math.Min(indices.Length, Abilities.DrawLimit(i, ExchangeLimit)));
+                indices = CpuPeekDiscards(i, indices);
+                Array.Resize(ref indices, Math.Min(indices.Length, deck.RemainingCount));
+                int forced = -1;
+                PokerAbilityRule rule = Abilities.ActionRule(i);
+                if (indices.Length > 0 && rule != null &&
+                    (rule.Action == PokerAbilityAction.AttractJoker || rule.Action == PokerAbilityAction.ChooseDraw) &&
+                    CanUseAction(i, PokerPhase.Exchange))
+                {
+                    if (rule.Action == PokerAbilityAction.AttractJoker && includeJoker) forced = CardData.JokerId;
+                    else
+                    {
+                        CardData[] choices = deck.Peek(rule.ActionAmount, indices.Length - 1);
+                        if (choices.Length > 0)
+                        {
+                            CardData best = choices[0];
+                            foreach (CardData c in choices) if (c.IsJoker || PokerHandEvaluator.RankValue(c) > PokerHandEvaluator.RankValue(best)) best = c;
+                            forced = best.Id;
+                        }
+                    }
+                    if (forced >= 0) { Abilities.CommitAction(i, Round); if (forced == CardData.JokerId) PublicAbilityInfo = "Player " + (i + 1) + "：ジョーカーを引き寄せた！"; }
+                }
+                Draw(seats[i], indices, true, forced);
+            }
         }
 
-        /// <summary>指定された位置の札を山札から交換する。捨て札は山へ戻さない。</summary>
-        /// <param name="seat">交換する席</param>
-        /// <param name="indices">有効な交換添字</param>
-        private void Draw(PokerSeat seat, int[] indices)
+        /// <summary>指定された位置の札を交換する。追加交換は通常交換枚数を変更しない。</summary>
+        private void Draw(PokerSeat seat, int[] indices, bool normal = true, int forcedId = -1)
         {
-            CardData[] replacements = deck.DrawCards(indices.Length);
-            for (int i = 0; i < indices.Length; i++) seat.Cards[indices[i]] = replacements[i];
-            seat.ExchangeCount = indices.Length;
+            CardData forced = default(CardData);
+            if (forcedId >= 0 && !deck.TryTake(forcedId, out forced)) throw new InvalidOperationException("指定札が山札にありません。");
+            CardData[] replacements = deck.DrawCards(indices.Length - (forced.IsValid ? 1 : 0));
+            for (int i = 0; i < indices.Length; i++)
+            {
+                discards.Add(seat.Cards[indices[i]]);
+                seat.Cards[indices[i]] = i < replacements.Length ? replacements[i] : forced;
+            }
+            if (normal) seat.ExchangeCount = indices.Length;
         }
 
         /// <summary>現在追加できる参加料を計算する。</summary>
         /// <returns>0〜3点</returns>
         private int CalculateRaiseLimit()
         {
+            int actor = AllCpu ? CpuRoundActor : HumanSeat;
             int maxOpponent = 0;
-            for (int i = 1; i < seats.Length; i++)
-                if (seats[i].Active && !seats[i].Folded) maxOpponent = Math.Max(maxOpponent, seats[i].Points);
-            return Math.Min(3, Math.Min(seats[HumanSeat].Points, maxOpponent));
+            for (int i = 0; i < seats.Length; i++)
+                if (i != actor && seats[i].Active && !seats[i].Folded) maxOpponent = Math.Max(maxOpponent, seats[i].Points);
+            return Math.Min(3, Math.Min(seats[actor].Points, maxOpponent));
         }
 
         /// <summary>公開対象の役を比較し、同点分配と役倍率を一度だけ適用する。</summary>
@@ -297,20 +347,34 @@ namespace Game.Poker
             PokerHandValue best = default(PokerHandValue);
             int contenders = 0;
 
-            foreach (PokerSeat seat in seats)
+            int bestSeat = -1;
+            for (int i = 0; i < seats.Length; i++)
             {
+                PokerSeat seat = seats[i];
                 if (!seat.Active || seat.Folded) continue;
                 contenders++;
-                PokerHandValue value = PokerHandEvaluator.Evaluate(seat.Cards);
-                int comparison = winners.Count == 0 ? 1 : value.CompareTo(best);
-
+                if (!Abilities.CanWin(i, seat.Cards)) continue;
+                PokerHandValue value = Abilities.EvaluateHand(i, seat.Cards);
+                seat.FinalRank = value.Rank;
+                int comparison = bestSeat < 0 ? 1 : CompareAbilityHands(i, value, bestSeat, best);
                 if (comparison > 0)
                 {
                     best = value;
+                    bestSeat = i;
                     winners.Clear();
                 }
-
                 if (comparison >= 0) winners.Add(seat);
+            }
+
+            // 全員が特殊上がり条件を満たさない場合は参加料を返却し、勝者なしで精算する。
+            if (winners.Count == 0)
+            {
+                foreach (PokerSeat seat in seats) if (seat.Active) { seat.Points += seat.Paid; seat.Paid = 0; }
+                Pot = LastPrize = LastBonus = 0;
+                Abilities.ApplySettlement(Round, seats);
+                Bonds.ApplySettlement(Round, seats);
+                Phase = PokerPhase.Result;
+                return;
             }
 
             FoldWin = contenders == 1;
@@ -328,6 +392,9 @@ namespace Game.Poker
             }
 
             Pot = 0;
+            // 通常の役判定・配当は変更せず、能力精算後に結果を公開する。
+            Abilities.ApplySettlement(Round, seats);
+            Bonds.ApplySettlement(Round, seats);
             Phase = PokerPhase.Result;
         }
 

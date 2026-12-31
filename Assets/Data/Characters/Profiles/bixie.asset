@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 262585d6a99f80b42932d59181406639, type: 3}
+  m_Name: bixie
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Characters.CharacterData
+  CharacterId: bixie
+  DisplayName: "\u8F9F\u90AA"
+  Appearance: {fileID: 11400000, guid: 83392c02a35dc7f418e2c97d381d066c, type: 2}
+  PokerAbility: {fileID: 11400000, guid: fb275de0c69a117459bc952b6e1e3833, type: 2}
+  Description: 
+  InitiallyUnlocked: 1
+  UnlockPrice: 300

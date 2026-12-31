@@ -12,6 +12,9 @@ namespace Game.Poker
         /// <summary>その局の配札時の点数。</summary>
         public int RoundStartPoints { get; internal set; }
 
+        /// <summary>通常参加料。レイズの追加料を含まない。</summary>
+        public int EntryFee { get; internal set; }
+
         /// <summary>その局に支払った参加料。</summary>
         public int Paid { get; internal set; }
 
@@ -20,6 +23,12 @@ namespace Game.Poker
 
         /// <summary>この局から降りたか。</summary>
         public bool Folded { get; internal set; }
+
+        /// <summary>配牌直後の役。</summary>
+        public PokerHandRank InitialRank { get; internal set; }
+
+        /// <summary>決着時の能力込み役。</summary>
+        public PokerHandRank FinalRank { get; internal set; }
 
         /// <summary>交換した枚数。</summary>
         public int ExchangeCount { get; internal set; }

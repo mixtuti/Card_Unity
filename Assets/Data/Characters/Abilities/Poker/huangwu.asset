@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 63cd75f3fa0e71e45a99bf45e51a50f1, type: 3}
+  m_Name: huangwu
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Poker.Abilities.PokerAbilityDefinition
+  characterId: huangwu
+  displayName: "\u9EC4\u4E94"
+  rules:
+  - AbilityId: improve
+    DisplayName: "\u4FEE\u7DF4\u306E\u6210\u679C"
+    Priority: 0
+    Condition: 6
+    ConditionValue: 1
+    MaxUses: 0
+    CooldownRounds: 0
+    Metric: 3
+    Minimum: 1
+    Maximum: -1
+    SecondaryMetric: 0
+    SecondaryMinimum: 0
+    SecondaryMaximum: -1
+    Outcome: 0
+    MetricSuit: 2
+    MetricRank: 7
+    NormalDrawLimit: -1
+    LimitNormalDraw: 0
+    RequireSpecialHand: 0
+    SameRankPriority: 0
+    CounterLimit: 0
+    CounterGain: 1
+    CounterMinRole: 0
+    SpendCounterOnSettlement: 0
+    Action: 0
+    ActionAmount: 1
+    RechargeRounds: 0
+    ActionCounterCost: 0
+    ActionLossStreak: 0
+    TargetCooldown: 0
+    ProtectRedPair: 0
+    SettleAfterAction: 0
+    Effects:
+    - Target: 0
+      Type: 3
+      Points: 0
+      SoleLastPoints: 0
+      RefundPercent: 100
+      WinBonus: 0
+      Thresholds:
+      - Minimum: 1
+        Points: 1
+      - Minimum: 2
+        Points: 2
+      MaximumPoints: 0

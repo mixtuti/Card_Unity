@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 262585d6a99f80b42932d59181406639, type: 3}
+  m_Name: taowu
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Characters.CharacterData
+  CharacterId: taowu
+  DisplayName: "\u68BC\u674C"
+  Appearance: {fileID: 11400000, guid: da7f0cdcce2ad704683f74049741ed22, type: 2}
+  PokerAbility: {fileID: 11400000, guid: 5c65e36bed94b9449bdf7a6cea24c870, type: 2}
+  Description: 
+  InitiallyUnlocked: 1
+  UnlockPrice: 300

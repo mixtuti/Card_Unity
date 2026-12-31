@@ -93,6 +93,103 @@ namespace Game.Cards
         }
 
         /// <summary>
+        /// 指定IDのカードが現在の山札に存在するかを確認する。
+        /// </summary>
+        /// <param name="id">検索するカードID</param>
+        /// <returns>存在する場合はtrue</returns>
+        public bool Contains(int id)
+        {
+            return cards.Exists(card => card.Id == id);
+        }
+
+        /// <summary>
+        /// 山札を消費せず、次に引く順序でカードを取得する。
+        /// </summary>
+        /// <param name="count">取得する最大枚数</param>
+        /// <param name="offset">先頭から読み飛ばす枚数</param>
+        /// <returns>取得できたカードの独立した配列</returns>
+        /// <exception cref="ArgumentOutOfRangeException">枚数または位置が負の場合</exception>
+        public CardData[] Peek(int count, int offset = 0)
+        {
+            if (count < 0) throw new ArgumentOutOfRangeException(nameof(count));
+            if (offset < 0) throw new ArgumentOutOfRangeException(nameof(offset));
+            int length = Math.Min(count, Math.Max(0, cards.Count - offset));
+            CardData[] result = new CardData[length];
+            for (int i = 0; i < length; i++)
+            {
+                result[i] = cards[cards.Count - 1 - offset - i];
+            }
+            return result;
+        }
+
+        /// <summary>
+        /// 山札の先頭部分を指定されたドロー順に並べ替える。
+        /// </summary>
+        /// <param name="order">現在の先頭部分と同じカードからなる新しい順序</param>
+        /// <exception cref="ArgumentNullException">順序がnullの場合</exception>
+        /// <exception cref="ArgumentException">枚数またはカードの構成が一致しない場合</exception>
+        public void ReorderTop(IReadOnlyList<CardData> order)
+        {
+            if (order == null) throw new ArgumentNullException(nameof(order));
+            if (order.Count > cards.Count) throw new ArgumentException("山札の枚数が不足しています。", nameof(order));
+            HashSet<int> expected = new HashSet<int>();
+            foreach (CardData card in Peek(order.Count)) expected.Add(card.Id);
+            CardData[] validated = new CardData[order.Count];
+            for (int i = 0; i < order.Count; i++)
+            {
+                CardData card = order[i];
+                if (!card.IsValid || !expected.Remove(card.Id))
+                    throw new ArgumentException("山札先頭のカード構成が一致しません。", nameof(order));
+                validated[i] = card;
+            }
+            // 検証完了後にだけ変更し、失敗時の部分更新を防ぐ。
+            for (int i = 0; i < validated.Length; i++)
+                cards[cards.Count - 1 - i] = validated[i];
+        }
+
+        /// <summary>
+        /// 指定IDのカードを山札の任意の位置から取り出す。
+        /// </summary>
+        /// <param name="id">取り出すカードID</param>
+        /// <param name="card">取得したカード。存在しない場合は未設定値</param>
+        /// <returns>取得できた場合はtrue</returns>
+        public bool TryTake(int id, out CardData card)
+        {
+            int index = cards.FindIndex(candidate => candidate.Id == id);
+            if (index < 0)
+            {
+                card = default(CardData);
+                return false;
+            }
+            card = cards[index];
+            cards.RemoveAt(index);
+            return true;
+        }
+
+        /// <summary>
+        /// 使用済みカードを山札に戻し、既存の乱数源でシャッフルする。
+        /// </summary>
+        /// <param name="returnedCards">山札に戻すカード一覧</param>
+        /// <remarks>手札や捨て札からの除去は呼び出し側で管理する。</remarks>
+        /// <exception cref="ArgumentNullException">カード一覧がnullの場合</exception>
+        /// <exception cref="ArgumentException">無効札、重複札、使用不可のジョーカーが含まれる場合</exception>
+        public void ReturnAndShuffle(IEnumerable<CardData> returnedCards)
+        {
+            if (returnedCards == null) throw new ArgumentNullException(nameof(returnedCards));
+            HashSet<int> ids = new HashSet<int>();
+            foreach (CardData card in cards) ids.Add(card.Id);
+            List<CardData> validated = new List<CardData>();
+            foreach (CardData card in returnedCards)
+            {
+                if (!card.IsValid || (card.IsJoker && !includeJoker) || !ids.Add(card.Id))
+                    throw new ArgumentException("無効または重複したカードは山札に戻せません。", nameof(returnedCards));
+                validated.Add(card);
+            }
+            cards.AddRange(validated);
+            Shuffle();
+        }
+
+        /// <summary>
         /// 山札の先頭からカードを1枚引く。
         /// </summary>
         /// <param name="card">引いたカード。山札が空の場合は無効カード</param>

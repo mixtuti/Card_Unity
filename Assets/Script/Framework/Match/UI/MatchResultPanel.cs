@@ -1,0 +1,159 @@
+using System;
+using DG.Tweening;
+using Framework.Abilities.UI;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace Framework.Match.UI
+{
+    /// <summary>確定済みの試合結果を表示する。報酬保存やゲームルールには依存しない。</summary>
+    public sealed class MatchResultPanel : MonoBehaviour
+    {
+        [SerializeField, Min(0)] private float enterSeconds = 0.25f;
+        [SerializeField, Min(0)] private float countSeconds = 1.2f;
+        [SerializeField, Min(0)] private float frameWidth = 4f;
+        private TMP_FontAsset font;
+        private CanvasGroup group;
+        private Tween animation;
+        private RectTransform content;
+        private GameObject previousFocus;
+        private Action finishCount;
+
+        /// <summary>既存Canvasの上に共通リザルトを生成する。</summary>
+        public static MatchResultPanel Create(Transform parent, TMP_FontAsset font)
+        {
+            var root = new GameObject("MatchResultPanel", typeof(RectTransform), typeof(CanvasGroup), typeof(Image), typeof(MatchResultPanel));
+            root.transform.SetParent(parent, false);
+            var view = root.GetComponent<MatchResultPanel>();
+            view.font = font;
+            view.group = root.GetComponent<CanvasGroup>();
+            root.GetComponent<Image>().color = new Color(0.025f, 0.06f, 0.045f, 0.94f);
+            Stretch((RectTransform)root.transform, Vector2.zero, Vector2.one);
+            root.SetActive(false);
+            return view;
+        }
+
+        /// <summary>確定済みの報酬をアニメーション表示する。再生中に保存は行わない。</summary>
+        public void Show(MatchResultEntry[] entries, int rounds, int maxRounds, int coins, long balance, bool saved, string message, Action replay, Action title)
+        {
+            Hide();
+            if (group == null) group = GetComponent<CanvasGroup>();
+            if (group == null) group = gameObject.AddComponent<CanvasGroup>();
+            previousFocus = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+            gameObject.SetActive(true);
+            transform.SetAsLastSibling();
+            group.alpha = 0;
+            group.blocksRaycasts = true;
+            group.interactable = true;
+            content = Rect(transform, "Content", new Vector2(0.12f, 0.04f), new Vector2(0.88f, 0.96f));
+            Text(content, "Title", "RESULT", 38, new Vector2(0, .88f), Vector2.one, new Color(1f,.86f,.53f));
+            Text(content, "Rounds", $"消化局数 {rounds} / {maxRounds}", 23, new Vector2(0,.80f), new Vector2(1,.88f), Color.white);
+            for (int i = 0; i < entries.Length; i++)
+            {
+                MatchResultEntry entry = entries[i];
+                float top = .78f - i * .43f / entries.Length;
+                float bottom = top - .40f / entries.Length;
+                RectTransform row = Rect(content, "Rank" + i, new Vector2(0,bottom), new Vector2(1,top));
+                Color theme = entry.Appearance != null ? entry.Appearance.PrimaryColor : new Color(.3f,.5f,.4f);
+                Color accent = entry.Appearance != null ? entry.Appearance.AccentColor : new Color(1f,.84f,.5f);
+                row.gameObject.AddComponent<Image>().color = Color.Lerp(new Color(.09f,.15f,.12f), theme, .28f);
+                Text(row,"Rank",entry.Rank + "位",30,Vector2.zero,new Vector2(.17f,1),accent);
+                RectTransform icon = Rect(row,"Icon",new Vector2(.18f,.05f),new Vector2(.32f,.95f));
+                Sprite sprite = entry.Icon;
+                if (entry.Appearance != null)
+                {
+                    Sprite expression = entry.Rank == 1 ? entry.Appearance.HappyIcon : entry.Appearance.SadIcon;
+                    if (expression != null) sprite = expression;
+                    else if (entry.Appearance.NormalIcon != null) sprite = entry.Appearance.NormalIcon;
+                }
+                CircularCutinPortrait.Create(icon.gameObject.AddComponent<Image>()).Apply(sprite,accent,frameWidth,entry.Appearance);
+                Text(row,"Name",entry.Name + (entry.IsPlayer ? "  (YOU)" : ""),28,new Vector2(.33f,0),new Vector2(.75f,1),Color.white);
+                Text(row,"Points",entry.Points + "点",30,new Vector2(.76f,0),Vector2.one,accent);
+            }
+            TMP_Text reward = Text(content,"Reward",saved ? "獲得コイン +0" : message,32,new Vector2(0,.22f),new Vector2(1,.34f),new Color(1f,.83f,.4f));
+            long before = balance - coins;
+            TMP_Text wallet = Text(content,"Wallet",saved ? "所持コイン " + before.ToString("N0") : "",22,new Vector2(0,.14f),new Vector2(1,.22f),Color.white);
+            finishCount = () => { if (saved) { reward.text = "獲得コイン +" + coins.ToString("N0"); wallet.text = "所持コイン " + balance.ToString("N0"); } };
+            Button skip = MakeButton(content,"演出スキップ",new Vector2(0,0),new Vector2(.30f,.11f),CompleteAnimation);
+            Button again = MakeButton(content,"もう一度遊ぶ",new Vector2(.35f,0),new Vector2(.65f,.11f),() => { CompleteAnimation(); replay?.Invoke(); });
+            if (title != null) MakeButton(content,"タイトルへ",new Vector2(.70f,0),new Vector2(1,.11f),() => { CompleteAnimation(); title(); });
+            if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(again.gameObject);
+            Sequence sequence = DOTween.Sequence().SetUpdate(true);
+            sequence.Append(group.DOFade(1,enterSeconds));
+            if (saved && coins > 0)
+                sequence.Append(DOTween.To(() => 0, value => { reward.text = "獲得コイン +" + value.ToString("N0"); wallet.text = "所持コイン " + (before + value).ToString("N0"); },coins,countSeconds).SetEase(Ease.OutCubic));
+            sequence.OnComplete(() => finishCount?.Invoke());
+            animation = sequence;
+        }
+
+        /// <summary>演出を即座に完了する。残高は変更しない。</summary>
+        public void CompleteAnimation()
+        {
+            animation?.Kill();
+            animation = null;
+            group.alpha = 1;
+            finishCount?.Invoke();
+        }
+
+        /// <summary>表示を終了して生成済みのUIを破棄する。</summary>
+        public void Hide()
+        {
+            animation?.Kill();
+            animation = null;
+            finishCount = null;
+            if (content != null) { content.gameObject.SetActive(false); Destroy(content.gameObject); content = null; }
+            gameObject.SetActive(false);
+            if (EventSystem.current != null && previousFocus != null && previousFocus.activeInHierarchy)
+                EventSystem.current.SetSelectedGameObject(previousFocus);
+            previousFocus = null;
+        }
+
+        private void OnDestroy() => animation?.Kill();
+
+        private static void Stretch(RectTransform rect, Vector2 min, Vector2 max)
+        {
+            rect.anchorMin = min;
+            rect.anchorMax = max;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+        }
+
+        private static RectTransform Rect(Transform parent, string name, Vector2 min, Vector2 max)
+        {
+            var obj = new GameObject(name,typeof(RectTransform));
+            obj.transform.SetParent(parent,false);
+            var rect = (RectTransform)obj.transform;
+            Stretch(rect,min,max);
+            return rect;
+        }
+
+        private TMP_Text Text(Transform parent, string name, string value, float size, Vector2 min, Vector2 max, Color color)
+        {
+            var label = Rect(parent,name,min,max).gameObject.AddComponent<TextMeshProUGUI>();
+            if (font != null) label.font = font;
+            label.text = value;
+            label.fontSize = size;
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 10;
+            label.fontSizeMax = size;
+            label.alignment = TextAlignmentOptions.Center;
+            label.color = color;
+            label.raycastTarget = false;
+            return label;
+        }
+
+        private Button MakeButton(Transform parent, string caption, Vector2 min, Vector2 max, Action action)
+        {
+            RectTransform rect = Rect(parent,caption,min,max);
+            Image image = rect.gameObject.AddComponent<Image>();
+            image.color = new Color(.74f,.62f,.38f);
+            Button button = rect.gameObject.AddComponent<Button>();
+            button.targetGraphic = image;
+            Text(rect,"Label",caption,24,Vector2.zero,Vector2.one,new Color(.09f,.15f,.12f));
+            button.onClick.AddListener(() => action());
+            return button;
+        }
+    }
+}

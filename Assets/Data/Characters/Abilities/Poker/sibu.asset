@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 63cd75f3fa0e71e45a99bf45e51a50f1, type: 3}
+  m_Name: sibu
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Poker.Abilities.PokerAbilityDefinition
+  characterId: sibu
+  displayName: "\u56DB\u4E0D\u50CF"
+  rules:
+  - AbilityId: shop_service
+    DisplayName: "\u9E7F\u4EBA\u5E97\u306E\u30B5\u30FC\u30D3\u30B9"
+    Priority: 0
+    Condition: 3
+    ConditionValue: 3
+    MaxUses: 0
+    CooldownRounds: 0
+    Effects:
+    - Target: 0
+      Type: 0
+      Points: 3
+      SoleLastPoints: 0
+      RefundPercent: 100
+    - Target: 2
+      Type: 0
+      Points: 1
+      SoleLastPoints: 0
+      RefundPercent: 100

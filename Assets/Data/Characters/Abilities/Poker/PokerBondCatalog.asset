@@ -1,0 +1,719 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 96ee23c901c6fb64387f5bd41d74f1c3, type: 3}
+  m_Name: PokerBondCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Poker.Abilities.PokerBondCatalog
+  rules:
+  - BondId: brothers
+    DisplayName: "\u8C94\u8C85\u306E\u7D46"
+    FirstCharacterId: tianlu
+    SecondCharacterId: bixie
+    Condition: 0
+    Points: 1
+    MaxUses: 2
+    CooldownRounds: 0
+    Priority: 0
+    RequireUnfolded: 0
+    DrawMinimum: 1
+    RankMinimum: 1
+    PointsMaximum: 12
+    LossStreakMinimum: 2
+    CardMinimum: 1
+    SecondCardMinimum: 3
+    Suit: 3
+    SpecialRank: 2
+    FirstAbilityId: 
+    SecondAbilityId: 
+    ExtraUses: 1
+    CooldownReduction: 1
+  - BondId: knight
+    DisplayName: "\u9A0E\u58EB\u3068\u82B1\u306E\u7D04\u675F"
+    FirstCharacterId: zhuangzhuang
+    SecondCharacterId: lizhi
+    Condition: 1
+    Points: 0
+    MaxUses: 1
+    CooldownRounds: 0
+    Priority: 0
+    RequireUnfolded: 0
+    DrawMinimum: 1
+    RankMinimum: 1
+    PointsMaximum: 12
+    LossStreakMinimum: 2
+    CardMinimum: 1
+    SecondCardMinimum: 3
+    Suit: 3
+    SpecialRank: 2
+    FirstAbilityId: extra_draw
+    SecondAbilityId: purify
+    ExtraUses: 1
+    CooldownReduction: 1
+  - BondId: dragons
+    DisplayName: "\u9F8D\u732B\u5144\u5F1F\u306E\u9023\u643A"
+    FirstCharacterId: erliang
+    SecondCharacterId: bajin
+    Condition: 2
+    Points: 1
+    MaxUses: 2
+    CooldownRounds: 0
+    Priority: 0
+    RequireUnfolded: 0
+    DrawMinimum: 1
+    RankMinimum: 1
+    PointsMaximum: 12
+    LossStreakMinimum: 2
+    CardMinimum: 1
+    SecondCardMinimum: 3
+    Suit: 3
+    SpecialRank: 2
+    FirstAbilityId: 
+    SecondAbilityId: 
+    ExtraUses: 1
+    CooldownReduction: 1
+  - BondId: reunion
+    DisplayName: "\u518D\u4F1A\u306E\u8A93\u3044"
+    FirstCharacterId: maomaolei
+    SecondCharacterId: panhu
+    Condition: 3
+    Points: 2
+    MaxUses: 1
+    CooldownRounds: 0
+    Priority: 0
+    RequireUnfolded: 0
+    DrawMinimum: 1
+    RankMinimum: 1
+    PointsMaximum: 12
+    LossStreakMinimum: 2
+    CardMinimum: 1
+    SecondCardMinimum: 3
+    Suit: 3
+    SpecialRank: 2
+    FirstAbilityId: 
+    SecondAbilityId: 
+    ExtraUses: 1
+    CooldownReduction: 1
+  - BondId: friends
+    DisplayName: "\u53CC\u5C3E\u3068\u5E7B\u72D0"
+    FirstCharacterId: hetao
+    SecondCharacterId: meimei
+    Condition: 4
+    Points: 1
+    MaxUses: 2
+    CooldownRounds: 0
+    Priority: 0
+    RequireUnfolded: 0
+    DrawMinimum: 1
+    RankMinimum: 1
+    PointsMaximum: 12
+    LossStreakMinimum: 2
+    CardMinimum: 1
+    SecondCardMinimum: 3
+    Suit: 3
+    SpecialRank: 2
+    FirstAbilityId: 
+    SecondAbilityId: 
+    ExtraUses: 1
+    CooldownReduction: 1
+  - BondId: judge
+    DisplayName: "\u5730\u5E9C\u306E\u76F8\u68D2"
+    FirstCharacterId: diting
+    SecondCharacterId: chugou
+    Condition: 5
+    Points: 1
+    MaxUses: 2
+    CooldownRounds: 0
+    Priority: 0
+    RequireUnfolded: 0
+    DrawMinimum: 1
+    RankMinimum: 1
+    PointsMaximum: 12
+    LossStreakMinimum: 2
+    CardMinimum: 1
+    SecondCardMinimum: 3
+    Suit: 3
+    SpecialRank: 2
+    FirstAbilityId: 
+    SecondAbilityId: 
+    ExtraUses: 1
+    CooldownReduction: 1
+  - BondId: harvest
+    DisplayName: "\u798F\u3092\u547C\u3076\u4FBF\u308A"
+    FirstCharacterId: fuzai
+    SecondCharacterId: xiangtai
+    Condition: 6
+    Points: 1
+    MaxUses: 1
+    CooldownRounds: 0
+    Priority: 0
+    RequireUnfolded: 0
+    DrawMinimum: 1
+    RankMinimum: 1
+    PointsMaximum: 12
+    LossStreakMinimum: 2
+    CardMinimum: 2
+    SecondCardMinimum: 3
+    Suit: 3
+    SpecialRank: 2
+    FirstAbilityId: 
+    SecondAbilityId: 
+    ExtraUses: 1
+    CooldownReduction: 1
+  - BondId: hospitality
+    DisplayName: "\u9E7F\u4EBA\u5E97\u306E\u304A\u3082\u3066\u306A\u3057"
+    FirstCharacterId: sibu
+    SecondCharacterId: tuye
+    Condition: 7
+    Points: 1
+    MaxUses: 1
+    CooldownRounds: 0
+    Priority: 0
+    RequireUnfolded: 0
+    DrawMinimum: 1
+    RankMinimum: 1
+    PointsMaximum: 12
+    LossStreakMinimum: 2
+    CardMinimum: 1
+    SecondCardMinimum: 3
+    Suit: 3
+    SpecialRank: 2
+    FirstAbilityId: 
+    SecondAbilityId: 
+    ExtraUses: 1
+    CooldownReduction: 1
+  - BondId: family
+    DisplayName: "\u5C0F\u3055\u306A\u53CB\u306E\u7D46"
+    FirstCharacterId: fuzai
+    SecondCharacterId: hetao
+    Condition: 8
+    Points: 1
+    MaxUses: 1
+    CooldownRounds: 0
+    Priority: 0
+    RequireUnfolded: 0
+    DrawMinimum: 1
+    RankMinimum: 1
+    PointsMaximum: 12
+    LossStreakMinimum: 2
+    CardMinimum: 1
+    SecondCardMinimum: 3
+    Suit: 3
+    SpecialRank: 2
+    FirstAbilityId: 
+    SecondAbilityId: 
+    ExtraUses: 1
+    CooldownReduction: 1
+  - BondId: justice
+    DisplayName: "\u6B63\u90AA\u306E\u305B\u3081\u304E\u5408\u3044"
+    FirstCharacterId: xiezhi
+    SecondCharacterId: qiongqi
+    Condition: 9
+    Points: 1
+    MaxUses: 1
+    CooldownRounds: 0
+    Priority: 0
+    RequireUnfolded: 0
+    DrawMinimum: 1
+    RankMinimum: 2
+    PointsMaximum: 12
+    LossStreakMinimum: 2
+    CardMinimum: 1
+    SecondCardMinimum: 3
+    Suit: 3
+    SpecialRank: 2
+    FirstAbilityId: 
+    SecondAbilityId: 
+    ExtraUses: 1
+    CooldownReduction: 1
+  - BondId: underworld
+    DisplayName: "\u51A5\u754C\u306E\u304A\u5B88\u308A"
+    FirstCharacterId: diting
+    SecondCharacterId: kuloumao
+    Condition: 10
+    Points: 2
+    MaxUses: 1
+    CooldownRounds: 0
+    Priority: 0
+    RequireUnfolded: 0
+    DrawMinimum: 1
+    RankMinimum: 1
+    PointsMaximum: 12
+    LossStreakMinimum: 2
+    CardMinimum: 1
+    SecondCardMinimum: 3
+    Suit: 3
+    SpecialRank: 2
+    FirstAbilityId: 
+    SecondAbilityId: 
+    ExtraUses: 1
+    CooldownReduction: 1
+  - BondId: cheer
+    DisplayName: "\u5B50\u4F9B\u305F\u3061\u306E\u58F0\u63F4"
+    FirstCharacterId: xiaoshanque
+    SecondCharacterId: chugou
+    Condition: 11
+    Points: 1
+    MaxUses: 1
+    CooldownRounds: 0
+    Priority: 0
+    RequireUnfolded: 1
+    DrawMinimum: 1
+    RankMinimum: 1
+    PointsMaximum: 12
+    LossStreakMinimum: 2
+    CardMinimum: 1
+    SecondCardMinimum: 3
+    Suit: 3
+    SpecialRank: 2
+    FirstAbilityId: 
+    SecondAbilityId: 
+    ExtraUses: 1
+    CooldownReduction: 1
+  - BondId: snakeBloom
+    DisplayName: "\u5927\u86C7\u3068\u5F69\u82B1"
+    FirstCharacterId: balingjun
+    SecondCharacterId: yongye
+    Condition: 12
+    Points: 1
+    MaxUses: 1
+    CooldownRounds: 0
+    Priority: 0
+    RequireUnfolded: 1
+    DrawMinimum: 1
+    RankMinimum: 4
+    PointsMaximum: 12
+    LossStreakMinimum: 2
+    CardMinimum: 1
+    SecondCardMinimum: 3
+    Suit: 3
+    SpecialRank: 2
+    FirstAbilityId: 
+    SecondAbilityId: 
+    ExtraUses: 1
+    CooldownReduction: 1
+  - BondId: snakeDragon
+    DisplayName: "\u86C7\u9F8D\u306E\u9759\u5BC2"
+    FirstCharacterId: balingjun
+    SecondCharacterId: bahe
+    Condition: 13
+    Points: 2
+    MaxUses: 1
+    CooldownRounds: 0
+    Priority: 0
+    RequireUnfolded: 1
+    DrawMinimum: 1
+    RankMinimum: 1
+    PointsMaximum: 12
+    LossStreakMinimum: 2
+    CardMinimum: 4
+    SecondCardMinimum: 3
+    Suit: 3
+    SpecialRank: 2
+    FirstAbilityId: 
+    SecondAbilityId: 
+    ExtraUses: 1
+    CooldownReduction: 1
+  - BondId: yellowBro
+    DisplayName: "\u9EC4\u5BB6\u306E\u5144\u5F1F"
+    FirstCharacterId: huangsi
+    SecondCharacterId: huangwu
+    Condition: 14
+    Points: 1
+    MaxUses: 1
+    CooldownRounds: 0
+    Priority: 0
+    RequireUnfolded: 1
+    DrawMinimum: 1
+    RankMinimum: 1
+    PointsMaximum: 12
+    LossStreakMinimum: 2
+    CardMinimum: 1
+    SecondCardMinimum: 3
+    Suit: 3
+    SpecialRank: 2
+    FirstAbilityId: 
+    SecondAbilityId: 
+    ExtraUses: 1
+    CooldownReduction: 1
+  - BondId: chaos48
+    DisplayName: "\u7A77\u594748\u306E\u7A81\u6483"
+    FirstCharacterId: qiongdachang
+    SecondCharacterId: qiongqi
+    Condition: 9
+    Points: 2
+    MaxUses: 1
+    CooldownRounds: 0
+    Priority: 0
+    RequireUnfolded: 1
+    DrawMinimum: 1
+    RankMinimum: 3
+    PointsMaximum: 12
+    LossStreakMinimum: 2
+    CardMinimum: 1
+    SecondCardMinimum: 3
+    Suit: 3
+    SpecialRank: 2
+    FirstAbilityId: 
+    SecondAbilityId: 
+    ExtraUses: 1
+    CooldownReduction: 1
+  - BondId: justice48
+    DisplayName: "\u5C0F\u3055\u306A\u6B63\u7FA9"
+    FirstCharacterId: xielanlan
+    SecondCharacterId: xiezhi
+    Condition: 15
+    Points: 1
+    MaxUses: 1
+    CooldownRounds: 0
+    Priority: 0
+    RequireUnfolded: 1
+    DrawMinimum: 1
+    RankMinimum: 1
+    PointsMaximum: 12
+    LossStreakMinimum: 2
+    CardMinimum: 1
+    SecondCardMinimum: 3
+    Suit: 3
+    SpecialRank: 2
+    FirstAbilityId: 
+    SecondAbilityId: 
+    ExtraUses: 1
+    CooldownReduction: 1
+  - BondId: watchBird
+    DisplayName: "\u5C71\u795E\u306E\u898B\u5B88\u308A"
+    FirstCharacterId: dafa
+    SecondCharacterId: xiaoshanque
+    Condition: 16
+    Points: 2
+    MaxUses: 1
+    CooldownRounds: 0
+    Priority: 0
+    RequireUnfolded: 1
+    DrawMinimum: 1
+    RankMinimum: 1
+    PointsMaximum: 12
+    LossStreakMinimum: 2
+    CardMinimum: 4
+    SecondCardMinimum: 3
+    Suit: 3
+    SpecialRank: 2
+    FirstAbilityId: 
+    SecondAbilityId: 
+    ExtraUses: 1
+    CooldownReduction: 1
+  - BondId: uncle
+    DisplayName: "\u5B5F\u6975\u306E\u5BB6\u65CF"
+    FirstCharacterId: jiazhutao
+    SecondCharacterId: hetao
+    Condition: 17
+    Points: 1
+    MaxUses: 1
+    CooldownRounds: 0
+    Priority: 0
+    RequireUnfolded: 1
+    DrawMinimum: 2
+    RankMinimum: 1
+    PointsMaximum: 12
+    LossStreakMinimum: 2
+    CardMinimum: 1
+    SecondCardMinimum: 3
+    Suit: 3
+    SpecialRank: 2
+    FirstAbilityId: 
+    SecondAbilityId: 
+    ExtraUses: 1
+    CooldownReduction: 1
+  - BondId: primal
+    DisplayName: "\u5929\u5730\u306E\u8ABF\u548C"
+    FirstCharacterId: dijiang
+    SecondCharacterId: hundun
+    Condition: 18
+    Points: 2
+    MaxUses: 1
+    CooldownRounds: 0
+    Priority: 0
+    RequireUnfolded: 1
+    DrawMinimum: 1
+    RankMinimum: 0
+    PointsMaximum: 12
+    LossStreakMinimum: 2
+    CardMinimum: 1
+    SecondCardMinimum: 3
+    Suit: 3
+    SpecialRank: 2
+    FirstAbilityId: 
+    SecondAbilityId: 
+    ExtraUses: 1
+    CooldownReduction: 1
+  - BondId: tigerRabbit
+    DisplayName: "\u731B\u864E\u3068\u514E\u306E\u7D46"
+    FirstCharacterId: zhanhu
+    SecondCharacterId: tuye
+    Condition: 19
+    Points: 1
+    MaxUses: 1
+    CooldownRounds: 0
+    Priority: 0
+    RequireUnfolded: 1
+    DrawMinimum: 1
+    RankMinimum: 1
+    PointsMaximum: 12
+    LossStreakMinimum: 2
+    CardMinimum: 1
+    SecondCardMinimum: 3
+    Suit: 3
+    SpecialRank: 2
+    FirstAbilityId: 
+    SecondAbilityId: 
+    ExtraUses: 1
+    CooldownReduction: 1
+  - BondId: fruit
+    DisplayName: "\u679C\u5B9F\u306E\u53CB\u60C5"
+    FirstCharacterId: putao
+    SecondCharacterId: lizhi
+    Condition: 20
+    Points: 1
+    MaxUses: 1
+    CooldownRounds: 0
+    Priority: 0
+    RequireUnfolded: 1
+    DrawMinimum: 1
+    RankMinimum: 1
+    PointsMaximum: 12
+    LossStreakMinimum: 2
+    CardMinimum: 1
+    SecondCardMinimum: 3
+    Suit: 2
+    SpecialRank: 2
+    FirstAbilityId: 
+    SecondAbilityId: 
+    ExtraUses: 1
+    CooldownReduction: 1
+  - BondId: gem
+    DisplayName: "\u62DB\u8CA1\u5B9D\u73E0"
+    FirstCharacterId: tianlu
+    SecondCharacterId: tubaoshu
+    Condition: 21
+    Points: 3
+    MaxUses: 1
+    CooldownRounds: 0
+    Priority: 0
+    RequireUnfolded: 1
+    DrawMinimum: 1
+    RankMinimum: 1
+    PointsMaximum: 12
+    LossStreakMinimum: 2
+    CardMinimum: 1
+    SecondCardMinimum: 3
+    Suit: 3
+    SpecialRank: 2
+    FirstAbilityId: 
+    SecondAbilityId: 
+    ExtraUses: 1
+    CooldownReduction: 1
+  - BondId: desertGreen
+    DisplayName: "\u7802\u6F20\u3092\u7DD1\u306B"
+    FirstCharacterId: shaguaizao
+    SecondCharacterId: xiaoshanque
+    Condition: 17
+    Points: 1
+    MaxUses: 1
+    CooldownRounds: 0
+    Priority: 0
+    RequireUnfolded: 1
+    DrawMinimum: 2
+    RankMinimum: 1
+    PointsMaximum: 12
+    LossStreakMinimum: 2
+    CardMinimum: 1
+    SecondCardMinimum: 3
+    Suit: 3
+    SpecialRank: 2
+    FirstAbilityId: 
+    SecondAbilityId: 
+    ExtraUses: 1
+    CooldownReduction: 1
+  - BondId: desertRescue
+    DisplayName: "\u7802\u5D50\u306E\u6551\u51FA"
+    FirstCharacterId: shaguaizao
+    SecondCharacterId: chugou
+    Condition: 22
+    Points: 1
+    MaxUses: 1
+    CooldownRounds: 0
+    Priority: 0
+    RequireUnfolded: 1
+    DrawMinimum: 1
+    RankMinimum: 1
+    PointsMaximum: 12
+    LossStreakMinimum: 2
+    CardMinimum: 1
+    SecondCardMinimum: 3
+    Suit: 3
+    SpecialRank: 2
+    FirstAbilityId: 
+    SecondAbilityId: 
+    ExtraUses: 1
+    CooldownReduction: 1
+  - BondId: tanukiFriend
+    DisplayName: "\u304B\u3051\u304C\u3048\u306E\u306A\u3044\u89AA\u53CB"
+    FirstCharacterId: mu
+    SecondCharacterId: xiangtai
+    Condition: 23
+    Points: 2
+    MaxUses: 1
+    CooldownRounds: 0
+    Priority: 0
+    RequireUnfolded: 1
+    DrawMinimum: 1
+    RankMinimum: 1
+    PointsMaximum: 12
+    LossStreakMinimum: 2
+    CardMinimum: 1
+    SecondCardMinimum: 3
+    Suit: 3
+    SpecialRank: 2
+    FirstAbilityId: 
+    SecondAbilityId: 
+    ExtraUses: 1
+    CooldownReduction: 1
+  - BondId: tanukiAngel
+    DisplayName: "\u6551\u3044\u306E\u5929\u4F7F"
+    FirstCharacterId: mu
+    SecondCharacterId: fuzai
+    Condition: 10
+    Points: 2
+    MaxUses: 1
+    CooldownRounds: 0
+    Priority: 0
+    RequireUnfolded: 1
+    DrawMinimum: 1
+    RankMinimum: 1
+    PointsMaximum: 15
+    LossStreakMinimum: 2
+    CardMinimum: 1
+    SecondCardMinimum: 3
+    Suit: 3
+    SpecialRank: 2
+    FirstAbilityId: 
+    SecondAbilityId: 
+    ExtraUses: 1
+    CooldownReduction: 1
+  - BondId: gardenWine
+    DisplayName: "\u4E0D\u9154\u4E0D\u5E30"
+    FirstCharacterId: yingzhao
+    SecondCharacterId: sibu
+    Condition: 2
+    Points: 1
+    MaxUses: 1
+    CooldownRounds: 0
+    Priority: 0
+    RequireUnfolded: 1
+    DrawMinimum: 1
+    RankMinimum: 1
+    PointsMaximum: 12
+    LossStreakMinimum: 2
+    CardMinimum: 1
+    SecondCardMinimum: 3
+    Suit: 3
+    SpecialRank: 2
+    FirstAbilityId: 
+    SecondAbilityId: 
+    ExtraUses: 1
+    CooldownReduction: 1
+  - BondId: birdKing
+    DisplayName: "\u767E\u9CE5\u306E\u738B\u3078\u306E\u58F0\u63F4"
+    FirstCharacterId: fenghuang
+    SecondCharacterId: bibi
+    Condition: 9
+    Points: 2
+    MaxUses: 1
+    CooldownRounds: 0
+    Priority: 0
+    RequireUnfolded: 1
+    DrawMinimum: 1
+    RankMinimum: 4
+    PointsMaximum: 12
+    LossStreakMinimum: 2
+    CardMinimum: 1
+    SecondCardMinimum: 3
+    Suit: 3
+    SpecialRank: 2
+    FirstAbilityId: 
+    SecondAbilityId: 
+    ExtraUses: 1
+    CooldownReduction: 1
+  - BondId: fanClub
+    DisplayName: "\u63A8\u3057\u6D3B\u4EF2\u9593"
+    FirstCharacterId: bibi
+    SecondCharacterId: tuye
+    Condition: 25
+    Points: 1
+    MaxUses: 1
+    CooldownRounds: 0
+    Priority: 0
+    RequireUnfolded: 1
+    DrawMinimum: 1
+    RankMinimum: 1
+    PointsMaximum: 12
+    LossStreakMinimum: 2
+    CardMinimum: 1
+    SecondCardMinimum: 3
+    Suit: 3
+    SpecialRank: 2
+    FirstAbilityId: 
+    SecondAbilityId: 
+    ExtraUses: 1
+    CooldownReduction: 1
+  - BondId: qilinBrother
+    DisplayName: "\u5F1F\u3078\u306E\u60F3\u3044"
+    FirstCharacterId: sibuxiang-qilin
+    SecondCharacterId: bixie
+    Condition: 24
+    Points: 2
+    MaxUses: 1
+    CooldownRounds: 0
+    Priority: 0
+    RequireUnfolded: 1
+    DrawMinimum: 1
+    RankMinimum: 2
+    PointsMaximum: 12
+    LossStreakMinimum: 2
+    CardMinimum: 1
+    SecondCardMinimum: 3
+    Suit: 3
+    SpecialRank: 2
+    FirstAbilityId: 
+    SecondAbilityId: 
+    ExtraUses: 1
+    CooldownReduction: 1
+  - BondId: qilinPixiu
+    DisplayName: "\u9E92\u9E9F\u3068\u8C94\u8C85\u306E\u7D46"
+    FirstCharacterId: sibuxiang-qilin
+    SecondCharacterId: tianlu
+    Condition: 26
+    Points: 2
+    MaxUses: 1
+    CooldownRounds: 0
+    Priority: 0
+    RequireUnfolded: 1
+    DrawMinimum: 1
+    RankMinimum: 1
+    PointsMaximum: 12
+    LossStreakMinimum: 2
+    CardMinimum: 2
+    SecondCardMinimum: 3
+    Suit: 3
+    SpecialRank: 2
+    FirstAbilityId: 
+    SecondAbilityId: 
+    ExtraUses: 1
+    CooldownReduction: 1

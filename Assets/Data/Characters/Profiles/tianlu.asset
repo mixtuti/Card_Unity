@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 262585d6a99f80b42932d59181406639, type: 3}
+  m_Name: tianlu
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Characters.CharacterData
+  CharacterId: tianlu
+  DisplayName: "\u5929\u7984"
+  Appearance: {fileID: 11400000, guid: 0cee8f651a7ec8b4ea4a026b17780a05, type: 2}
+  PokerAbility: {fileID: 11400000, guid: 83f0ce8f8cfc1444f963a6a86ae789f2, type: 2}
+  Description: 
+  InitiallyUnlocked: 1
+  UnlockPrice: 300

@@ -12,6 +12,8 @@ namespace Game.Poker
         /// <summary>局結果。</summary>
         Result,
         /// <summary>総合結果。</summary>
-        Finished
+        Finished,
+        /// <summary>通常交換後の任意能力の操作待ち。</summary>
+        AfterExchange
     }
 }

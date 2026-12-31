@@ -96,6 +96,50 @@ namespace Game.Poker
             return best;
         }
 
+        /// <summary>特殊上がり条件を満たす最強の役を判定する。ジョーカーは条件を満たす代用も探索する。</summary>
+        /// <param name="hand">5枚の実札</param>
+        /// <param name="requiredRank">役に関与させる数字</param>
+        /// <param name="best">条件を満たす最強の役</param>
+        /// <returns>成立する役があるか</returns>
+        public static bool TryEvaluateSpecial(IReadOnlyList<CardData> hand, CardRank requiredRank, out PokerHandValue best)
+        {
+            // 標準評価で入力の妥当性とファイブカードを確認する。
+            PokerHandValue normal = Evaluate(hand);
+            best = default(PokerHandValue);
+            CardData[] cards = new CardData[HandSize];
+            var ids = new HashSet<int>();
+            int joker = -1;
+            for (int i = 0; i < cards.Length; i++) { cards[i] = hand[i]; ids.Add(cards[i].Id); if (cards[i].IsJoker) joker = i; }
+            if (joker < 0)
+            {
+                if (!SpecialEligible(normal, cards, requiredRank)) return false;
+                best = normal; return true;
+            }
+            bool found = false;
+            if (normal.Rank == PokerHandRank.FiveOfAKind && normal.WildCard.Rank == requiredRank)
+            { best = normal; return true; }
+            for (int id = 0; id < CardData.StandardCardCount; id++)
+            {
+                if (ids.Contains(id)) continue;
+                CardData wild = CardData.FromId(id);
+                cards[joker] = wild;
+                PokerHandValue value = EvaluateNatural(cards, wild);
+                if (!SpecialEligible(value, cards, requiredRank)) continue;
+                if (!found || value.CompareTo(best) > 0) { best = value; found = true; }
+            }
+            return found;
+        }
+
+        /// <summary>ツーペア、または指定数字が役を構成するか。</summary>
+        private static bool SpecialEligible(PokerHandValue value, CardData[] cards, CardRank requiredRank)
+        {
+            if (value.Rank == PokerHandRank.TwoPair) return true;
+            int count = Array.FindAll(cards, c => c.Rank == requiredRank).Length;
+            if (value.Rank == PokerHandRank.Straight || value.Rank == PokerHandRank.Flush ||
+                value.Rank == PokerHandRank.StraightFlush || value.Rank == PokerHandRank.RoyalFlush) return count > 0;
+            return value.Rank != PokerHandRank.HighCard && count >= 2;
+        }
+
         /// <summary>通常札の強さを取得する。Aは最強の14として扱う。</summary>
         /// <param name="card">通常カード</param>
         /// <returns>2〜14の強さ</returns>
