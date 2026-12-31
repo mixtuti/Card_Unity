@@ -84,9 +84,24 @@ namespace Game.EditorTools
             if (!EditorApplication.isPlaying) { Debug.LogWarning("Play中に実行してください。"); return; }
             AbilityCutinPlayer player = Object.FindObjectOfType<AbilityCutinPlayer>();
             if (player == null) { Debug.LogWarning("先にSetup Ability Cutinを実行してください。"); return; }
-            player.Enqueue(new AbilityCutinRequest(new AbilityActivation(1, "preview", "固有能力プレビュー", 0, "自身 +2点"), "サンプルA", null));
-            player.Enqueue(new AbilityCutinRequest(new AbilityActivation(1, "preview-bond", "連携能力プレビュー", 0, "双方 +1点", 1), "サンプルA", null, "サンプルB", null, "tianlu", "bixie"));
+            player.Enqueue(new AbilityCutinRequest(new AbilityActivation(1, "preview", "固有能力プレビュー", 0, "自身 +2点", usage: new AbilityUsageChange(2, 1)), "サンプルA", null));
+            player.Enqueue(new AbilityCutinRequest(new AbilityActivation(1, "preview-bond", "連携能力プレビュー", 0, "双方 +1点", 1, new AbilityUsageChange(1, 0)), "サンプルA", null, "サンプルB", null, "tianlu", "bixie"));
             player.Enqueue(new AbilityCutinRequest(new AbilityActivation(1, "preview-hand", "ロイヤルストレートフラッシュ", 0), "天禄", null, actorId: "tianlu", categoryOverride: "大役成立", highlightOverride: new Color(1f, 0.85f, 0.45f), holdOverride: 1.5f));
+        }
+
+        /// <summary>実際の試合を変えず、黒化専用画像・通常画像の代替表示を確認する。</summary>
+        [MenuItem("Tools/Poker/Preview Blackened Cutin")]
+        public static void PreviewBlackened()
+        {
+            if (!EditorApplication.isPlaying) { Debug.LogWarning("Play中に実行してください。"); return; }
+            AbilityCutinPlayer player = Object.FindObjectOfType<AbilityCutinPlayer>();
+            if (player == null) { Debug.LogWarning("先にSetup Ability Cutinを実行してください。"); return; }
+            var appearance = player.GetCharacterAppearance("lizhi");
+            player.Enqueue(new AbilityCutinRequest(new AbilityActivation(1, "preview-dark", "厄払い", 0, "黒化中・第4局に回復"),
+                "荔枝", appearance != null ? appearance.NormalIcon : null, actorId: "lizhi",
+                actorBlackened: true, actorAppearance: appearance));
+            player.Enqueue(new AbilityCutinRequest(new AbilityActivation(4, "preview-recovery", "通常の外観", 0, "黒化解除"),
+                "荔枝", appearance != null ? appearance.NormalIcon : null, actorId: "lizhi", actorAppearance: appearance));
         }
 
         /// <summary>保存済みカタログを取得し、なければ32組の初期値を登録する。</summary>

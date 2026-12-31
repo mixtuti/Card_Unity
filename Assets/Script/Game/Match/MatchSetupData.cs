@@ -5,6 +5,10 @@ namespace Game.Match
     public sealed class MatchSetupData
     {
         public static MatchSetupData Pending;
+        public static MatchSetupData Returning;
+        public static bool ReturnToCharacters;
+        public string[] SelectedIds;
+        public string SetupScenePath;
         public CharacterData[] Characters;
         public bool Spectator;
         public bool Abilities = true;

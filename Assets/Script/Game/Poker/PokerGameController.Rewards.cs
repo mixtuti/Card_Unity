@@ -1,5 +1,7 @@
 using System;
 using System.Text;
+using Game.Match;
+using UnityEngine.SceneManagement;
 using Framework.Match.UI;
 using Framework.Abilities.UI;
 using Framework.SceneManagement;
@@ -22,6 +24,8 @@ namespace Game.Poker
         [SerializeField] private bool showResultPanel = true;
         [SerializeField] private MatchResultPanel resultPanel;
         [SerializeField] private string resultTitleScenePath = "";
+        [SerializeField] private string resultSetupScenePath = "Assets/Scenes/MatchSetup.unity";
+        private bool resultNavigating;
         private int resultCoins;
         private long resultBalance;
         private bool resultSaved;
@@ -30,6 +34,7 @@ namespace Game.Poker
         /// <summary>新規試合の報酬状態を初期化する。</summary>
         private void ResetMatchReward()
         {
+            resultNavigating = false;
             rewardMatchId = Guid.NewGuid().ToString("N");
             rewardSettled = false;
             resultShown = false;
@@ -97,6 +102,13 @@ namespace Game.Poker
                 resultPanel = MatchResultPanel.Create(canvas.rootCanvas.transform, primaryLabel.font);
             if (resultPanel == null) return;
             resultShown = true;
+            primaryButton.gameObject.SetActive(false);
+            clearButton.gameObject.SetActive(false);
+            foldButton.gameObject.SetActive(false);
+            if (sortButton != null) sortButton.gameObject.SetActive(false);
+            foreach (var button in amountButtons) button.gameObject.SetActive(false);
+            if (abilityButton != null) abilityButton.gameObject.SetActive(false);
+            if (abilityOptionButton != null) abilityOptionButton.gameObject.SetActive(false);
             var orderForView = new int[PokerMatch.SeatCount];
             for (int i = 0; i < orderForView.Length; i++) orderForView[i] = i;
             Array.Sort(orderForView, (a, b) => { int cmp = match.Seats[b].Points.CompareTo(match.Seats[a].Points); return cmp != 0 ? cmp : a.CompareTo(b); });
@@ -111,14 +123,60 @@ namespace Game.Poker
             }
             resultPanel.Show(rows, match.Round, match.MaxRounds, resultCoins, resultBalance, resultSaved,
                 spectatorMode || !enableCoinRewards ? "コイン報酬なし" : "報酬保存失敗",
-                StartMatch, string.IsNullOrEmpty(resultTitleScenePath) ? (Action)null : ReturnFromResult);
+                StartMatch, ReturnFromResult, () => ReturnToSetup(true), () => ReturnToSetup(false));
+        }
+
+        /// <summary>対戦設定を保持して選択画面へ戻る。</summary>
+        private void ReturnToSetup(bool characters)
+        {
+            var setup = activeSetup ?? new MatchSetupData();
+            setup.Spectator = spectatorMode;
+            setup.Abilities = enableAbilities;
+            setup.Bonds = enableBonds;
+            setup.Joker = includeJoker;
+            setup.Raise = allowRaise;
+            setup.Multiplier = useMultiplier;
+            setup.Rounds = maxRounds;
+            setup.InitialPoints = initialPoints;
+            if (setup.SelectedIds == null) setup.SelectedIds = (string[])matchCharacterIds.Clone();
+            string path = string.IsNullOrEmpty(setup.SetupScenePath) ? resultSetupScenePath : setup.SetupScenePath;
+            if (resultNavigating || !Application.CanStreamedLevelBeLoaded(path)) { Debug.LogWarning("対戦設定シーンを確認してください: " + path, this); return; }
+            MatchSetupData.Returning = setup;
+            MatchSetupData.ReturnToCharacters = characters;
+            if (!LoadResultScene(path)) MatchSetupData.Returning = null;
         }
 
         /// <summary>設定されたタイトルシーンへ戻る。</summary>
         private void ReturnFromResult()
         {
-            if (SceneLoader.Instance != null) SceneLoader.Instance.LoadScene(resultTitleScenePath);
-            else UnityEngine.SceneManagement.SceneManager.LoadScene(resultTitleScenePath);
+            LoadResultScene(string.IsNullOrEmpty(resultTitleScenePath) ? "Assets/Scenes/Title.unity" : resultTitleScenePath);
+        }
+
+        /// <summary>多重遷移を防ぎ、ロード失敗時は再操作を許可する。</summary>
+        private bool LoadResultScene(string path)
+        {
+            if (resultNavigating || !Application.CanStreamedLevelBeLoaded(path)) return false;
+            var loader = SceneLoader.Instance;
+            if (loader != null && loader.IsLoading) return false;
+            resultNavigating = true;
+            if (loader != null)
+            {
+                loader.LoadingFailed += OnResultLoadingFailed;
+                if (loader.LoadScene(path)) return true;
+                OnResultLoadingFailed(path);
+                return false;
+            }
+            if (SceneManager.LoadSceneAsync(path) != null) return true;
+            resultNavigating = false;
+            return false;
+        }
+
+        /// <summary>失敗した遷移の状態を解除する。</summary>
+        private void OnResultLoadingFailed(string path)
+        {
+            if (SceneLoader.Instance != null) SceneLoader.Instance.LoadingFailed -= OnResultLoadingFailed;
+            MatchSetupData.Returning = null;
+            resultNavigating = false;
         }
     }
 }

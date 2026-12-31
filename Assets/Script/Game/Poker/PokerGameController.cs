@@ -208,6 +208,7 @@ namespace Game.Poker
             if (abilityButton != null) abilityButton.onClick.AddListener(UseAbility);
             if (abilityOptionButton != null) abilityOptionButton.onClick.AddListener(CycleAbilityOption);
 
+            BindAbilityStatus();
             if (match != null) Refresh();
         }
 
@@ -225,7 +226,11 @@ namespace Game.Poker
         /// <summary>UIイベントを解除する。</summary>
         private void OnDisable()
         {
+            if (Framework.SceneManagement.SceneLoader.Instance != null)
+                Framework.SceneManagement.SceneLoader.Instance.LoadingFailed -= OnResultLoadingFailed;
             if (!configured) return;
+            UnbindAbilityStatus();
+            ResetStatusVisuals();
             if (cutinPlayer != null) cutinPlayer.CancelAll();
             if (saveAbilityStatistics) abilityStatistics?.Save();
             if (seats[0] != null && seats[0].HandView != null)
@@ -433,6 +438,7 @@ namespace Game.Poker
             if (playResultEffects) presentedResultRound = match.Round;
             RecordAbilityRound();
             RefreshAbilityLog();
+            RefreshReversalAppearance();
 
             for (int i = 0; i < seats.Length; i++)
             {
@@ -481,6 +487,7 @@ namespace Game.Poker
                         if (record.Activated && (record.FirstSeat == i || record.SecondSeat == i))
                             detail += " / " + record.DisplayName;
                 }
+                PresentSeatStatusAppearance(i);
                 seats[i].Present(score, detail);
                 bool champion = leaders != null && leaders.Contains(i);
                 bool won = match.Phase == PokerPhase.Result && seat.Won;
@@ -515,7 +522,8 @@ namespace Game.Poker
             var request = new AbilityCutinRequest(notice, seats[seatIndex].PlayerName, seats[seatIndex].PlayerIcon,
                 actorId: matchCharacterIds[seatIndex], categoryOverride: T("大役成立", "SPECIAL HAND"),
                 highlightOverride: color, soundOverride: style != null ? style.Sound : null,
-                holdOverride: style != null ? style.HoldSeconds : (value.Rank >= PokerHandRank.RoyalFlush ? 1.5f : 1f));
+                holdOverride: style != null ? style.HoldSeconds : (value.Rank >= PokerHandRank.RoyalFlush ? 1.5f : 1f),
+                actorBlackened: IsSeatBlackened(seatIndex), actorAppearance: GetSeatAppearance(seatIndex));
             cutinPlayer.Enqueue(request);
         }
 
@@ -532,7 +540,11 @@ namespace Game.Poker
                     ? seats[activation.PartnerSeat] : null;
                 var request = new AbilityCutinRequest(activation, actor.PlayerName, actor.PlayerIcon,
                     partner != null ? partner.PlayerName : "", partner != null ? partner.PlayerIcon : null,
-                    matchCharacterIds[activation.ActorSeat], partner != null ? matchCharacterIds[activation.PartnerSeat] : "");
+                    matchCharacterIds[activation.ActorSeat], partner != null ? matchCharacterIds[activation.PartnerSeat] : "",
+                    actorBlackened: IsSeatBlackened(activation.ActorSeat),
+                    partnerBlackened: partner != null && IsSeatBlackened(activation.PartnerSeat),
+                    actorAppearance: GetSeatAppearance(activation.ActorSeat),
+                    partnerAppearance: partner != null ? GetSeatAppearance(activation.PartnerSeat) : null);
                 cutinPlayer.Enqueue(request, first && result ? resultCutinDelay : 0f);
                 first = false;
             }
@@ -632,7 +644,7 @@ namespace Game.Poker
         /// <param name="moveFocus">EventSystemのフォーカスを移すか</param>
         private void RefreshControls(bool moveFocus)
         {
-            if (spectatorMode) { RefreshSpectatorControls(); return; }
+            if (spectatorMode) { RefreshSpectatorControls(); RefreshAbilityStatus(); return; }
             int limit = match.Phase == PokerPhase.Bet ? match.MaxBet : match.MaxRaise;
             bool amountsVisible = !confirmingFold && (match.Phase == PokerPhase.Bet || match.Phase == PokerPhase.Raise);
 
@@ -699,9 +711,9 @@ namespace Game.Poker
             else if (showPrivate && !string.IsNullOrEmpty(match.AbilityPrivateInfo))
                 statusText.text += "\n" + match.AbilityPrivateInfo;
             if (!string.IsNullOrEmpty(match.PublicAbilityInfo)) statusText.text += "\n" + match.PublicAbilityInfo;
-            if (match.ReverseNumbers || match.ReverseRoles)
-                titleText.text += (match.ReverseNumbers ? " | 数字反転" : "") + (match.ReverseRoles ? " | 役反転" : "");
+            AppendReversalTitle();
             RefreshAbilityButtons();
+            RefreshAbilityStatus();
             if (sortButton != null)
             {
                 sortButton.gameObject.SetActive(!confirmingFold);

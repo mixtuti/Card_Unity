@@ -61,3 +61,25 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 01189eb83dbfd1143a3c77653abd5ac1, type: 2}
   - {fileID: 11400000, guid: 74a6af6ea9959904f9b9b4f1d57022d2, type: 2}
   - {fileID: 11400000, guid: 391b5d4afa249ab44afe2e62eb8dd13a, type: 2}
+  InitialCharacterIds:
+  - tianlu
+  - bixie
+  - sibu
+  - tuye
+  - hetao
+  - fuzai
+  - tubaoshu
+  - kingin
+  InitialCharactersFirst: 1
+  DebugUnlockAll: 1
+  DebugCoinGrant: 2000
+  AllowLockedCpu: 1
+  Gacha:
+    CostPerDraw: 200
+    CharacterWeight: 70
+    DesignWeight: 20
+    EmptyWeight: 10
+    MissesPerTicket: 5
+    FaceRewards: []
+    BackRewards: []
+    BoardRewards: []

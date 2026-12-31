@@ -39,6 +39,8 @@ namespace Framework.Abilities.UI
         [SerializeField, Min(0)] private float enterSeconds = 0.2f;
         [SerializeField, Min(0)] private float holdSeconds = 0.8f;
         [SerializeField, Min(0)] private float exitSeconds = 0.2f;
+        /// <summary>残り回数と蓄積の変化も効果欄に表示する。</summary>
+        [SerializeField] private bool showUsageChanges = true;
         /// <summary>画面に入る際の移動距離。</summary>
         [SerializeField] private float slideDistance = 240f;
         /// <summary>固有・連携能力のテーマ色。</summary>
@@ -61,6 +63,9 @@ namespace Framework.Abilities.UI
         private Color defaultBackground;
         private Color defaultTitle;
         private Color defaultLine;
+        /// <summary>元のカットイン画像のTint。黒化解除時にも維持する。</summary>
+        private Color defaultActorTint = Color.white;
+        private Color defaultPartnerTint = Color.white;
         private Image backgroundImage;
         private Image bottomLine;
         [Header("連携グラデーション")]
@@ -113,6 +118,8 @@ namespace Framework.Abilities.UI
             accentGradient = GetGradient(accent);
             defaultTitle = titleText.color;
             defaultLine = bottomLine != null ? bottomLine.color : Color.white;
+            defaultActorTint = actorImage != null ? actorImage.color : Color.white;
+            defaultPartnerTint = partnerImage != null ? partnerImage.color : Color.white;
             if (circularPortraits)
             {
                 actorCircle = CircularCutinPortrait.Create(actorImage);
@@ -181,17 +188,32 @@ namespace Framework.Abilities.UI
             if (categoryText != null) categoryText.text = request.CategoryOverride ?? (bond ? "連携能力 発動" : "固有能力 発動");
             titleText.text = string.IsNullOrEmpty(activation.DisplayName) ? activation.AbilityId : activation.DisplayName;
             if (actorText != null) actorText.text = bond ? request.ActorName + " × " + request.PartnerName : request.ActorName;
-            if (detailText != null) detailText.text = activation.Detail ?? "";
-            CharacterAppearanceData actorStyle = FindAppearance(request.ActorId);
-            CharacterAppearanceData partnerStyle = bond ? FindAppearance(request.PartnerId) : null;
+            if (detailText != null)
+            {
+                string detail = activation.Detail ?? "";
+                string usage = showUsageChanges ? activation.Usage?.Describe() : null;
+                if (!string.IsNullOrEmpty(usage))
+                    detail += (string.IsNullOrEmpty(detail) ? "" : " / ") + usage;
+                detailText.text = detail;
+            }
+            CharacterAppearanceData actorStyle = request.ActorBlackened
+                ? (request.ActorAppearance ?? FindAppearance(request.ActorId))
+                : (FindAppearance(request.ActorId) ?? request.ActorAppearance);
+            CharacterAppearanceData partnerStyle = !bond ? null : request.PartnerBlackened
+                ? (request.PartnerAppearance ?? FindAppearance(request.PartnerId))
+                : (FindAppearance(request.PartnerId) ?? request.PartnerAppearance);
             Color fallbackColor = bond ? bondColor : abilityColor;
-            Color left = actorStyle != null ? actorStyle.PrimaryColor : fallbackColor;
-            Color right = partnerStyle != null ? partnerStyle.PrimaryColor : fallbackColor;
+            Color left = request.ActorBlackened ? (actorStyle != null ? actorStyle.BlackenedPrimaryColor : CharacterAppearanceData.DefaultBlackenedPrimary) :
+                (actorStyle != null ? actorStyle.PrimaryColor : fallbackColor);
+            Color right = request.PartnerBlackened ? (partnerStyle != null ? partnerStyle.BlackenedPrimaryColor : CharacterAppearanceData.DefaultBlackenedPrimary) :
+                (partnerStyle != null ? partnerStyle.PrimaryColor : fallbackColor);
             Color primary = bond ? Color.Lerp(left, right, 0.5f) : left;
-            Color actorFrame = actorStyle != null ? actorStyle.AccentColor : defaultLine;
-            Color partnerFrame = partnerStyle != null ? partnerStyle.AccentColor : defaultLine;
+            Color actorFrame = request.ActorBlackened ? (actorStyle != null ? actorStyle.BlackenedAccentColor : CharacterAppearanceData.DefaultBlackenedAccent) :
+                (actorStyle != null ? actorStyle.AccentColor : defaultLine);
+            Color partnerFrame = request.PartnerBlackened ? (partnerStyle != null ? partnerStyle.BlackenedAccentColor : CharacterAppearanceData.DefaultBlackenedAccent) :
+                (partnerStyle != null ? partnerStyle.AccentColor : defaultLine);
             Color highlight = bond ? Color.Lerp(actorFrame, partnerFrame, 0.5f) : actorFrame;
-            bool themed = actorStyle != null || partnerStyle != null;
+            bool themed = actorStyle != null || partnerStyle != null || request.ActorBlackened || request.PartnerBlackened;
             if (accent != null) accent.color = primary;
             if (backgroundImage != null) backgroundImage.color = themed ? Color.Lerp(defaultBackground, primary, 0.28f) : defaultBackground;
             if (backgroundGradient != null) backgroundGradient.Apply(bond && bondGradient, Color.Lerp(defaultBackground, left, bondBackgroundStrength), Color.Lerp(defaultBackground, right, bondBackgroundStrength));
@@ -199,12 +221,13 @@ namespace Framework.Abilities.UI
             if (bottomLine != null) bottomLine.color = request.HighlightOverride ?? (themed ? highlight : defaultLine);
             titleText.color = request.HighlightOverride ?? (themed ? highlight : defaultTitle);
             if (partnerRoot != null) partnerRoot.SetActive(bond);
-            Sprite actorSprite = actorStyle != null && actorStyle.CutinPortrait != null ? actorStyle.CutinPortrait : FindPortrait(request.ActorId, actorStyle != null && actorStyle.NormalIcon != null ? actorStyle.NormalIcon : request.ActorSprite);
-            Sprite partnerSprite = bond ? (partnerStyle != null && partnerStyle.CutinPortrait != null ? partnerStyle.CutinPortrait : FindPortrait(request.PartnerId, partnerStyle != null && partnerStyle.NormalIcon != null ? partnerStyle.NormalIcon : request.PartnerSprite)) : null;
-            if (actorCircle != null) actorCircle.Apply(actorSprite, actorFrame, portraitFrameWidth, actorStyle);
-            else SetPortrait(actorImage, actorSprite);
-            if (partnerCircle != null) partnerCircle.Apply(partnerSprite, partnerFrame, portraitFrameWidth, partnerStyle);
-            else SetPortrait(partnerImage, partnerSprite);
+            Sprite actorSprite = ResolvePortrait(request.ActorId, actorStyle, request.ActorSprite, request.ActorBlackened, out Color actorTint);
+            Color partnerTint = Color.white;
+            Sprite partnerSprite = bond ? ResolvePortrait(request.PartnerId, partnerStyle, request.PartnerSprite, request.PartnerBlackened, out partnerTint) : null;
+            if (actorCircle != null) actorCircle.Apply(actorSprite, actorFrame, portraitFrameWidth, actorStyle, actorTint);
+            else SetPortrait(actorImage, actorSprite, defaultActorTint * actorTint);
+            if (partnerCircle != null) partnerCircle.Apply(partnerSprite, partnerFrame, portraitFrameWidth, partnerStyle, partnerTint);
+            else SetPortrait(partnerImage, partnerSprite, defaultPartnerTint * partnerTint);
 
             overlay.gameObject.SetActive(true);
             overlay.alpha = 0f;
@@ -265,11 +288,26 @@ namespace Framework.Abilities.UI
             return fallback;
         }
 
+        /// <summary>黒化専用画像を優先し、未登録なら元のカットイン画像に暗い乗算色を適用する。</summary>
+        private Sprite ResolvePortrait(string id, CharacterAppearanceData style, Sprite fallback, bool blackened, out Color tint)
+        {
+            tint = Color.white;
+            if (blackened && style != null)
+            {
+                if (style.BlackenedCutinPortrait != null) return style.BlackenedCutinPortrait;
+                if (style.BlackenedIcon != null) return style.BlackenedIcon;
+            }
+            if (blackened) tint = style != null ? style.BlackenedFallbackTint : CharacterAppearanceData.DefaultBlackenedTint;
+            if (style != null && style.CutinPortrait != null) return style.CutinPortrait;
+            return FindPortrait(id, style != null && style.NormalIcon != null ? style.NormalIcon : fallback);
+        }
+
         /// <summary>画像未登録時は画像だけ非表示にして、名前で表示する。</summary>
-        private static void SetPortrait(Image image, Sprite sprite)
+        private static void SetPortrait(Image image, Sprite sprite, Color tint)
         {
             if (image == null) return;
             image.sprite = sprite;
+            image.color = tint;
             image.enabled = sprite != null;
             image.preserveAspect = true;
         }

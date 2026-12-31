@@ -29,14 +29,14 @@ namespace Framework.Match.UI
             var view = root.GetComponent<MatchResultPanel>();
             view.font = font;
             view.group = root.GetComponent<CanvasGroup>();
-            root.GetComponent<Image>().color = new Color(0.025f, 0.06f, 0.045f, 0.94f);
+            root.GetComponent<Image>().color = new Color(0.025f, 0.06f, 0.045f, 1f);
             Stretch((RectTransform)root.transform, Vector2.zero, Vector2.one);
             root.SetActive(false);
             return view;
         }
 
         /// <summary>確定済みの報酬をアニメーション表示する。再生中に保存は行わない。</summary>
-        public void Show(MatchResultEntry[] entries, int rounds, int maxRounds, int coins, long balance, bool saved, string message, Action replay, Action title)
+        public void Show(MatchResultEntry[] entries, int rounds, int maxRounds, int coins, long balance, bool saved, string message, Action replay, Action title, Action characters = null, Action rules = null)
         {
             Hide();
             if (group == null) group = GetComponent<CanvasGroup>();
@@ -76,9 +76,14 @@ namespace Framework.Match.UI
             long before = balance - coins;
             TMP_Text wallet = Text(content,"Wallet",saved ? "所持コイン " + before.ToString("N0") : "",22,new Vector2(0,.14f),new Vector2(1,.22f),Color.white);
             finishCount = () => { if (saved) { reward.text = "獲得コイン +" + coins.ToString("N0"); wallet.text = "所持コイン " + balance.ToString("N0"); } };
-            Button skip = MakeButton(content,"演出スキップ",new Vector2(0,0),new Vector2(.30f,.11f),CompleteAnimation);
-            Button again = MakeButton(content,"もう一度遊ぶ",new Vector2(.35f,0),new Vector2(.65f,.11f),() => { CompleteAnimation(); replay?.Invoke(); });
-            if (title != null) MakeButton(content,"タイトルへ",new Vector2(.70f,0),new Vector2(1,.11f),() => { CompleteAnimation(); title(); });
+            Button again = MakeButton(content,"もう一度遊ぶ",new Vector2(0,.065f),new Vector2(.48f,.125f),() => { CompleteAnimation(); replay?.Invoke(); });
+            if (characters != null) MakeButton(content,"キャラクター変更",new Vector2(.52f,.065f),new Vector2(1,.125f),() => { CompleteAnimation(); characters(); });
+            if (rules != null) MakeButton(content,"ルール変更",new Vector2(0,0),new Vector2(.48f,.055f),() => { CompleteAnimation(); rules(); });
+            if (title != null) MakeButton(content,"タイトルへ",new Vector2(.52f,0),new Vector2(1,.055f),() => { CompleteAnimation(); title(); });
+            Button skip = MakeButton(content,"演出スキップ",new Vector2(.72f,.15f),new Vector2(1,.21f),CompleteAnimation);
+            skip.gameObject.SetActive(saved && coins > 0);
+            Action complete = finishCount;
+            finishCount = () => { complete?.Invoke(); skip.gameObject.SetActive(false); if (EventSystem.current != null && EventSystem.current.currentSelectedGameObject == skip.gameObject) EventSystem.current.SetSelectedGameObject(again.gameObject); };
             if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(again.gameObject);
             Sequence sequence = DOTween.Sequence().SetUpdate(true);
             sequence.Append(group.DOFade(1,enterSeconds));

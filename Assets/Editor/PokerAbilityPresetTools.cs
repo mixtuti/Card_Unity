@@ -28,8 +28,10 @@ namespace Game.EditorTools
                 Effect(3), value: 2, uses: 2, priority: 20));
             Create("fuzai", "福仔", Rule("harvest", "豊穣の恵み", PokerAbilityCondition.EveryNthRound,
                 new PokerAbilityEffect { Type = PokerAbilityEffectType.SoleLastBonus, Points = 2, SoleLastPoints = 3 }, value: 3));
-            Create("lizhi", "荔枝", Rule("purify", "厄払い", PokerAbilityCondition.Loss,
-                new PokerAbilityEffect { Type = PokerAbilityEffectType.RefundPaid, RefundPercent = 100 }, cooldown: 2));
+            var purify = Rule("purify", "厄払い", PokerAbilityCondition.Loss,
+                new PokerAbilityEffect { Type = PokerAbilityEffectType.RefundPaid, RefundPercent = 100 }, cooldown: 2);
+            purify.CooldownVisual = PokerCooldownVisual.Blackened;
+            Create("lizhi", "荔枝", purify);
             Create("maomaolei", "猫猫泪", Rule("rebirth", "永生・転生", PokerAbilityCondition.PointsAtMost,
                 Effect(8), value: 10, uses: 1, priority: 30));
             CreateRemaining();

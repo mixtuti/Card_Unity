@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using DG.Tweening;
 using Game.Cards.Design;
 using Game.Characters;
 using Game.Progression;
@@ -90,6 +91,29 @@ namespace Game.Table.Design
         /// </summary>
         private Color[] labelDefaults;
 
+        /// <summary>表示中の一時配色。選択されたBoardDesignとは独立させる。</summary>
+        private TableColorPalette temporaryPalette;
+        /// <summary>状態色の遷移中Tween。状態変更時とシーン遷移時に停止する。</summary>
+        private Tween paletteTween;
+
+        /// <summary>配色補間中の対象と開始色・目標色。</summary>
+        private readonly struct ColorTarget
+        {
+            /// <summary>色を変更するUI。</summary>
+            public readonly Graphic Graphic;
+            /// <summary>切替開始時点の色。</summary>
+            public readonly Color Start;
+            /// <summary>目標の色。</summary>
+            public readonly Color End;
+            /// <summary>現在の表示色から補間情報を生成する。</summary>
+            public ColorTarget(Graphic graphic, Color end)
+            {
+                Graphic = graphic;
+                Start = graphic.color;
+                End = end;
+            }
+        }
+
         /// <summary>
         /// 適用中の表面デザインを取得する。
         /// </summary>
@@ -104,6 +128,86 @@ namespace Game.Table.Design
         /// 適用中の盤面デザインを取得する。
         /// </summary>
         public BoardDesign BoardDesign => boardDesign;
+
+        /// <summary>現在の一時配色。nullは通常状態。</summary>
+        public TableColorPalette TemporaryPalette => temporaryPalette;
+
+        /// <summary>場の状態色を変更する。nullで選択中の盤面デザインの通常色へ戻す。</summary>
+        /// <param name="palette">状態配色。nullで解除。</param>
+        /// <param name="duration">遷移時間（秒）。0なら即時反映。</param>
+        public void SetTemporaryPalette(TableColorPalette palette, float duration = 0f)
+        {
+            if (!Application.isPlaying) return;
+            Initialize();
+            temporaryPalette = palette;
+            ApplyTemporaryColors(duration);
+        }
+
+        /// <summary>基礎配色を元のデザインから計算し、途中の色を開始値として補間する。</summary>
+        private void ApplyTemporaryColors(float duration)
+        {
+            paletteTween?.Kill();
+            paletteTween = null;
+
+            var targets = new List<ColorTarget>();
+            var added = new HashSet<Graphic>();
+            Color background = boardDesign != null ? boardDesign.BackgroundColor : boardDefaults.Color;
+            Color panel = boardDesign != null ? boardDesign.PanelColor : Color.white;
+            AddColorTarget(boardBackground, background, temporaryPalette?.BackgroundColor, targets, added);
+
+            if (playerPanels != null)
+                for (int i = 0; i < playerPanels.Length; i++)
+                {
+                    Color normal = boardDesign != null ? panel : i < panelDefaults.Length ? panelDefaults[i].Color : Color.white;
+                    AddColorTarget(playerPanels[i], normal, temporaryPalette?.PanelColor, targets, added);
+                }
+
+            if (boardLabels != null)
+                for (int i = 0; i < boardLabels.Length; i++)
+                {
+                    Color normal = boardDesign != null ? boardDesign.LabelColor : i < labelDefaults.Length ? labelDefaults[i] : Color.white;
+                    Color? desired = temporaryPalette != null && temporaryPalette.OverrideLabelColor
+                        ? (Color?)temporaryPalette.LabelColor : null;
+                    AddColorTarget(boardLabels[i], normal, desired, targets, added, true);
+                }
+
+            if (duration <= 0f || targets.Count == 0)
+            {
+                WriteColors(targets, 1f);
+                return;
+            }
+            paletteTween = DOVirtual.Float(0f, 1f, duration, progress => WriteColors(targets, progress))
+                .SetEase(Ease.InOutSine).SetUpdate(true).SetTarget(this);
+        }
+
+        /// <summary>元のアルファ値を保持して、色だけを状態配色と合成する。</summary>
+        private void AddColorTarget(Graphic graphic, Color normal, Color? desired,
+            List<ColorTarget> targets, HashSet<Graphic> added, bool label = false)
+        {
+            if (graphic == null || !added.Add(graphic)) return;
+            Color end = desired.HasValue
+                ? Color.Lerp(normal, desired.Value, label ? 1f : Mathf.Clamp01(temporaryPalette.Strength)) : normal;
+            end.a = normal.a;
+            targets.Add(new ColorTarget(graphic, end));
+        }
+
+        /// <summary>生成時に確定した開始・終了色を描画する。カードや画像のSpriteは変更しない。</summary>
+        private static void WriteColors(List<ColorTarget> targets, float progress)
+        {
+            foreach (ColorTarget target in targets)
+                if (target.Graphic != null)
+                    target.Graphic.color = Color.Lerp(target.Start, target.End, progress);
+        }
+
+        /// <summary>シーン無効化時に一時的な色だけを解除する。</summary>
+        private void OnDisable()
+        {
+            paletteTween?.Kill();
+            paletteTween = null;
+            if (!initialized) return;
+            temporaryPalette = null;
+            ApplyTemporaryColors(0f);
+        }
 
         /// <summary>
         /// 初期化時に元の外観を記録してデザインを適用する。
@@ -336,6 +440,8 @@ namespace Game.Table.Design
                     }
                 }
             }
+            // デザインを変更しても状態色は保持し、解除時は新しい通常色へ戻す。
+            ApplyTemporaryColors(0f);
         }
 
         /// <summary>
@@ -363,6 +469,8 @@ namespace Game.Table.Design
 
             /// <summary>元の色。</summary>
             private readonly Color color;
+            /// <summary>状態色解除時に使用する通常色。</summary>
+            public Color Color => color;
 
             /// <summary>元の縦横比設定。</summary>
             private readonly bool preserveAspect;
@@ -374,7 +482,7 @@ namespace Game.Table.Design
             public ImageDefaults(Image image)
             {
                 sprite = image != null ? image.sprite : null;
-                color = image != null ? image.color : Color.white;
+                color = image != null ? image.color : UnityEngine.Color.white;
                 preserveAspect = image != null && image.preserveAspect;
             }
 

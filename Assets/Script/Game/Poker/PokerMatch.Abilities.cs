@@ -43,6 +43,12 @@ namespace Game.Poker
         /// <summary>操作プレイヤーが発動可能か。</summary>
         public bool CanUseHumanAbility => !AllCpu && (choosingDraw || CanUseAction(HumanSeat, Phase));
 
+        /// <summary>表示専用の発動可否。統計上の発動機会を変更しない。</summary>
+        public bool CanPreviewHumanAbility => !AllCpu && (choosingDraw || CanUseAction(HumanSeat, Phase, false));
+
+        /// <summary>UIが実際の任意発動能力を特定するためのID。</summary>
+        public string HumanAbilityId => Abilities.ActionRule(HumanSeat)?.AbilityId ?? "";
+
         /// <summary>局開始に能力の一時状態を初期化する。</summary>
         private void ResetAbilityRound()
         {
@@ -74,7 +80,7 @@ namespace Game.Poker
         }
 
         /// <summary>指定局面で能力条件が成立するか、使用回数も確認する。</summary>
-        private bool CanUseAction(int seat, PokerPhase phase)
+        private bool CanUseAction(int seat, PokerPhase phase, bool record = true)
         {
             PokerAbilityRule rule = Abilities.ActionRule(seat);
             PokerSeat owner = seats[seat];
@@ -112,7 +118,7 @@ namespace Game.Poker
                     condition = phase == PokerPhase.AfterExchange && Array.Exists(seats, s => s != owner && s.Active && !s.Folded); break;
                 default: condition = false; break;
             }
-            return Abilities.CanAction(seat, Round, condition);
+            return Abilities.CanAction(seat, Round, condition, record);
         }
 
         /// <summary>現在選ばれている対象のラベル。</summary>

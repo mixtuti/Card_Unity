@@ -129,14 +129,17 @@ namespace Game.Poker.Abilities
         internal bool HasRankPriority(int seat) => states.Exists(s => s.Seat == seat && s.Rule.SameRankPriority);
 
         /// <summary>任意発動の条件・残量を確認し、統計用に機会を記録する。</summary>
-        internal bool CanAction(int seat, int round, bool condition)
+        internal bool CanAction(int seat, int round, bool condition, bool record = true)
         {
             State state = states.Find(x => x.Seat == seat && x.Rule.Action != PokerAbilityAction.None);
             if (state == null || !condition || state.Used || state.Counters < state.Rule.ActionCounterCost ||
                 state.Losses < state.Rule.ActionLossStreak) return false;
-            state.Eligible = true;
             bool available = !IsBlocked(state, round);
-            state.Blocked |= !available;
+            if (record)
+            {
+                state.Eligible = true;
+                state.Blocked |= !available;
+            }
             return available;
         }
 
@@ -155,11 +158,13 @@ namespace Game.Poker.Abilities
             state.Used = true;
             state.Eligible = true;
             state.Blocked = false;
+            int usesBefore = state.Uses, countersBefore = state.Counters;
             Spend(state, round);
-            activations?.Publish(new AbilityActivation(round, state.Rule.AbilityId, state.Rule.DisplayName, state.Seat));
             int cost = Math.Min(state.Counters, Math.Max(0, state.Rule.ActionCounterCost));
             state.ResourceSpent += cost;
             state.Counters -= cost;
+            activations?.Publish(new AbilityActivation(round, state.Rule.AbilityId, state.Rule.DisplayName,
+                state.Seat, BlackenedNotice(state, round), usage: UsageChange(state, usesBefore, countersBefore)));
             if (target >= 0 && state.Rule.TargetCooldown != 0)
                 state.TargetReady[target] = state.Rule.TargetCooldown < 0 ? int.MaxValue : round + state.Rule.TargetCooldown + 1;
         }
@@ -229,6 +234,8 @@ namespace Game.Poker.Abilities
                 if (eligible && !blocked)
                 {
                     bool changed = false;
+                    string activationDetail = null;
+                    int usesBefore = state.Uses, countersBefore = state.Counters;
                     foreach (PokerAbilityEffect effect in rule.Effects)
                     {
                         if (effect.Type == PokerAbilityEffectType.TransferWinner)
@@ -261,12 +268,16 @@ namespace Game.Poker.Abilities
                             Spend(state, round);
                             string detail = "自身 " + record.SelfDelta.ToString("+0;-0;0") + "点";
                             if (record.OtherDelta != 0) detail += " / 他者 " + record.OtherDelta.ToString("+0;-0;0") + "点";
-                            activations?.Publish(new AbilityActivation(round, rule.AbilityId, rule.DisplayName, state.Seat, detail));
+                            activationDetail = detail;
                         }
                         if (rule.Condition == PokerAbilityCondition.LossStreak) state.Losses = 0;
                     }
                     if (rule.SpendCounterOnSettlement && (changed || rule.Effects.Length > 0))
                     { record.ResourceSpent += state.Counters; state.Counters = 0; }
+                    // 消費確定後、当局の新規蓄積前の値をカットインに保存する。
+                    if (activationDetail != null)
+                        activations?.Publish(new AbilityActivation(round, rule.AbilityId, rule.DisplayName,
+                            state.Seat, AppendBlackenedNotice(activationDetail, state, round), usage: UsageChange(state, usesBefore, countersBefore)));
                 }
                 // 蓄積は精算後。貯まった資源を同じ局に再消費しない。
                 if (!owner.Won && rule.CounterLimit > 0 && (!owner.Folded || rule.CounterMinRole == 0) &&
@@ -377,25 +388,137 @@ namespace Game.Poker.Abilities
             return target.Points - before;
         }
 
-        /// <summary>指定席の能力と残り回数・休止局数を表示用に取得する。</summary>
-        /// <param name="seat">席番号</param>
-        /// <param name="round">現在の局番号</param>
-        /// <param name="settled">精算済みの場合、次局を基準にする</param>
-        /// <returns>表示文字列</returns>
-        public string Describe(int seat, int round, bool settled)
+        /// <summary>この能力の休止状態が黒化表示に対応しているか。</summary>
+        private static bool HasBlackenedVisual(State state)
         {
-            List<string> labels = new List<string>();
+            if (state.Rule.CooldownVisual == PokerCooldownVisual.Blackened) return true;
+            if (state.Rule.CooldownVisual == PokerCooldownVisual.Normal) return false;
+            // 新フィールドのない既存アセットを再生成せずに利用する。
+            return state.CharacterId == "lizhi" && state.Rule.AbilityId == "purify";
+        }
+
+        /// <summary>実発動後の次回使用可能局を参照する。0局休止の場合は黒化しない。</summary>
+        private static int BlackenedUntil(State state, int round) =>
+            HasBlackenedVisual(state) && state.Rule.CooldownRounds > 0 && round >= 1 && round < state.NextRound
+                ? state.NextRound : 0;
+
+        /// <summary>現在の席の黒化解除予定局。黒化していなければ0。UI参照で統計を変更しない。</summary>
+        public int GetBlackenedUntilRound(int seat, int round)
+        {
+            int until = 0;
+            foreach (State state in states)
+                if (state.Seat == seat) until = Math.Max(until, BlackenedUntil(state, round));
+            return until;
+        }
+
+        /// <summary>発動通知用の黒化状態を実際の解除予定局から作る。</summary>
+        private static string BlackenedNotice(State state, int round)
+        {
+            int until = BlackenedUntil(state, round);
+            return until > 0 ? "黒化中・第" + until + "局に回復" : "";
+        }
+
+        /// <summary>既存効果に黒化の説明を追記する。通常の休止では変更しない。</summary>
+        private static string AppendBlackenedNotice(string detail, State state, int round)
+        {
+            string notice = BlackenedNotice(state, round);
+            return string.IsNullOrEmpty(notice) ? detail : string.IsNullOrEmpty(detail) ? notice : detail + " / " + notice;
+        }
+
+        /// <summary>実際の使用残量を取得する。無制限の場合はnull。</summary>
+        private static int? Remaining(State state, int uses) =>
+            state.Rule.MaxUses > 0 ? (int?)Math.Max(0, state.Rule.MaxUses - uses) : null;
+
+        /// <summary>蓄積の表示名。数値はルールと試合状態から取得する。</summary>
+        private static string ResourceName(State state)
+        {
+            switch (state.CharacterId)
+            {
+                case "tubaoshu": return "宝珠";
+                case "liuxing": return "星";
+                case "mu": return "お供え";
+                default: return "蓄積";
+            }
+        }
+
+        /// <summary>発動前後の数値を独立した通知データに保存する。</summary>
+        private static AbilityUsageChange UsageChange(State state, int usesBefore, int countersBefore) =>
+            new AbilityUsageChange(Remaining(state, usesBefore), Remaining(state, state.Uses),
+                state.Rule.CounterLimit > 0 ? (int?)countersBefore : null,
+                state.Rule.CounterLimit > 0 ? (int?)state.Counters : null, ResourceName(state));
+
+        /// <summary>公開済みの連勝・連敗・蓄積・周期だけを表示する。手札や山札の情報は取得しない。</summary>
+        private static string Progress(State state, int round, IReadOnlyList<PokerSeat> seats)
+        {
+            PokerAbilityRule rule = state.Rule;
+            var labels = new List<string>();
+            if (rule.CounterLimit > 0)
+                labels.Add(ResourceName(state) + " " + state.Counters + "/" + rule.CounterLimit);
+            if (rule.ActionCounterCost > 0)
+                labels.Add("任意発動に" + rule.ActionCounterCost + "必要");
+            if (rule.Condition == PokerAbilityCondition.LossStreak)
+                labels.Add("連敗 " + state.Losses + "/" + rule.ConditionValue);
+            else if (rule.Metric == PokerAbilityMetric.LossStreak || rule.SecondaryMetric == PokerAbilityMetric.LossStreak || rule.ActionLossStreak > 0)
+            {
+                int target = rule.Metric == PokerAbilityMetric.LossStreak ? rule.Minimum :
+                    rule.SecondaryMetric == PokerAbilityMetric.LossStreak ? rule.SecondaryMinimum : rule.ActionLossStreak;
+                labels.Add("連敗 " + state.Losses + "/" + target);
+            }
+            if (rule.Condition == PokerAbilityCondition.LossStreak && rule.ActionLossStreak > 0)
+                labels.Add("任意発動: " + rule.ActionLossStreak + "連敗");
+            if (rule.Metric == PokerAbilityMetric.WinStreak || rule.SecondaryMetric == PokerAbilityMetric.WinStreak)
+                labels.Add("連勝 " + state.Wins + "/" + (rule.Metric == PokerAbilityMetric.WinStreak ? rule.Minimum : rule.SecondaryMinimum));
+            if (rule.Metric == PokerAbilityMetric.Counters && rule.Condition == PokerAbilityCondition.Metric)
+                labels.Add("条件 " + rule.Minimum + "以上");
+            if (rule.Condition == PokerAbilityCondition.EveryNthRound)
+                labels.Add(rule.ConditionValue + "局ごと");
+            if (rule.Metric == PokerAbilityMetric.RoundParity && rule.Condition == PokerAbilityCondition.Metric)
+                labels.Add(round % 2 >= rule.Minimum && (rule.Maximum < 0 || round % 2 <= rule.Maximum) ? "今局の周期対象" : "今局は周期対象外");
+            if (seats != null && state.Seat < seats.Count && rule.Metric == PokerAbilityMetric.OpeningLast)
+            {
+                bool active = seats[state.Seat].Active, higher = false, lower = false;
+                int points = seats[state.Seat].RoundStartPoints;
+                foreach (PokerSeat seat in seats)
+                {
+                    if (!seat.Active) continue;
+                    higher |= seat.RoundStartPoints > points;
+                    lower |= seat.RoundStartPoints < points;
+                }
+                if (active) labels.Add(higher && !lower ? "開始時単独最下位" : "開始時最下位条件未達");
+            }
+            return string.Join(" / ", labels);
+        }
+
+        /// <summary>指定席の能力の実値を読み取る。統計・発動条件・アセットを変更しない。</summary>
+        public IReadOnlyList<AbilityStatusSnapshot> GetStatuses(int seat, int round, bool settled, IReadOnlyList<PokerSeat> seats = null)
+        {
+            var result = new List<AbilityStatusSnapshot>();
             foreach (State state in states)
             {
                 if (state.Seat != seat) continue;
-                int rest = Math.Max(0, state.NextRound - (round + (settled ? 1 : 0)));
-                string label = state.Rule.DisplayName;
-                if (state.Rule.MaxUses > 0) label += " 残" + Math.Max(0, state.Rule.MaxUses - state.Uses);
-                if (rest > 0) label += " 休" + rest + "局";
-                if (state.RecoverRound > 0) label += " 回復:" + state.RecoverRound + "局";
-                if (state.Rule.CounterLimit > 0) label += " 蓄積:" + state.Counters + "/" + state.Rule.CounterLimit;
-                labels.Add(label);
+                bool used = state.Used;
+                if (settled && lastRound == round)
+                    foreach (PokerAbilityRoundRecord record in Records)
+                        if (record.SeatIndex == seat && record.AbilityId == state.Rule.AbilityId && record.Activated)
+                        { used = true; break; }
+                int rest = Math.Max(0, state.NextRound - round - (settled || used ? 1 : 0));
+                var rule = state.Rule;
+                string note = used ? "今局使用済み" : state.Recovered > 0 ? "今局回復" : "";
+                note = AppendBlackenedNotice(note, state, round);
+                result.Add(new AbilityStatusSnapshot(rule.AbilityId, rule.DisplayName, seat, -1,
+                    rule.MaxUses, state.Uses, rest, state.RecoverRound,
+                    rule.Action == PokerAbilityAction.None ? "自動" : "任意",
+                    Progress(state, round, seats), note));
             }
+            return result.AsReadOnly();
+        }
+
+        /// <summary>旧ログとの互換用。スナップショットから表示文字列を作る。</summary>
+        public string Describe(int seat, int round, bool settled)
+        {
+            var labels = new List<string>();
+            foreach (AbilityStatusSnapshot status in GetStatuses(seat, round, settled))
+                labels.Add(status.Name + " " + status.Describe(false));
             return string.Join(" / ", labels);
         }
     }

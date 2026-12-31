@@ -57,7 +57,46 @@ namespace Game.Match
                 picker = charactersPanel.AddComponent<MatchCharacterPicker>();
                 picker.Initialize(choices, seatDropdowns, errorText, CanSelect, characterSelectionFont);
             }
-            ShowRules();
+            MatchSetupData previous = MatchSetupData.Returning;
+            MatchSetupData.Returning = null;
+            if (previous == null) { ShowRules(); return; }
+            draft.Spectator = previous.Spectator;
+            draft.Abilities = previous.Abilities;
+            draft.Bonds = previous.Bonds;
+            draft.Joker = previous.Joker;
+            draft.Raise = previous.Raise;
+            draft.Multiplier = previous.Multiplier;
+            draft.Rounds = previous.Rounds;
+            draft.InitialPoints = previous.InitialPoints;
+            RestoreRuleControls();
+            if (seatDropdowns != null && previous.SelectedIds != null)
+                for (int i = 0; i < seatDropdowns.Length && i < previous.SelectedIds.Length; i++)
+                    if (seatDropdowns[i] != null)
+                        seatDropdowns[i].SetValueWithoutNotify(choices.FindIndex(c => c.CharacterId == previous.SelectedIds[i]) + 1);
+            if (MatchSetupData.ReturnToCharacters) ShowCharacters(); else ShowRules();
+        }
+
+        /// <summary>既存の永続イベントを参照し、ルールUIを通知なしで復元する。</summary>
+        private void RestoreRuleControls()
+        {
+            foreach (Toggle toggle in rulesPanel.GetComponentsInChildren<Toggle>(true))
+            {
+                var choice = toggle.GetComponent<MatchSetupIntChoice>();
+                if (choice != null) { toggle.SetIsOnWithoutNotify(choice.Matches(draft)); continue; }
+                for (int i = 0; i < toggle.onValueChanged.GetPersistentEventCount(); i++)
+                {
+                    if (toggle.onValueChanged.GetPersistentTarget(i) != this) continue;
+                    switch (toggle.onValueChanged.GetPersistentMethodName(i))
+                    {
+                        case nameof(SetSpectator): toggle.SetIsOnWithoutNotify(draft.Spectator); break;
+                        case nameof(SetAbilities): toggle.SetIsOnWithoutNotify(draft.Abilities); break;
+                        case nameof(SetBonds): toggle.SetIsOnWithoutNotify(draft.Bonds); break;
+                        case nameof(SetJoker): toggle.SetIsOnWithoutNotify(draft.Joker); break;
+                        case nameof(SetRaise): toggle.SetIsOnWithoutNotify(draft.Raise); break;
+                        case nameof(SetMultiplier): toggle.SetIsOnWithoutNotify(draft.Multiplier); break;
+                    }
+                }
+            }
         }
         public void SetSpectator(bool value) => draft.Spectator = value;
         public void SetAbilities(bool value) => draft.Abilities = value;
@@ -121,6 +160,9 @@ namespace Game.Match
                     selected[i] = available[UnityEngine.Random.Range(0, available.Count)];
                     remaining.Remove(selected[i]);
                 }
+            draft.SelectedIds = new string[4];
+            for (int i = 0; i < 4; i++)
+                draft.SelectedIds[i] = seatDropdowns[i].value == 0 ? null : selected[i].CharacterId;
             draft.Characters = selected;
             Show(2);
             confirmationText.text = (draft.Spectator ? "CPU観戦" : "通常対戦") + " / " + (draft.Abilities ? "神獣バトル" : "ノーマル") + " / " + draft.Rounds + "局\n";
@@ -140,6 +182,7 @@ namespace Game.Match
             var loader = SceneLoader.Instance;
             if (loader != null && loader.IsLoading) { Error("シーン遷移中です。"); return; }
             draft.ScenePath = pokerScenePath;
+            draft.SetupScenePath = gameObject.scene.path;
             MatchSetupData.Pending = draft;
             starting = true;
             try

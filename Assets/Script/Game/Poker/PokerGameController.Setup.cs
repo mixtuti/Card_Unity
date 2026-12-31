@@ -5,12 +5,14 @@ namespace Game.Poker
 {
     public sealed partial class PokerGameController
     {
+        private MatchSetupData activeSetup;
         /// <summary>選択画面の設定をUI購読より前に反映する。</summary>
         private void ApplyPendingSetup()
         {
             MatchSetupData setup = MatchSetupData.Pending;
             if (setup == null || setup.ScenePath != SceneManager.GetActiveScene().path) return;
             MatchSetupData.Pending = null;
+            activeSetup = setup;
             spectatorMode = setup.Spectator;
             enableAbilities = setup.Abilities;
             enableBonds = setup.Bonds;
@@ -24,6 +26,7 @@ namespace Game.Poker
             {
                 var character = setup.Characters[i];
                 seatAbilities[i] = character.PokerAbility;
+                selectedAppearances[i] = character.Appearance;
                 seats[i].SetIdentity(character.DisplayName, character.Appearance != null ? character.Appearance.NormalIcon : null);
             }
         }

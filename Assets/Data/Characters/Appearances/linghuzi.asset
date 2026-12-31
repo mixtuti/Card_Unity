@@ -20,5 +20,10 @@ MonoBehaviour:
   SadIcon: {fileID: 0}
   CutinPortrait: {fileID: 0}
   CutinSound: {fileID: 0}
+  BlackenedIcon: {fileID: 0}
+  BlackenedCutinPortrait: {fileID: 0}
+  BlackenedPrimaryColor: {r: 0.1764706, g: 0.14901961, b: 0.23921569, a: 1}
+  BlackenedAccentColor: {r: 0.7490196, g: 0.6509804, b: 0.8745098, a: 1}
+  BlackenedFallbackTint: {r: 0.47058824, g: 0.4392157, b: 0.5647059, a: 1}
   IconScale: 1
   IconOffset: {x: 0, y: 0}

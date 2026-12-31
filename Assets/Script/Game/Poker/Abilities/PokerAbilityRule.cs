@@ -21,6 +21,8 @@ namespace Game.Poker.Abilities
         public int MaxUses;
         /// <summary>発動後に使用できない局数。</summary>
         public int CooldownRounds;
+        /// <summary>休止中の外観。Automaticは既存の荔枝アセットとの互換用。</summary>
+        public PokerCooldownVisual CooldownVisual;
         /// <summary>数値条件に使用する指標。</summary>
         public PokerAbilityMetric Metric;
         /// <summary>指標の最小値。</summary>

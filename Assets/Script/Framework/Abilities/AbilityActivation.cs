@@ -15,12 +15,14 @@ namespace Framework.Abilities
         public int PartnerSeat { get; }
         /// <summary>公開してよい効果説明。非公開情報を渡さないこと。</summary>
         public string Detail { get; }
+        /// <summary>発動による使用残量の変化（任意）。</summary>
+        public AbilityUsageChange Usage { get; }
         /// <summary>連携能力の通知か。</summary>
         public bool IsBond => PartnerSeat >= 0;
 
         /// <summary>確定済みの発動情報を生成する。</summary>
         public AbilityActivation(int round, string abilityId, string displayName, int actorSeat,
-            string detail = "", int partnerSeat = -1)
+            string detail = "", int partnerSeat = -1, AbilityUsageChange usage = null)
         {
             Round = round;
             AbilityId = abilityId;
@@ -28,6 +30,7 @@ namespace Framework.Abilities
             ActorSeat = actorSeat;
             Detail = detail;
             PartnerSeat = partnerSeat;
+            Usage = usage;
         }
     }
 }

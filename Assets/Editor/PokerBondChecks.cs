@@ -42,10 +42,11 @@ namespace Game.EditorTools
                 new PokerAbilitySetData("lizhi", "荔枝", new[] { purify })
             };
             var match = new PokerMatch(100, 2, false, false, false, new System.Random(2), settings, presets);
-            Require(match.Abilities.Describe(0, 1, false).Contains("残3"), "追加使用回数");
+            Require(match.Abilities.GetStatuses(0, 1, false)[0].RemainingUses == 3, "追加使用回数");
             Require(extra.MaxUses == 2 && purify.CooldownRounds == 2, "元設定を保持");
+            Require(match.Bonds.GetStatuses(match.Seats, 1, false)[0].Note == "適用済み", "開始時補正の表示");
             Require(match.Activations.TryTake(out AbilityActivation activation) && activation.IsBond &&
-                activation.AbilityId == "bond:knight" && activation.Detail.Contains("休止期間-1局"), "初期補正通知");
+                activation.AbilityId == "bond:knight" && activation.Detail.Contains("休止期間-1局") && activation.Usage == null, "初期補正通知");
             Require(!match.Activations.TryTake(out _), "初期補正通知の重複");
         }
 
@@ -77,9 +78,12 @@ namespace Game.EditorTools
             Require(match.Seats[0].Points - control.Seats[0].Points == 3 &&
                 match.Seats[1].Points - control.Seats[1].Points == 2 &&
                 match.Seats[2].Points - control.Seats[2].Points == 1, "独立した加点");
-            Require(match.Activations.TryTake(out AbilityActivation one) && one.AbilityId == "bond:first" &&
-                match.Activations.TryTake(out AbilityActivation two) && two.AbilityId == "bond:second" &&
+            Require(match.Activations.TryTake(out AbilityActivation one) && one.AbilityId == "bond:first", "1件目の通知");
+            Require(match.Activations.TryTake(out AbilityActivation two) && two.AbilityId == "bond:second" &&
                 !match.Activations.TryTake(out _), "順番・通知一回");
+            var status = match.Bonds.GetStatuses(match.Seats, 1, true);
+            Require(status.Count == 2 && status[0].RemainingUses == 0 && status[1].RemainingUses == 1, "連携の共有残量");
+            Require(one.Usage.Before == 1 && one.Usage.After == 0 && two.Usage.Before == 2 && two.Usage.After == 1, "連携の消費通知");
             int points = match.Seats[0].Points;
             match.Bonds.ApplySettlement(match.Round, match.Seats);
             Require(points == match.Seats[0].Points && !match.Activations.TryTake(out _), "再精算防止");

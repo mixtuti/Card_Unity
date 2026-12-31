@@ -76,7 +76,10 @@ namespace Game.Poker.Abilities
         private void Publish(State state, int round, string detail)
         {
             activations?.Publish(new AbilityActivation(round, "bond:" + state.Rule.BondId,
-                state.Rule.DisplayName, state.First, detail, state.Second));
+                state.Rule.DisplayName, state.First, detail, state.Second,
+                state.Rule.Condition == PokerBondCondition.StartModifier || state.Rule.MaxUses == 0 ? null :
+                    new AbilityUsageChange(Math.Max(0, state.Rule.MaxUses - state.Uses + 1),
+                        Math.Max(0, state.Rule.MaxUses - state.Uses))));
         }
 
         /// <summary>ペア共通の使用回数を消費する。</summary>
@@ -218,25 +221,37 @@ namespace Game.Poker.Abilities
             return suits.Count;
         }
 
-        /// <summary>成立中の連携と残り回数を表示する。</summary>
+        /// <summary>連携の共有残量を取得する。1ペアにつき1件、脱落後も状態を保持する。</summary>
+        public IReadOnlyList<AbilityStatusSnapshot> GetStatuses(IReadOnlyList<PokerSeat> seats, int round, bool settled)
+        {
+            var result = new List<AbilityStatusSnapshot>();
+            foreach (State state in states)
+            {
+                PokerBondRule rule = state.Rule;
+                bool start = rule.Condition == PokerBondCondition.StartModifier;
+                bool inactive = !seats[state.First].Active || !seats[state.Second].Active;
+                bool used = !start && state.Uses > 0 && state.NextRound == round + rule.CooldownRounds + 1;
+                int rest = start ? 0 : Math.Max(0, state.NextRound - round - (settled || used ? 1 : 0));
+                string note = start ? (state.StartApplied ? "適用済み" : "補正なし") :
+                    used ? "今局使用済み" : "";
+                if (inactive) note += (note.Length > 0 ? " / " : "") + "参加者脱落";
+                result.Add(new AbilityStatusSnapshot("bond:" + rule.BondId, rule.DisplayName, state.First, state.Second,
+                    start ? (int?)null : rule.MaxUses, state.Uses, rest, 0, start ? "開始時補正" : "連携",
+                    start ? state.StartDetail : "", note));
+            }
+            return result.AsReadOnly();
+        }
+
+        /// <summary>旧ログ用に、参加中のペアの状態を表示する。</summary>
         public string[] Describe(IReadOnlyList<PokerSeat> seats, int round, bool settled, IReadOnlyList<string> names = null)
         {
             var lines = new List<string>();
-            foreach (State state in states)
+            foreach (AbilityStatusSnapshot status in GetStatuses(seats, round, settled))
             {
-                if (!seats[state.First].Active || !seats[state.Second].Active) continue;
-                PokerBondRule rule = state.Rule;
-                string first = names != null && names.Count > state.First ? names[state.First] : (state.First + 1).ToString();
-                string second = names != null && names.Count > state.Second ? names[state.Second] : (state.Second + 1).ToString();
-                string text = rule.DisplayName + "（" + first + " × " + second + "）";
-                if (rule.Condition == PokerBondCondition.StartModifier) text += state.StartApplied ? " 補正中" : " 補正なし";
-                else
-                {
-                    text += rule.MaxUses == 0 ? " 無制限" : " 残" + Math.Max(0, rule.MaxUses - state.Uses);
-                    int rest = Math.Max(0, state.NextRound - round - (settled ? 1 : 0));
-                    if (rest > 0) text += " 休" + rest + "局";
-                }
-                lines.Add(text);
+                if (!seats[status.Seat].Active || !seats[status.PartnerSeat].Active) continue;
+                string first = names != null && names.Count > status.Seat ? names[status.Seat] : (status.Seat + 1).ToString();
+                string second = names != null && names.Count > status.PartnerSeat ? names[status.PartnerSeat] : (status.PartnerSeat + 1).ToString();
+                lines.Add(status.Name + "（" + first + " × " + second + "） " + status.Describe());
             }
             return lines.ToArray();
         }

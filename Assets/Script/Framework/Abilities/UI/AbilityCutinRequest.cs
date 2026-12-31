@@ -27,10 +27,19 @@ namespace Framework.Abilities.UI
         /// <summary>連携相手のキャラクターID。</summary>
         public string PartnerId { get; }
 
+        /// <summary>発動通知をキューへ登録したときの黒化状態。</summary>
+        public bool ActorBlackened { get; }
+        public bool PartnerBlackened { get; }
+        /// <summary>選択画面で選ばれた外観設定（任意）。</summary>
+        public CharacterAppearanceData ActorAppearance { get; }
+        public CharacterAppearanceData PartnerAppearance { get; }
+
         /// <summary>共通カットインの表示データを生成する。</summary>
         public AbilityCutinRequest(AbilityActivation activation, string actorName, Sprite actorSprite,
             string partnerName = "", Sprite partnerSprite = null, string actorId = "", string partnerId = "",
-            string categoryOverride = null, Color? highlightOverride = null, AudioClip soundOverride = null, float? holdOverride = null)
+            string categoryOverride = null, Color? highlightOverride = null, AudioClip soundOverride = null, float? holdOverride = null,
+            bool actorBlackened = false, bool partnerBlackened = false,
+            CharacterAppearanceData actorAppearance = null, CharacterAppearanceData partnerAppearance = null)
         {
             Activation = activation;
             ActorName = actorName;
@@ -43,6 +52,10 @@ namespace Framework.Abilities.UI
             HighlightOverride = highlightOverride;
             SoundOverride = soundOverride;
             HoldOverride = holdOverride;
+            ActorBlackened = actorBlackened;
+            PartnerBlackened = partnerBlackened;
+            ActorAppearance = actorAppearance;
+            PartnerAppearance = partnerAppearance;
         }
     }
 }

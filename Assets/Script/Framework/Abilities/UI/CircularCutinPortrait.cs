@@ -39,9 +39,10 @@ namespace Framework.Abilities.UI
         }
 
         /// <summary>画像・色・拡大率を更新する。</summary>
-        public void Apply(Sprite sprite, Color color, float width, CharacterAppearanceData style)
+        public void Apply(Sprite sprite, Color color, float width, CharacterAppearanceData style, Color? tint = null)
         {
             portrait.sprite = sprite;
+            portrait.color = tint ?? Color.white;
             frame.color = color;
             frameWidth = Mathf.Max(0, width);
             zoom = style != null ? Mathf.Max(1, style.IconScale) : 1f;

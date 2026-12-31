@@ -116,6 +116,7 @@ namespace Game.Poker
                 SetSpectatorLabel(sortButton, "並び替え：" + SortLabel());
             }
             titleText.text = $"CPU観戦 {match.Round}/{match.MaxRounds} | 場 {match.Pot}";
+            AppendReversalTitle();
             switch (match.Phase)
             {
                 case PokerPhase.Bet: statusText.text = "配札・参加料"; break;
