@@ -15,7 +15,7 @@ MonoBehaviour:
   CharacterId: sibuxiang-qilin
   PrimaryColor: {r: 0.56078434, g: 0.74509805, b: 0.77254903, a: 1}
   AccentColor: {r: 0.7584314, g: 0.8598039, b: 0.87490195, a: 1}
-  NormalIcon: {fileID: 0}
+  NormalIcon: {fileID: 493451667572011575, guid: da0ed5e6b301d71488720c30cf7243a6, type: 3}
   HappyIcon: {fileID: 0}
   SadIcon: {fileID: 0}
   CutinPortrait: {fileID: 0}

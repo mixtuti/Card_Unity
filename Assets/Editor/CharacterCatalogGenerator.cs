@@ -43,7 +43,16 @@ namespace Game.EditorTools
             string catalogPath = folder + "/CharacterCatalog.asset";
             var catalog = AssetDatabase.LoadAssetAtPath<CharacterCatalog>(catalogPath);
             if (catalog == null) { catalog = ScriptableObject.CreateInstance<CharacterCatalog>(); AssetDatabase.CreateAsset(catalog,catalogPath); }
-            catalog.Characters = profiles.ToArray(); EditorUtility.SetDirty(catalog); AssetDatabase.SaveAssets();
+            // 再生成のたびに手動設定を並び替えない。既存の順番を保ち、新規のみ末尾に追加する。
+            var ordered = new List<CharacterData>();
+            var orderedIds = new HashSet<string>();
+            if (catalog.Characters != null)
+                foreach (var old in catalog.Characters)
+                    if (old != null && !string.IsNullOrWhiteSpace(old.CharacterId) && orderedIds.Add(old.CharacterId))
+                        ordered.Add(old);
+            foreach (var profile in profiles)
+                if (orderedIds.Add(profile.CharacterId)) ordered.Add(profile);
+            catalog.Characters = ordered.ToArray(); EditorUtility.SetDirty(catalog); AssetDatabase.SaveAssets();
             Selection.activeObject = catalog;
             Debug.Log("Character catalog: " + profiles.Count);
         }

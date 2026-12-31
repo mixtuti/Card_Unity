@@ -15,7 +15,7 @@ MonoBehaviour:
   CharacterId: jiazhutao
   PrimaryColor: {r: 0.7882353, g: 0.7411765, b: 0.6901961, a: 1}
   AccentColor: {r: 0.8835294, g: 0.85764706, b: 0.82960784, a: 1}
-  NormalIcon: {fileID: 0}
+  NormalIcon: {fileID: -7375793995380185890, guid: 99962466a03349447931e1fcea3f8a45, type: 3}
   HappyIcon: {fileID: 0}
   SadIcon: {fileID: 0}
   CutinPortrait: {fileID: 0}

@@ -63,6 +63,14 @@ namespace Framework.Abilities.UI
         private Color defaultLine;
         private Image backgroundImage;
         private Image bottomLine;
+        [Header("連携グラデーション")]
+        [SerializeField] private bool bondGradient = true;
+        [SerializeField]
+        [Range(0f, 1f)] private float bondBackgroundStrength = 0.65f;
+        private CutinHorizontalGradient backgroundGradient;
+        private CutinHorizontalGradient accentGradient;
+        /// <summary>演出を受け付けられる状態か。</summary>
+        public bool CanPlay => initialized && isActiveAndEnabled;
         /// <summary>再生待ちの発動通知。</summary>
         private readonly Queue<QueuedCutin> pending = new Queue<QueuedCutin>();
         /// <summary>表示内容と先行演出を待つ時間。</summary>
@@ -101,6 +109,8 @@ namespace Framework.Abilities.UI
             Transform line = banner.Find("BottomLine");
             bottomLine = line != null ? line.GetComponent<Image>() : null;
             defaultBackground = backgroundImage != null ? backgroundImage.color : Color.black;
+            backgroundGradient = GetGradient(backgroundImage);
+            accentGradient = GetGradient(accent);
             defaultTitle = titleText.color;
             defaultLine = bottomLine != null ? bottomLine.color : Color.white;
             if (circularPortraits)
@@ -168,7 +178,7 @@ namespace Framework.Abilities.UI
         {
             AbilityActivation activation = request.Activation;
             bool bond = activation.IsBond;
-            if (categoryText != null) categoryText.text = bond ? "連携能力 発動" : "固有能力 発動";
+            if (categoryText != null) categoryText.text = request.CategoryOverride ?? (bond ? "連携能力 発動" : "固有能力 発動");
             titleText.text = string.IsNullOrEmpty(activation.DisplayName) ? activation.AbilityId : activation.DisplayName;
             if (actorText != null) actorText.text = bond ? request.ActorName + " × " + request.PartnerName : request.ActorName;
             if (detailText != null) detailText.text = activation.Detail ?? "";
@@ -184,8 +194,10 @@ namespace Framework.Abilities.UI
             bool themed = actorStyle != null || partnerStyle != null;
             if (accent != null) accent.color = primary;
             if (backgroundImage != null) backgroundImage.color = themed ? Color.Lerp(defaultBackground, primary, 0.28f) : defaultBackground;
-            if (bottomLine != null) bottomLine.color = themed ? highlight : defaultLine;
-            titleText.color = themed ? highlight : defaultTitle;
+            if (backgroundGradient != null) backgroundGradient.Apply(bond && bondGradient, Color.Lerp(defaultBackground, left, bondBackgroundStrength), Color.Lerp(defaultBackground, right, bondBackgroundStrength));
+            if (accentGradient != null) accentGradient.Apply(bond && bondGradient, left, right);
+            if (bottomLine != null) bottomLine.color = request.HighlightOverride ?? (themed ? highlight : defaultLine);
+            titleText.color = request.HighlightOverride ?? (themed ? highlight : defaultTitle);
             if (partnerRoot != null) partnerRoot.SetActive(bond);
             Sprite actorSprite = actorStyle != null && actorStyle.CutinPortrait != null ? actorStyle.CutinPortrait : FindPortrait(request.ActorId, actorStyle != null && actorStyle.NormalIcon != null ? actorStyle.NormalIcon : request.ActorSprite);
             Sprite partnerSprite = bond ? (partnerStyle != null && partnerStyle.CutinPortrait != null ? partnerStyle.CutinPortrait : FindPortrait(request.PartnerId, partnerStyle != null && partnerStyle.NormalIcon != null ? partnerStyle.NormalIcon : request.PartnerSprite)) : null;
@@ -202,8 +214,10 @@ namespace Framework.Abilities.UI
                 EventSystem.current.SetSelectedGameObject(skipButton.gameObject);
             banner.anchoredPosition = restPosition + Vector2.left * slideDistance;
             AudioClip clip = !bond && actorStyle != null && actorStyle.CutinSound != null ? actorStyle.CutinSound : (bond ? bondSound : abilitySound);
+            if (request.CategoryOverride != null) clip = request.SoundOverride;
+            float hold = Mathf.Max(0f, request.HoldOverride ?? holdSeconds);
             if (audioSource != null && clip != null) audioSource.PlayOneShot(clip);
-            if (enterSeconds <= 0 && holdSeconds <= 0 && exitSeconds <= 0)
+            if (enterSeconds <= 0 && hold <= 0 && exitSeconds <= 0)
             {
                 // ゼロ秒設定でも再帰せず、1フレーム後に完了させる。
                 sequence = DOTween.Sequence().SetUpdate(true).AppendInterval(0.001f);
@@ -213,7 +227,7 @@ namespace Framework.Abilities.UI
                 sequence = DOTween.Sequence().SetUpdate(true)
                     .Append(overlay.DOFade(1f, Mathf.Max(0, enterSeconds)))
                     .Join(banner.DOAnchorPos(restPosition, Mathf.Max(0, enterSeconds)).SetEase(Ease.OutCubic))
-                    .AppendInterval(Mathf.Max(0, holdSeconds))
+                    .AppendInterval(hold)
                     .Append(overlay.DOFade(0f, Mathf.Max(0, exitSeconds)))
                     .Join(banner.DOAnchorPos(restPosition + Vector2.right * slideDistance, Mathf.Max(0, exitSeconds)).SetEase(Ease.InCubic));
             }
@@ -224,6 +238,14 @@ namespace Framework.Abilities.UI
         /// <summary>キャラクターIDから共通外観を取得する。</summary>
         /// <summary>登録済みの外観設定を取得する。</summary>
         public CharacterAppearanceData GetCharacterAppearance(string id) => FindAppearance(id);
+
+        /// <summary>既存画像にグラデーション用メッシュ効果を追加する。</summary>
+        private static CutinHorizontalGradient GetGradient(Image image)
+        {
+            if (image == null) return null;
+            var effect = image.GetComponent<CutinHorizontalGradient>();
+            return effect != null ? effect : image.gameObject.AddComponent<CutinHorizontalGradient>();
+        }
 
         private CharacterAppearanceData FindAppearance(string id)
         {

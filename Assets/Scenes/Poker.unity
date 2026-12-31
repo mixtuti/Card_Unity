@@ -8597,7 +8597,7 @@ MonoBehaviour:
   showResultPanel: 1
   resultPanel: {fileID: 0}
   resultTitleScenePath: 
-  spectatorMode: 1
+  spectatorMode: 0
   spectatorRevealHands: 1
   spectatorAutoReplay: 0
   spectatorStartPaused: 0
@@ -8644,7 +8644,7 @@ MonoBehaviour:
   balanceVersion: v1
   logAbilityActivations: 1
   initialPoints: 20
-  maxRounds: 8
+  maxRounds: 1
   includeJoker: 1
   allowRaise: 1
   useMultiplier: 1

@@ -15,7 +15,7 @@ MonoBehaviour:
   CharacterId: taotao
   PrimaryColor: {r: 0.84313726, g: 0.5058824, b: 0.48235294, a: 1}
   AccentColor: {r: 0.9137255, g: 0.7282353, b: 0.7152941, a: 1}
-  NormalIcon: {fileID: 0}
+  NormalIcon: {fileID: 917872312947369293, guid: ccf6c0e24a49c1e44beed1eafd366467, type: 3}
   HappyIcon: {fileID: 0}
   SadIcon: {fileID: 0}
   CutinPortrait: {fileID: 0}

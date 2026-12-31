@@ -1,5 +1,8 @@
 using System.Collections.Generic;
 using Game.Cards.Design;
+using Game.Characters;
+using Game.Progression;
+using Framework.Match;
 using Game.Cards.UI;
 using TMPro;
 using UnityEngine;
@@ -38,6 +41,9 @@ namespace Game.Table.Design
         [SerializeField]
         [Tooltip("nullの場合はシーンに設定された元の外観")]
         private BoardDesign boardDesign;
+
+        /// <summary>共通の解放カタログ。未設定の場合は従来通りInspectorのデザインを使用する。</summary>
+        [SerializeField] private CharacterCatalog progressionCatalog;
 
         /// <summary>
         /// デザインを適用する手札表示コンポーネント一覧。
@@ -105,7 +111,26 @@ namespace Game.Table.Design
         private void Awake()
         {
             Initialize();
+            ApplySavedDesigns();
             ApplyDesigns();
+        }
+
+        /// <summary>保存済みで、所有が確認できるデザインだけを反映する。</summary>
+        private void ApplySavedDesigns()
+        {
+            if (progressionCatalog == null) return;
+            try
+            {
+                var progress = CoinWallet.ReadProgress();
+                foreach (var prize in GachaService.GetPrizes(progressionCatalog))
+                {
+                    if (!GachaService.IsOwned(progressionCatalog, progress, prize)) continue;
+                    if (prize.Kind == PrizeKind.Face && prize.Id == progress.FaceId) faceDesign = prize.Face;
+                    if (prize.Kind == PrizeKind.Back && prize.Id == progress.BackId) backDesign = prize.Back;
+                    if (prize.Kind == PrizeKind.Board && prize.Id == progress.BoardId) boardDesign = prize.Board;
+                }
+            }
+            catch (System.Exception exception) { Debug.LogWarning("保存済みデザインの読み込み失敗: " + exception.Message, this); }
         }
 
         /// <summary>

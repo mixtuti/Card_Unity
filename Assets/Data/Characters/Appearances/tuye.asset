@@ -15,7 +15,7 @@ MonoBehaviour:
   CharacterId: tuye
   PrimaryColor: {r: 0.64705884, g: 0.54509807, b: 0.7647059, a: 1}
   AccentColor: {r: 0.80588233, g: 0.74980396, b: 0.87058824, a: 1}
-  NormalIcon: {fileID: 0}
+  NormalIcon: {fileID: 2059563903720762715, guid: cef47e93531532646a07ab309892cccc, type: 3}
   HappyIcon: {fileID: 0}
   SadIcon: {fileID: 0}
   CutinPortrait: {fileID: 0}

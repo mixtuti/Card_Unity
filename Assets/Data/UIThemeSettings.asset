@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c389e219fe598104e854406f3f4e050d, type: 3}
+  m_Name: UIThemeSettings
+  m_EditorClassIdentifier: Assembly-CSharp::Framework.UI.UIThemeSettings
+  DefaultFont: {fileID: 0}
+  TitleFont: {fileID: 0}
+  CharacterNameFont: {fileID: 0}
+  NumberFont: {fileID: 0}
+  ButtonFont: {fileID: 0}
+  Background: {r: 0.10980392, g: 0.19607843, b: 0.15686275, a: 1}
+  Panel: {r: 0.1882353, g: 0.29411766, b: 0.23529412, a: 1}
+  Primary: {r: 0.84705883, g: 0.7176471, b: 0.45882353, a: 1}
+  Text: {r: 0.9529412, g: 0.8666667, b: 0.6901961, a: 1}
+  ButtonText: {r: 0.1254902, g: 0.21568628, b: 0.18039216, a: 1}
+  Selected: {r: 0.9490196, g: 0.80784315, b: 0.4627451, a: 1}
+  Disabled: {r: 0.47058824, g: 0.50980395, b: 0.47843137, a: 1}
+  BackgroundSprite: {fileID: 0}
+  Logo: {fileID: 0}

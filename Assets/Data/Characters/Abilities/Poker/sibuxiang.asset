@@ -10,9 +10,9 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 63cd75f3fa0e71e45a99bf45e51a50f1, type: 3}
-  m_Name: sibu
+  m_Name: sibuxiang
   m_EditorClassIdentifier: Assembly-CSharp::Game.Poker.Abilities.PokerAbilityDefinition
-  characterId: sibu
+  characterId: sibuxiang
   displayName: "\u56DB\u4E0D\u50CF"
   rules:
   - AbilityId: shop_service
@@ -22,14 +22,45 @@ MonoBehaviour:
     ConditionValue: 3
     MaxUses: 0
     CooldownRounds: 0
+    Metric: 0
+    Minimum: 0
+    Maximum: -1
+    SecondaryMetric: 0
+    SecondaryMinimum: 0
+    SecondaryMaximum: -1
+    Outcome: 0
+    MetricSuit: 2
+    MetricRank: 7
+    NormalDrawLimit: -1
+    LimitNormalDraw: 0
+    RequireSpecialHand: 0
+    SameRankPriority: 0
+    CounterLimit: 0
+    CounterGain: 1
+    CounterMinRole: 0
+    SpendCounterOnSettlement: 0
+    Action: 0
+    ActionAmount: 1
+    RechargeRounds: 0
+    ActionCounterCost: 0
+    ActionLossStreak: 0
+    TargetCooldown: 0
+    ProtectRedPair: 0
+    SettleAfterAction: 0
     Effects:
     - Target: 0
       Type: 0
       Points: 3
       SoleLastPoints: 0
       RefundPercent: 100
+      WinBonus: 0
+      Thresholds: []
+      MaximumPoints: 0
     - Target: 2
       Type: 0
       Points: 1
       SoleLastPoints: 0
       RefundPercent: 100
+      WinBonus: 0
+      Thresholds: []
+      MaximumPoints: 0

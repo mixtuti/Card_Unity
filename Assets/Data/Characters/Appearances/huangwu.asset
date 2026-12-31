@@ -15,7 +15,7 @@ MonoBehaviour:
   CharacterId: huangwu
   PrimaryColor: {r: 0.8666667, g: 0.59607846, b: 0.33333334, a: 1}
   AccentColor: {r: 0.9266667, g: 0.7778431, b: 0.6333333, a: 1}
-  NormalIcon: {fileID: 0}
+  NormalIcon: {fileID: -450347362738342074, guid: 51aa11343db63a74b86663b43d732255, type: 3}
   HappyIcon: {fileID: 0}
   SadIcon: {fileID: 0}
   CutinPortrait: {fileID: 0}

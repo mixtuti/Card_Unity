@@ -69,6 +69,9 @@ namespace Game.Poker
         [SerializeField]
         private bool strongHandEffects = true;
 
+        [SerializeField] private bool strongHandCutins = true;
+        [SerializeField] private PokerHandCutinStyle[] strongHandStyles = Array.Empty<PokerHandCutinStyle>();
+
         /// <summary>大役演出を始める最低の役。</summary>
         [SerializeField]
         private PokerHandRank strongHandThreshold = PokerHandRank.Straight;
@@ -488,7 +491,12 @@ namespace Game.Poker
 
                 if (playResultEffects && strongHandEffects && showFace && !match.FoldWin &&
                     value.Rank >= strongHandThreshold)
-                    seats[i].ShowStrongHand(DescribeHand(value));
+                {
+                    if (strongHandCutins && cutinPlayer != null && cutinPlayer.CanPlay)
+                        PublishStrongHandCutin(i, value);
+                    else
+                        seats[i].ShowStrongHand(DescribeHand(value));
+                }
             }
 
             RefreshControls(true);
@@ -497,6 +505,21 @@ namespace Game.Poker
         }
 
         /// <summary>固有・連携の通知を消費し、現在の席の名前とアイコンから表示データを組み立てる。</summary>
+        private void PublishStrongHandCutin(int seatIndex, PokerHandValue value)
+        {
+            PokerHandCutinStyle style = null;
+            foreach (PokerHandCutinStyle item in strongHandStyles)
+                if (item != null && item.Rank == value.Rank) { style = item; break; }
+            Color color = style != null ? style.Highlight : PokerHandCutinStyle.DefaultColor(value.Rank);
+            var notice = new AbilityActivation(match.Round, "hand:" + value.Rank, DescribeHand(value), seatIndex);
+            var request = new AbilityCutinRequest(notice, seats[seatIndex].PlayerName, seats[seatIndex].PlayerIcon,
+                actorId: matchCharacterIds[seatIndex], categoryOverride: T("大役成立", "SPECIAL HAND"),
+                highlightOverride: color, soundOverride: style != null ? style.Sound : null,
+                holdOverride: style != null ? style.HoldSeconds : (value.Rank >= PokerHandRank.RoyalFlush ? 1.5f : 1f));
+            cutinPlayer.Enqueue(request);
+        }
+
+        /// <summary>確定済みの能力通知を順に表示する。</summary>
         private void PublishAbilityCutins(bool result)
         {
             bool first = true;

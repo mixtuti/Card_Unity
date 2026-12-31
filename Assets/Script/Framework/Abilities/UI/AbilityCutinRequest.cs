@@ -7,6 +7,14 @@ namespace Framework.Abilities.UI
     {
         /// <summary>確定済みの発動内容。</summary>
         public AbilityActivation Activation { get; }
+        /// <summary>大役など、能力以外の演出に使用するカテゴリ名。</summary>
+        public string CategoryOverride { get; }
+        /// <summary>演出専用の強調色。</summary>
+        public Color? HighlightOverride { get; }
+        /// <summary>演出専用の効果音。</summary>
+        public AudioClip SoundOverride { get; }
+        /// <summary>静止時間の上書き（秒）。</summary>
+        public float? HoldOverride { get; }
         /// <summary>発動者の名前とアイコン。</summary>
         public string ActorName { get; }
         public Sprite ActorSprite { get; }
@@ -21,7 +29,8 @@ namespace Framework.Abilities.UI
 
         /// <summary>共通カットインの表示データを生成する。</summary>
         public AbilityCutinRequest(AbilityActivation activation, string actorName, Sprite actorSprite,
-            string partnerName = "", Sprite partnerSprite = null, string actorId = "", string partnerId = "")
+            string partnerName = "", Sprite partnerSprite = null, string actorId = "", string partnerId = "",
+            string categoryOverride = null, Color? highlightOverride = null, AudioClip soundOverride = null, float? holdOverride = null)
         {
             Activation = activation;
             ActorName = actorName;
@@ -30,6 +39,10 @@ namespace Framework.Abilities.UI
             PartnerSprite = partnerSprite;
             ActorId = actorId;
             PartnerId = partnerId;
+            CategoryOverride = categoryOverride;
+            HighlightOverride = highlightOverride;
+            SoundOverride = soundOverride;
+            HoldOverride = holdOverride;
         }
     }
 }

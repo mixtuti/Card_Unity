@@ -15,7 +15,7 @@ MonoBehaviour:
   CharacterId: erliang
   PrimaryColor: {r: 0.8509804, g: 0.7254902, b: 0.29411766, a: 1}
   AccentColor: {r: 0.9180392, g: 0.8490196, b: 0.6117647, a: 1}
-  NormalIcon: {fileID: 0}
+  NormalIcon: {fileID: -5718775317012829845, guid: 25d6983ff51c20248bb3f7d8b9cd5bf2, type: 3}
   HappyIcon: {fileID: 0}
   SadIcon: {fileID: 0}
   CutinPortrait: {fileID: 0}

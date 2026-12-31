@@ -15,7 +15,7 @@ MonoBehaviour:
   CharacterId: tianlu
   PrimaryColor: {r: 0.39215687, g: 0.72156864, b: 0.75686276, a: 1}
   AccentColor: {r: 0.66568625, g: 0.84686273, b: 0.86627454, a: 1}
-  NormalIcon: {fileID: 0}
+  NormalIcon: {fileID: -6038303732161711227, guid: 887e91bbe45ef1e41a8a4c37322ef6c2, type: 3}
   HappyIcon: {fileID: 0}
   SadIcon: {fileID: 0}
   CutinPortrait: {fileID: 0}

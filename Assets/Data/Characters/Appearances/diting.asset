@@ -15,7 +15,7 @@ MonoBehaviour:
   CharacterId: diting
   PrimaryColor: {r: 0.5058824, g: 0.5372549, b: 0.6509804, a: 1}
   AccentColor: {r: 0.7282353, g: 0.7454902, b: 0.80803925, a: 1}
-  NormalIcon: {fileID: 0}
+  NormalIcon: {fileID: 8814017971429112253, guid: 7aa7d2623ea180c43bf87cf0dc516d29, type: 3}
   HappyIcon: {fileID: 0}
   SadIcon: {fileID: 0}
   CutinPortrait: {fileID: 0}

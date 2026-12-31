@@ -15,7 +15,7 @@ MonoBehaviour:
   CharacterId: fuzai
   PrimaryColor: {r: 0.8745098, g: 0.5882353, b: 0.4862745, a: 1}
   AccentColor: {r: 0.9309804, g: 0.7735294, b: 0.717451, a: 1}
-  NormalIcon: {fileID: 0}
+  NormalIcon: {fileID: -6530274186648446741, guid: 6e3fc2f20c497ad4ba66e96bf4cf7836, type: 3}
   HappyIcon: {fileID: 0}
   SadIcon: {fileID: 0}
   CutinPortrait: {fileID: 0}

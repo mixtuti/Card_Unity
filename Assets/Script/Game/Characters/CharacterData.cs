@@ -12,7 +12,7 @@ namespace Game.Characters
         public CharacterAppearanceData Appearance;
         public PokerAbilityDefinition PokerAbility;
         [TextArea] public string Description;
-        public bool InitiallyUnlocked = true;
-        [Min(0)] public int UnlockPrice = 300;
+        [HideInInspector] public bool InitiallyUnlocked = true; // 旧アセット互換。現在はCharacterCatalogで管理する。
+        [HideInInspector] public int UnlockPrice = 300; // 旧アセット互換。現在はガチャで管理する。
     }
 }

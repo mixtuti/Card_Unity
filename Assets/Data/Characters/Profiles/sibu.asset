@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 262585d6a99f80b42932d59181406639, type: 3}
   m_Name: sibu
   m_EditorClassIdentifier: Assembly-CSharp::Game.Characters.CharacterData
-  CharacterId: sibu
+  CharacterId: sibuxiang
   DisplayName: "\u56DB\u4E0D\u50CF"
-  Appearance: {fileID: 0}
+  Appearance: {fileID: 11400000, guid: 987961332a94a4f449090b1b84d6b57b, type: 2}
   PokerAbility: {fileID: 11400000, guid: 37202d52c2b4206408143d195a842f7c, type: 2}
   Description: 
   InitiallyUnlocked: 1

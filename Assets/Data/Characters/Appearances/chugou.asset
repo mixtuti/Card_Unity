@@ -15,7 +15,7 @@ MonoBehaviour:
   CharacterId: chugou
   PrimaryColor: {r: 0.76862746, g: 0.6313726, b: 0.42745098, a: 1}
   AccentColor: {r: 0.8727451, g: 0.7972549, b: 0.68509805, a: 1}
-  NormalIcon: {fileID: 0}
+  NormalIcon: {fileID: 6386016024784751090, guid: 75faa9d9392c4694fa3c58937c473a50, type: 3}
   HappyIcon: {fileID: 0}
   SadIcon: {fileID: 0}
   CutinPortrait: {fileID: 0}

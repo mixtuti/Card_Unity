@@ -15,7 +15,7 @@ MonoBehaviour:
   CharacterId: kuloumao
   PrimaryColor: {r: 0.8745098, g: 0.61960787, b: 0.68235296, a: 1}
   AccentColor: {r: 0.9309804, g: 0.7907843, b: 0.82529414, a: 1}
-  NormalIcon: {fileID: 0}
+  NormalIcon: {fileID: -1357951829779357048, guid: d2551a10fb029ee4db8481fab22c027a, type: 3}
   HappyIcon: {fileID: 0}
   SadIcon: {fileID: 0}
   CutinPortrait: {fileID: 0}

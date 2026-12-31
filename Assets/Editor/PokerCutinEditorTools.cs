@@ -85,7 +85,8 @@ namespace Game.EditorTools
             AbilityCutinPlayer player = Object.FindObjectOfType<AbilityCutinPlayer>();
             if (player == null) { Debug.LogWarning("先にSetup Ability Cutinを実行してください。"); return; }
             player.Enqueue(new AbilityCutinRequest(new AbilityActivation(1, "preview", "固有能力プレビュー", 0, "自身 +2点"), "サンプルA", null));
-            player.Enqueue(new AbilityCutinRequest(new AbilityActivation(1, "preview-bond", "連携能力プレビュー", 0, "双方 +1点", 1), "サンプルA", null, "サンプルB", null));
+            player.Enqueue(new AbilityCutinRequest(new AbilityActivation(1, "preview-bond", "連携能力プレビュー", 0, "双方 +1点", 1), "サンプルA", null, "サンプルB", null, "tianlu", "bixie"));
+            player.Enqueue(new AbilityCutinRequest(new AbilityActivation(1, "preview-hand", "ロイヤルストレートフラッシュ", 0), "天禄", null, actorId: "tianlu", categoryOverride: "大役成立", highlightOverride: new Color(1f, 0.85f, 0.45f), holdOverride: 1.5f));
         }
 
         /// <summary>保存済みカタログを取得し、なければ32組の初期値を登録する。</summary>

@@ -15,7 +15,7 @@ MonoBehaviour:
   CharacterId: huangsi
   PrimaryColor: {r: 0.8039216, g: 0.62352943, b: 0.40392157, a: 1}
   AccentColor: {r: 0.89215684, g: 0.7929412, b: 0.6721569, a: 1}
-  NormalIcon: {fileID: 0}
+  NormalIcon: {fileID: 5707046570087813314, guid: e43f9f9595584e54ea46f29d2c7a636f, type: 3}
   HappyIcon: {fileID: 0}
   SadIcon: {fileID: 0}
   CutinPortrait: {fileID: 0}

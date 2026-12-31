@@ -15,7 +15,7 @@ MonoBehaviour:
   CharacterId: maomaolei
   PrimaryColor: {r: 0.43137255, g: 0.6509804, b: 0.61960787, a: 1}
   AccentColor: {r: 0.6872549, g: 0.80803925, b: 0.7907843, a: 1}
-  NormalIcon: {fileID: 0}
+  NormalIcon: {fileID: -8427263526228777740, guid: 7b624cde086a7b9498f85c3766460288, type: 3}
   HappyIcon: {fileID: 0}
   SadIcon: {fileID: 0}
   CutinPortrait: {fileID: 0}

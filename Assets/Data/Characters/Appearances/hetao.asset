@@ -15,7 +15,7 @@ MonoBehaviour:
   CharacterId: hetao
   PrimaryColor: {r: 0.47058824, g: 0.60784316, b: 0.7882353, a: 1}
   AccentColor: {r: 0.7088235, g: 0.78431374, b: 0.8835294, a: 1}
-  NormalIcon: {fileID: 0}
+  NormalIcon: {fileID: -1399489549734917742, guid: 54cad5a00d25050408dc7b492ce78b69, type: 3}
   HappyIcon: {fileID: 0}
   SadIcon: {fileID: 0}
   CutinPortrait: {fileID: 0}

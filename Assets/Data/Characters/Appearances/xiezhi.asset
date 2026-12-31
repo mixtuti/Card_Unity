@@ -15,7 +15,7 @@ MonoBehaviour:
   CharacterId: xiezhi
   PrimaryColor: {r: 0.4627451, g: 0.70980394, b: 0.79607844, a: 1}
   AccentColor: {r: 0.7045098, g: 0.8403922, b: 0.88784313, a: 1}
-  NormalIcon: {fileID: 0}
+  NormalIcon: {fileID: -6529382285012559007, guid: 936732381997fbc43b75595cd59a6057, type: 3}
   HappyIcon: {fileID: 0}
   SadIcon: {fileID: 0}
   CutinPortrait: {fileID: 0}

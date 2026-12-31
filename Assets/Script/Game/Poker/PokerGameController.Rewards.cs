@@ -68,7 +68,8 @@ namespace Game.Poker
                     try
                     {
                         int coins = policy.Calculate(humanRank, order.Length, match.Round);
-                        long balance = CoinWallet.Claim(rewardMatchId, coins);
+                        long balance = CoinWallet.Claim(rewardMatchId, coins, matchCharacterIds[PokerMatch.HumanSeat],
+                            humanRank, match.Round, match.Seats[PokerMatch.HumanSeat].Points);
                         resultCoins = coins;
                         resultBalance = balance;
                         resultSaved = true;

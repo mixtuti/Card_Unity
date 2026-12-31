@@ -15,7 +15,7 @@ MonoBehaviour:
   CharacterId: xiangtai
   PrimaryColor: {r: 0.84705883, g: 0.5686275, b: 0.4627451, a: 1}
   AccentColor: {r: 0.91588235, g: 0.7627451, b: 0.7045098, a: 1}
-  NormalIcon: {fileID: 0}
+  NormalIcon: {fileID: 5384118484926305341, guid: 84ddbe0428fe6364eafa68a9f67badf5, type: 3}
   HappyIcon: {fileID: 0}
   SadIcon: {fileID: 0}
   CutinPortrait: {fileID: 0}

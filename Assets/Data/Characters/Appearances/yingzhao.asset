@@ -15,7 +15,7 @@ MonoBehaviour:
   CharacterId: yingzhao
   PrimaryColor: {r: 0.8509804, g: 0.54901963, b: 0.3137255, a: 1}
   AccentColor: {r: 0.9180392, g: 0.7519608, b: 0.622549, a: 1}
-  NormalIcon: {fileID: 0}
+  NormalIcon: {fileID: 3295990747935101739, guid: 51545cd79a447f741bd78505581a3368, type: 3}
   HappyIcon: {fileID: 0}
   SadIcon: {fileID: 0}
   CutinPortrait: {fileID: 0}

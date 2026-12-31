@@ -15,7 +15,7 @@ MonoBehaviour:
   CharacterId: bahe
   PrimaryColor: {r: 0.52156866, g: 0.5058824, b: 0.6784314, a: 1}
   AccentColor: {r: 0.7368628, g: 0.7282353, b: 0.8231373, a: 1}
-  NormalIcon: {fileID: 0}
+  NormalIcon: {fileID: -5426507883807886422, guid: 5a1c180ebc723ae469d6859b718cf2d9, type: 3}
   HappyIcon: {fileID: 0}
   SadIcon: {fileID: 0}
   CutinPortrait: {fileID: 0}

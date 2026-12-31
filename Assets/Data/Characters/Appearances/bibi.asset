@@ -15,7 +15,7 @@ MonoBehaviour:
   CharacterId: bibi
   PrimaryColor: {r: 0.45882353, g: 0.70980394, b: 0.68235296, a: 1}
   AccentColor: {r: 0.70235294, g: 0.8403922, b: 0.82529414, a: 1}
-  NormalIcon: {fileID: 0}
+  NormalIcon: {fileID: 958902717990281062, guid: c4fd1ed244714904eba11de145eab8fe, type: 3}
   HappyIcon: {fileID: 0}
   SadIcon: {fileID: 0}
   CutinPortrait: {fileID: 0}

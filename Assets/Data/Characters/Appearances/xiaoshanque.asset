@@ -15,7 +15,7 @@ MonoBehaviour:
   CharacterId: xiaoshanque
   PrimaryColor: {r: 0.44705883, g: 0.78039217, b: 0.73333335, a: 1}
   AccentColor: {r: 0.6958823, g: 0.8792157, b: 0.85333335, a: 1}
-  NormalIcon: {fileID: 0}
+  NormalIcon: {fileID: 5378390452863982885, guid: 517b3d18a9e42a3409746c5ddb2a5cc8, type: 3}
   HappyIcon: {fileID: 0}
   SadIcon: {fileID: 0}
   CutinPortrait: {fileID: 0}

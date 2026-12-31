@@ -15,7 +15,7 @@ MonoBehaviour:
   CharacterId: mu
   PrimaryColor: {r: 0.65882355, g: 0.48235294, b: 0.38039216, a: 1}
   AccentColor: {r: 0.81235296, g: 0.7152941, b: 0.6592157, a: 1}
-  NormalIcon: {fileID: 0}
+  NormalIcon: {fileID: 5726868927481327673, guid: 50893bf387a2f7440940474aba163721, type: 3}
   HappyIcon: {fileID: 0}
   SadIcon: {fileID: 0}
   CutinPortrait: {fileID: 0}
