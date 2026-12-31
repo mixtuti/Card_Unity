@@ -141,6 +141,37 @@ namespace Game.Cards.UI
         }
 
         /// <summary>
+        /// 表示済みの実カードを並べ替える。カードの再生成や選択解除は行わない。
+        /// </summary>
+        /// <param name="orderedCards">現在の手札と同じIDを含む表示順</param>
+        /// <returns>並び替えに成功した場合はtrue</returns>
+        public bool ReorderCards(IReadOnlyList<CardData> orderedCards)
+        {
+            if (orderedCards == null || orderedCards.Count != views.Count) return false;
+
+            Dictionary<int, CardView> byId = new Dictionary<int, CardView>();
+            foreach (CardView view in views)
+            {
+                if (view == null || !view.Card.IsValid || !view.IsFaceUp ||
+                    byId.ContainsKey(view.Card.Id)) return false;
+                byId.Add(view.Card.Id, view);
+            }
+
+            List<CardView> reordered = new List<CardView>(views.Count);
+            foreach (CardData card in orderedCards)
+            {
+                if (!byId.TryGetValue(card.Id, out CardView view)) return false;
+                reordered.Add(view);
+                byId.Remove(card.Id);
+            }
+
+            foreach (CardView view in reordered) view.transform.SetAsLastSibling();
+            views.Clear();
+            views.AddRange(reordered);
+            return true;
+        }
+
+        /// <summary>
         /// 表示中のカードをすべて削除する。
         /// </summary>
         public void Clear()
