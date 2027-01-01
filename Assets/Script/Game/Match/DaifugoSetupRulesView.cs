@@ -180,6 +180,32 @@ namespace Game.Match
             return root.gameObject;
         }
 
+        public static GameObject CreateSnack(GameObject template, MatchSetupData draft, int[] rounds, UnityAction next, UnityAction back)
+        {
+            var source = (RectTransform)template.transform;
+            var root = Rect("SnackRulesPanel", source.parent, source.anchorMin, source.anchorMax);
+            root.pivot = source.pivot; root.offsetMin = source.offsetMin; root.offsetMax = source.offsetMax;
+            root.localScale = source.localScale; root.localRotation = source.localRotation;
+            root.SetSiblingIndex(source.GetSiblingIndex() + 1);
+            var oldImage = template.GetComponent<Image>();
+            if (oldImage != null)
+            {
+                var image = root.gameObject.AddComponent<Image>();
+                image.sprite = oldImage.sprite; image.color = oldImage.color; image.type = oldImage.type;
+            }
+            var style = template.GetComponentInChildren<TMP_Text>(true);
+            Label(Rect("Title",root,new Vector2(.05f,.89f),new Vector2(.95f,.99f)), "ルール設定 / おやつ取り合い",44,style,Gold);
+            CreateRoundChoices(root,draft,rounds,style,style);
+            Check(root,"Spectator","CPU4人観戦",1,1,style,()=>draft.Spectator,v=>draft.Spectator=v);
+            Check(root,"SnackAbilities","固有能力",0,1,style,()=>draft.Abilities,v=>draft.Abilities=v);
+            Check(root,"SnackBonds","連携（能力ON時）",0,2,style,()=>draft.Bonds,v=>draft.Bonds=v);
+            Label(Rect("Note",root,new Vector2(.08f,.20f),new Vector2(.92f,.48f)),
+                "4人対戦 / 手札は局数と同じ枚数\n同数字は取り合いで失格。目標に近い札が勝利。\nジョーカーなし / 能力・連携切替対応",30,style,LightText);
+            MakeButton(Rect("Back",root,new Vector2(.05f,.035f),new Vector2(.35f,.115f)),"戻る",style,back,false);
+            MakeButton(Rect("Next",root,new Vector2(.55f,.035f),new Vector2(.95f,.115f)),"キャラクター選択へ",style,next,true);
+            return root.gameObject;
+        }
+
         /// <summary>ポーカーと同じ局数を直接選べるボタンを生成する。現在の選択値を明示する。</summary>
         private static void CreateRoundChoices(Transform parent, MatchSetupData draft, int[] rounds,
             TMP_Text titleStyle, TMP_Text buttonStyle)

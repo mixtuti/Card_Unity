@@ -35,6 +35,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/SevenBridge.unity
     guid: 9dce0188a65837f43a3fa71cda82dd17
+  - enabled: 1
+    path: Assets/Scenes/Snack.unity
+    guid: 470c1b109bc8acc4d87af15db41f5df5
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
   m_UseUCBPForAssetBundles: 0

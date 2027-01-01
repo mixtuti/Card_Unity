@@ -2411,10 +2411,13 @@ MonoBehaviour:
   blackjackDefaultAbilities: 1
   blackjackDefaultSpectator: 0
   blackjackRoundChoices: 04000000080000000c0000001000000018000000
+  snackScenePath: Assets/Scenes/Snack.unity
   sevenBridgeScenePath: Assets/Scenes/SevenBridge.unity
   sevenBridgeDefaultRounds: 8
   sevenBridgeDefaultJoker: 1
   sevenBridgeDefaultSpectator: 0
+  sevenBridgeDefaultAbilities: 1
+  sevenBridgeDefaultBonds: 1
   sevenBridgeRoundChoices: 04000000080000000c0000001000000018000000
   rulesPanel: {fileID: 1035779762}
   charactersPanel: {fileID: 1741734410}
