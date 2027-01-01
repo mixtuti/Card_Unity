@@ -44,10 +44,13 @@ namespace Game.EditorTools
             Require(match.Bet(1) && match.Fold(), "第3局");
             result = match.Abilities.GetStatuses(0, 3, true)[0];
             Require(result.RemainingUses == 0 && result.RecoveryRound == 5, "回数切れと回復予約");
+            Require(match.Activations.TryTake(out var exhausted) && exhausted.Kind == AbilityNotificationKind.Activation, "最後の消費通知");
             Require(match.Advance() && match.Abilities.GetStatuses(0, 4, false)[0].RemainingUses == 0, "回復前");
             Require(match.Bet(1) && match.Fold() && match.Advance(), "第5局開始");
             result = match.Abilities.GetStatuses(0, 5, false)[0];
             Require(result.RemainingUses == 1 && result.RecoveryRound == 0 && result.Note == "今局回復", "回復済み");
+            Require(match.Activations.TryTake(out var recovery) && recovery.Kind == AbilityNotificationKind.Recovery &&
+                recovery.Usage.Before == 0 && recovery.Usage.After == 1 && !match.Activations.TryTake(out _), "回復通知一回");
             Require(rule.MaxUses == 2 && rule.CooldownRounds == 1, "元設定不変");
         }
 
@@ -64,12 +67,17 @@ namespace Game.EditorTools
             {
                 Require(match.Bet(1) && !match.CanPreviewHumanAbility && match.Fold(), "蓄積の準備");
                 Require(match.Abilities.GetStatuses(0, i, true)[0].Progress.Contains("宝珠 " + i + "/2"), "蓄積の表示");
+                Require(match.Activations.TryTake(out var gain) && gain.Kind == AbilityNotificationKind.ResourceGain &&
+                    gain.Usage.ResourceBefore == i - 1 && gain.Usage.ResourceAfter == i && !match.Activations.TryTake(out _),
+                    "蓄積通知一回");
+                Require(!match.Abilities.Records[0].Activated && match.Abilities.Records[0].ResourceGained == 1, "発動と蓄積統計の分離");
                 Require(match.Advance(), "次局");
             }
             Require(match.Bet(1) && match.CanPreviewHumanAbility, "蓄積後の任意発動可否");
             Require(match.UseHumanAbility(Array.Empty<int>()), "任意発動");
             Require(match.Activations.TryTake(out var action) && action.Usage.Before == 1 && action.Usage.After == 0 &&
-                action.Usage.ResourceBefore == 2 && action.Usage.ResourceAfter == 0 && string.IsNullOrEmpty(action.Detail), "任意発動の消費通知");
+                action.Usage.ResourceBefore == 2 && action.Usage.ResourceAfter == 0 && action.Detail == "山札の情報を確認" && !string.IsNullOrEmpty(match.AbilityPrivateInfo) &&
+                !action.Detail.Contains(match.AbilityPrivateInfo), "任意発動の消費通知");
             Require(match.Abilities.GetStatuses(0, 3, false)[0].Progress.Contains("宝珠 0/2"), "発動直後の蓄積");
             Require(match.Fold() && match.Abilities.Records[0].ResourceSpent == 2, "消費統計");
             // 発動可能な局面で、表示専用の参照を繰り返しても機会を記録しない。
@@ -92,10 +100,19 @@ namespace Game.EditorTools
             };
             var match = Create(rule);
             for (int i = 1; i <= 2; i++)
-                Require(match.Bet(1) && match.Fold() && !match.Activations.TryTake(out _) && match.Advance(), "自動能力の蓄積");
+            {
+                Require(match.Bet(1) && match.Fold(), "自動能力の蓄積");
+                Require(match.Activations.TryTake(out var gain) && gain.Kind == AbilityNotificationKind.ResourceGain &&
+                    gain.Usage.ResourceBefore == i - 1 && gain.Usage.ResourceAfter == i && !match.Activations.TryTake(out _),
+                    "自動能力の蓄積通知");
+                Require(match.Advance(), "次局");
+            }
             Require(match.Bet(1) && match.Fold(), "自動発動");
             Require(match.Activations.TryTake(out var action) && action.Usage.Before == null && action.Usage.ResourceBefore == 2 &&
                 action.Usage.ResourceAfter == 0, "自動消費通知");
+            Require(match.Activations.TryTake(out var refill) && refill.Kind == AbilityNotificationKind.ResourceGain &&
+                refill.Usage.ResourceBefore == 0 && refill.Usage.ResourceAfter == 1 && !match.Activations.TryTake(out _),
+                "消費と再蓄積の通知順");
             var snapshot = match.Abilities.GetStatuses(0, 3, true)[0];
             Require(snapshot.MaxUses == 0 && snapshot.RemainingUses == null && snapshot.Progress.Contains("宝珠 1/2"), "無制限・精算後の再蓄積");
         }

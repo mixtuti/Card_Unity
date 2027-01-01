@@ -77,6 +77,40 @@ namespace Game.EditorTools
             Debug.Log("Ability Cutin Setup: 完了。既存の盤面・能力設定は変更していません。", controller);
         }
 
+        /// <summary>大富豪卓にも同じ生成器を利用する。既存のシーン・Prefabを再作成しない。</summary>
+        [MenuItem("Tools/Card Games/Daifugo/Setup Ability Cutin")]
+        public static void SetupDaifugo()
+        {
+            if (EditorApplication.isPlaying) return;
+            var controller = Selection.activeGameObject != null ?
+                Selection.activeGameObject.GetComponentInParent<Game.Daifugo.DaifugoGameController>() : null;
+            if (controller == null) controller = Object.FindObjectOfType<Game.Daifugo.DaifugoGameController>();
+            if (controller == null) { Debug.LogWarning("大富豪シーンを開いてください。"); return; }
+            var data = new SerializedObject(controller);
+            var source = data.FindProperty("messageText").objectReferenceValue as TMP_Text;
+            var canvas = source != null ? source.GetComponentInParent<Canvas>() : null;
+            if (canvas == null) { Debug.LogWarning("大富豪のMessage Textを確認してください。"); return; }
+            var property = data.FindProperty("cutinPlayer");
+            var player = property.objectReferenceValue as AbilityCutinPlayer;
+            if (player == null)
+            {
+                var parent = canvas.rootCanvas.transform;
+                var existing = parent.Find("AbilityCutin");
+                if (existing != null)
+                {
+                    player = existing.GetComponent<AbilityCutinPlayer>();
+                    if (player == null) { Debug.LogWarning("AbilityCutinの名前が衝突しています。"); return; }
+                }
+                else player = Build(parent, source);
+            }
+            Undo.RecordObject(controller, "Assign Daifugo ability cutin");
+            property.objectReferenceValue = player;
+            data.ApplyModifiedProperties();
+            EditorUtility.SetDirty(controller);
+            EditorSceneManager.MarkSceneDirty(controller.gameObject.scene);
+            Debug.Log("Daifugo Ability Cutin Setup: 完了", controller);
+        }
+
         /// <summary>実行中の共通プレイヤーを、ルール・統計に触れずに2件連続再生する。</summary>
         [MenuItem("Tools/Poker/Preview Ability Cutins")]
         public static void Preview()

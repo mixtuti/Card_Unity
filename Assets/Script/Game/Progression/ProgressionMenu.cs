@@ -1,3 +1,4 @@
+using Framework.Audio;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -36,6 +37,10 @@ namespace Game.Progression
 
         private enum Page { Gacha, Characters, Designs }
         private Page page;
+        /// <summary>ガチャを開く前のBGM。曲が登録された時だけ一時的に切り替える。</summary>
+        private string beforeGachaBgm;
+        /// <summary>ガチャ曲への切替が成功したか。</summary>
+        private bool gachaMusic;
         private RectTransform panel;
         private RectTransform body;
         private TMP_Text header;
@@ -43,6 +48,8 @@ namespace Game.Progression
         private PlayerProgress progress;
         private long balance;
         private List<GachaDrawResult> lastResults = new List<GachaDrawResult>();
+        /// <summary>新しい抽選に限り、結果の表示に合わせて鳴らす音。</summary>
+        private string pendingDrawSound;
         private GachaPrize selected;
         private RectTransform detail;
         private AbilityStatisticsStore statistics;
@@ -81,6 +88,17 @@ namespace Game.Progression
                         selectable.interactable = false;
                     }
             }
+            // ガチャ曲が未登録の場合はタイトル曲をそのまま使用する。
+            if (next == Page.Gacha && !gachaMusic)
+            {
+                var audio = AudioManager.Instance;
+                if (audio != null)
+                {
+                    beforeGachaBgm = audio.CurrentBgm;
+                    gachaMusic = audio.PlayBgm("bgm.gacha");
+                }
+            }
+            else if (next != Page.Gacha) RestoreGachaMusic();
             page = next;
             selected = null;
             statistics = null;
@@ -95,7 +113,19 @@ namespace Game.Progression
             StopReveal();
             if (panel != null) panel.gameObject.SetActive(false);
             RestoreTitleInput();
+            RestoreGachaMusic();
             RefreshWallet();
+        }
+
+        /// <summary>ガチャから離れた時に、元の曲へ戻す。</summary>
+        private void RestoreGachaMusic()
+        {
+            if (!gachaMusic) return;
+            gachaMusic = false;
+            var audio = AudioManager.Instance;
+            if (audio == null || audio.CurrentBgm != "bgm.gacha") return;
+            if (!audio.PlayBgm(beforeGachaBgm)) audio.StopBgm();
+            beforeGachaBgm = null;
         }
 
         /// <summary>背面の操作を元の有効状態に戻す。</summary>
@@ -211,6 +241,7 @@ namespace Game.Progression
             if (!hasPrize && string.IsNullOrEmpty(notice.text)) notice.text = "抽選で獲得できる未解放報酬はありません。";
             if (lastResults.Count == 0)
             {
+                pendingDrawSound = null;
                 Label(Rect("Ready",body,new Vector2(.08f,.25f),new Vector2(.92f,.84f)),
                     "対戦で集めたコインで仲間やデザインを解放しよう！", 38,gold);
                 return;
@@ -239,6 +270,16 @@ namespace Game.Progression
                     sequence.Insert(i*revealInterval,cell.DOScale(1f,revealSeconds).SetEase(Ease.OutBack));
                 }
             }
+            // 同じ結果を再表示しても、音は再生しない。
+            string outcomeSound = pendingDrawSound;
+            pendingDrawSound = null;
+            if (!string.IsNullOrEmpty(outcomeSound))
+            {
+                if (revealSeconds > 0)
+                    sequence.InsertCallback(Mathf.Max(0, (lastResults.Count - 1) * revealInterval + revealSeconds),
+                        () => AudioManager.Instance?.PlaySe(outcomeSound));
+                else AudioManager.Instance?.PlaySe(outcomeSound);
+            }
             if (revealSeconds <= 0) StopReveal();
         }
 
@@ -252,11 +293,17 @@ namespace Game.Progression
                 if (GachaService.TryDraw(catalog,count,out var results,out string message))
                 {
                     lastResults = results;
+                    // 抽選成功後に一度だけ再生。再表示や画面切替では再生しない。
+                    var audio = AudioManager.Instance;
+                    audio?.PlaySe("se.gacha.draw");
+                    string outcome = results.Exists(r => r.IsNew) ? "se.gacha.new" :
+                        results.Exists(r => r.TicketsGranted > 0) ? "se.gacha.ticket" : "se.gacha.miss";
+                    pendingDrawSound = outcome;
                     Render("抽選結果を保存しました。");
                 }
                 else Render(message);
             }
-            catch (Exception exception) { Debug.LogException(exception,this); Render("抽選処理に失敗しました。"); }
+            catch (Exception exception) { pendingDrawSound = null; Debug.LogException(exception,this); Render("抽選処理に失敗しました。"); }
             finally { busy = false; }
         }
 
@@ -295,6 +342,7 @@ namespace Game.Progression
                 image.color = unlocked ? Color.Lerp(surface,prize.Color,.35f) : background;
                 var button = cell.gameObject.AddComponent<Button>();
                 button.targetGraphic = image;
+                UIButtonSound.Attach(button);
                 button.onClick.AddListener(()=>{selected=captured; RenderDetails();});
                 string state = unlocked ? "解放済" : "未解放";
                 if (prize.Kind == PrizeKind.Character && catalog.IsInitiallyUnlocked(prize.Id)) state = "初期";
@@ -466,7 +514,7 @@ namespace Game.Progression
         {
             var rect=Rect(value,parent,min,max);
             var image=rect.gameObject.AddComponent<Image>();image.color=gold;
-            var button=rect.gameObject.AddComponent<Button>();button.targetGraphic=image;button.onClick.AddListener(action);
+            var button=rect.gameObject.AddComponent<Button>();button.targetGraphic=image;UIButtonSound.Attach(button);button.onClick.AddListener(action);
             Label(Rect("Label",rect,Vector2.zero,Vector2.one),value,28,background);
             return button;
         }
@@ -476,6 +524,7 @@ namespace Game.Progression
             StopReveal();
             if(panel!=null)panel.gameObject.SetActive(false);
             RestoreTitleInput();
+            RestoreGachaMusic();
         }
 
         private void OnDestroy()

@@ -2371,6 +2371,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Game.Match.MatchSetupController
   catalog: {fileID: 11400000, guid: 465fa263d43d7114aa0137c6dc10d880, type: 2}
   pokerScenePath: Assets/Scenes/Poker.unity
+  daifugoScenePath: Assets/Scenes/Daifugo.unity
+  gameSelectionScenePath: Assets/Scenes/GameSelection.unity
+  daifugoDefaultRounds: 3
+  daifugoDefaultJoker: 1
+  daifugoDefaultRevolution: 1
+  daifugoDefaultEightCut: 1
+  daifugoDefaultSpadeThree: 1
+  daifugoRoundChoices: 01000000030000000500000008000000
   rulesPanel: {fileID: 1035779762}
   charactersPanel: {fileID: 1741734410}
   confirmationPanel: {fileID: 1672301341}
@@ -2381,6 +2389,8 @@ MonoBehaviour:
   - {fileID: 1252806509}
   confirmationText: {fileID: 1690825546}
   errorText: {fileID: 1816887547}
+  useImageSelection: 1
+  characterSelectionFont: {fileID: 0}
 --- !u!1 &249629009
 GameObject:
   m_ObjectHideFlags: 0

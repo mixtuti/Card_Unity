@@ -1826,7 +1826,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Framework.SceneManagement.SceneLoadButton
   targetScene:
-    scenePath: Assets/Scenes/MatchSetup.unity
+    scenePath: Assets/Scenes/GameSelection.unity
   useLoadingScreen: 1
 --- !u!114 &1373380911
 MonoBehaviour:
@@ -1954,6 +1954,7 @@ GameObject:
   - component: {fileID: 1389237371}
   - component: {fileID: 1389237370}
   - component: {fileID: 1389237369}
+  - component: {fileID: 1389237372}
   m_Layer: 5
   m_Name: Settings
   m_TagString: Untagged
@@ -2020,7 +2021,7 @@ MonoBehaviour:
     m_PressedTrigger: Pressed
     m_SelectedTrigger: Selected
     m_DisabledTrigger: Disabled
-  m_Interactable: 0
+  m_Interactable: 1
   m_TargetGraphic: {fileID: 1389237370}
   m_OnClick:
     m_PersistentCalls:
@@ -2063,6 +2064,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1389237367}
   m_CullTransparentMesh: 1
+--- !u!114 &1389237372
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1389237367}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 195f3653b77d4f3aa5e0d47c6045daae, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Framework.Audio.AudioSettingsLauncher
+  fallbackFont: {fileID: 11400000, guid: 4f15db5b8517e5c428b5be25bdb9b72a, type: 2}
 --- !u!1 &1575735374
 GameObject:
   m_ObjectHideFlags: 0
@@ -2257,7 +2271,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u8A2D\u5B9A / COMING SOON"
+  m_text: "\u8A2D\u5B9A"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e53b4fe814341db46bda74d653ffedf5, type: 2}
   m_sharedMaterial: {fileID: 2602598088506221427, guid: e53b4fe814341db46bda74d653ffedf5, type: 2}

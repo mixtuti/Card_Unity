@@ -11,6 +11,8 @@ namespace Framework.Abilities.UI
         public string CategoryOverride { get; }
         /// <summary>演出専用の強調色。</summary>
         public Color? HighlightOverride { get; }
+        public Color? ActorColorOverride { get; }
+        public Color? PartnerColorOverride { get; }
         /// <summary>演出専用の効果音。</summary>
         public AudioClip SoundOverride { get; }
         /// <summary>静止時間の上書き（秒）。</summary>
@@ -39,7 +41,8 @@ namespace Framework.Abilities.UI
             string partnerName = "", Sprite partnerSprite = null, string actorId = "", string partnerId = "",
             string categoryOverride = null, Color? highlightOverride = null, AudioClip soundOverride = null, float? holdOverride = null,
             bool actorBlackened = false, bool partnerBlackened = false,
-            CharacterAppearanceData actorAppearance = null, CharacterAppearanceData partnerAppearance = null)
+            CharacterAppearanceData actorAppearance = null, CharacterAppearanceData partnerAppearance = null,
+            Color? actorColorOverride = null, Color? partnerColorOverride = null)
         {
             Activation = activation;
             ActorName = actorName;
@@ -50,6 +53,8 @@ namespace Framework.Abilities.UI
             PartnerId = partnerId;
             CategoryOverride = categoryOverride;
             HighlightOverride = highlightOverride;
+            ActorColorOverride = actorColorOverride;
+            PartnerColorOverride = partnerColorOverride;
             SoundOverride = soundOverride;
             HoldOverride = holdOverride;
             ActorBlackened = actorBlackened;

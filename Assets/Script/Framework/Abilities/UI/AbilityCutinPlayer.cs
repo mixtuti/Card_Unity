@@ -1,3 +1,4 @@
+using Framework.Audio;
 using System;
 using System.Collections.Generic;
 using DG.Tweening;
@@ -207,13 +208,18 @@ namespace Framework.Abilities.UI
                 (actorStyle != null ? actorStyle.PrimaryColor : fallbackColor);
             Color right = request.PartnerBlackened ? (partnerStyle != null ? partnerStyle.BlackenedPrimaryColor : CharacterAppearanceData.DefaultBlackenedPrimary) :
                 (partnerStyle != null ? partnerStyle.PrimaryColor : fallbackColor);
+            left = request.ActorColorOverride ?? left;
+            right = request.PartnerColorOverride ?? right;
             Color primary = bond ? Color.Lerp(left, right, 0.5f) : left;
             Color actorFrame = request.ActorBlackened ? (actorStyle != null ? actorStyle.BlackenedAccentColor : CharacterAppearanceData.DefaultBlackenedAccent) :
                 (actorStyle != null ? actorStyle.AccentColor : defaultLine);
             Color partnerFrame = request.PartnerBlackened ? (partnerStyle != null ? partnerStyle.BlackenedAccentColor : CharacterAppearanceData.DefaultBlackenedAccent) :
                 (partnerStyle != null ? partnerStyle.AccentColor : defaultLine);
+            actorFrame = request.ActorColorOverride ?? actorFrame;
+            partnerFrame = request.PartnerColorOverride ?? partnerFrame;
             Color highlight = bond ? Color.Lerp(actorFrame, partnerFrame, 0.5f) : actorFrame;
-            bool themed = actorStyle != null || partnerStyle != null || request.ActorBlackened || request.PartnerBlackened;
+            bool themed = actorStyle != null || partnerStyle != null || request.ActorBlackened || request.PartnerBlackened ||
+                activation.AbilityId == "presentation:twinStart";
             if (accent != null) accent.color = primary;
             if (backgroundImage != null) backgroundImage.color = themed ? Color.Lerp(defaultBackground, primary, 0.28f) : defaultBackground;
             if (backgroundGradient != null) backgroundGradient.Apply(bond && bondGradient, Color.Lerp(defaultBackground, left, bondBackgroundStrength), Color.Lerp(defaultBackground, right, bondBackgroundStrength));
@@ -237,9 +243,23 @@ namespace Framework.Abilities.UI
                 EventSystem.current.SetSelectedGameObject(skipButton.gameObject);
             banner.anchoredPosition = restPosition + Vector2.left * slideDistance;
             AudioClip clip = !bond && actorStyle != null && actorStyle.CutinSound != null ? actorStyle.CutinSound : (bond ? bondSound : abilitySound);
-            if (request.CategoryOverride != null) clip = request.SoundOverride;
+            if (request.CategoryOverride != null && (!activation.IsProgress || request.SoundOverride != null)) clip = request.SoundOverride;
             float hold = Mathf.Max(0f, request.HoldOverride ?? holdSeconds);
-            if (audioSource != null && clip != null) audioSource.PlayOneShot(clip);
+            // 専用音源があれば優先し、音量は共通のSE設定で管理する。
+            var audio = AudioManager.Instance;
+            if (audio != null)
+            {
+                string id = bond ? "se.cutin.bond" : "se.cutin.ability";
+                if (activation.AbilityId != null && activation.AbilityId.StartsWith("hand:", System.StringComparison.Ordinal))
+                {
+                    string rankId = "se.hand." + activation.AbilityId.Substring(5);
+                    id = audio.HasSound(rankId) || clip != null ? rankId : "se.hand.special";
+                }
+                if (activation.AbilityId == "presentation:twinSwitch" || activation.AbilityId == "presentation:twinStart")
+                    id = audio.HasSound("se.ability.switch") ? "se.ability.switch" : "se.cutin.ability";
+                audio.PlaySe(id, clip);
+            }
+            else if (audioSource != null && clip != null) audioSource.PlayOneShot(clip);
             if (enterSeconds <= 0 && hold <= 0 && exitSeconds <= 0)
             {
                 // ゼロ秒設定でも再帰せず、1フレーム後に完了させる。

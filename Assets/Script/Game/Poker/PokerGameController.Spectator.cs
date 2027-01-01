@@ -1,3 +1,4 @@
+using Framework.Audio;
 using Framework.Match;
 using TMPro;
 using UnityEngine;
@@ -31,6 +32,8 @@ namespace Game.Poker
         /// <summary>観戦の自動進行。演出中はゲームを進めない。</summary>
         private void Update()
         {
+            // 音量設定を開いている間は観戦・総合結果の自動進行を停止する。
+            if (AudioSettingsPanel.IsOpen) return;
             if (configured && match != null && match.Phase == PokerPhase.Finished && !resultShown && !IsCutinPlaying) PresentMatchReward();
             if (!spectatorMode || match == null || !configured) return;
             if (IsCutinPlaying)
@@ -53,7 +56,7 @@ namespace Game.Poker
         {
             playback.Paused = !playback.Paused;
             DelaySpectator();
-            RefreshSpectatorControls();
+            if (!exchangingCards) RefreshSpectatorControls();
         }
 
         /// <summary>一時停止して一局面進める。</summary>
@@ -93,7 +96,7 @@ namespace Game.Poker
             playback.Speed = playback.Speed < 1f ? 1f :
                 playback.Speed < 8f ? playback.Speed * 2f : 0.5f;
             DelaySpectator();
-            RefreshSpectatorControls();
+            if (!exchangingCards) RefreshSpectatorControls();
         }
 
         /// <summary>既存の操作ボタンを観戦用に切り替える。</summary>

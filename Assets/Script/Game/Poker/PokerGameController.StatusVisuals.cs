@@ -44,8 +44,36 @@ namespace Game.Poker
             match.Seats[index].Active && match.Abilities.GetBlackenedUntilRound(index, match.Round) > 0;
 
         /// <summary>黒化用画像への変更、または元のアイコンへの復帰を反映する。</summary>
+        [Header("金角・银角の個別アイコン")]
+        [SerializeField] private Sprite goldTwinIcon;
+        [SerializeField] private Sprite silverTwinIcon;
+
+        /// <summary>個別アイコンにも識別色を重ねるか。未登録時は常に識別色を使用する。</summary>
+        [SerializeField]
+        private bool useTwinIconTint = false;
+
+        /// <summary>金角の識別色。</summary>
+        [SerializeField]
+        private Color goldTwinTint = new Color(1f, .88f, .55f);
+
+        /// <summary>银角の識別色。</summary>
+        [SerializeField]
+        private Color silverTwinTint = new Color(.8f, .9f, 1f);
+
+        /// <summary>席の状態に応じてアイコンと識別色を更新する。</summary>
+        /// <param name="index">席番号</param>
         private void PresentSeatStatusAppearance(int index)
         {
+            // 既存能力のRoundParity条件と同じ奇数・偶数で表示を切り替える。
+            if (matchCharacterIds[index] == "kingin" && match.Seats[index].Active)
+            {
+                bool gold = match.Round % 2 == 1;
+                Sprite twinIcon = gold ? goldTwinIcon : silverTwinIcon;
+                Color twinTint = useTwinIconTint || twinIcon == null
+                    ? (gold ? goldTwinTint : silverTwinTint) : Color.white;
+                seats[index].SetStatusAppearance(gold ? "（金角）" : "（银角）", twinIcon, twinTint);
+                return;
+            }
             if (!IsSeatBlackened(index))
             {
                 seats[index].ClearStatusAppearance();

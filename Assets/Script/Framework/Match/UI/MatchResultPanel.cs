@@ -1,3 +1,4 @@
+using Framework.Audio;
 using System;
 using DG.Tweening;
 using Framework.Abilities.UI;
@@ -83,12 +84,18 @@ namespace Framework.Match.UI
             Button skip = MakeButton(content,"演出スキップ",new Vector2(.72f,.15f),new Vector2(1,.21f),CompleteAnimation);
             skip.gameObject.SetActive(saved && coins > 0);
             Action complete = finishCount;
-            finishCount = () => { complete?.Invoke(); skip.gameObject.SetActive(false); if (EventSystem.current != null && EventSystem.current.currentSelectedGameObject == skip.gameObject) EventSystem.current.SetSelectedGameObject(again.gameObject); };
+            // コインカウント完了時に一回だけ再生する。スキップとTween完了の二重再生を防ぐ。
+            bool countSoundPlayed = false;
+            finishCount = () => { complete?.Invoke(); if (saved && coins > 0 && !countSoundPlayed) { countSoundPlayed = true; AudioManager.Instance?.PlaySe("se.reward.complete"); } skip.gameObject.SetActive(false); if (EventSystem.current != null && EventSystem.current.currentSelectedGameObject == skip.gameObject) EventSystem.current.SetSelectedGameObject(again.gameObject); };
             if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(again.gameObject);
             Sequence sequence = DOTween.Sequence().SetUpdate(true);
             sequence.Append(group.DOFade(1,enterSeconds));
+            AudioManager.Instance?.PlaySe("se.result.show");
             if (saved && coins > 0)
+            {
+                sequence.AppendCallback(() => AudioManager.Instance?.PlaySe("se.reward.coins"));
                 sequence.Append(DOTween.To(() => 0, value => { reward.text = "獲得コイン +" + value.ToString("N0"); wallet.text = "所持コイン " + (before + value).ToString("N0"); },coins,countSeconds).SetEase(Ease.OutCubic));
+            }
             sequence.OnComplete(() => finishCount?.Invoke());
             animation = sequence;
         }
@@ -157,6 +164,7 @@ namespace Framework.Match.UI
             Button button = rect.gameObject.AddComponent<Button>();
             button.targetGraphic = image;
             Text(rect,"Label",caption,24,Vector2.zero,Vector2.one,new Color(.09f,.15f,.12f));
+            UIButtonSound.Attach(button);
             button.onClick.AddListener(() => action());
             return button;
         }

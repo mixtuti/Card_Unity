@@ -1,3 +1,4 @@
+using Framework.Audio;
 using System;
 using TMPro;
 using UnityEngine;
@@ -94,6 +95,7 @@ namespace Framework.Abilities.UI
             image.color = new Color(.30f, .43f, .38f, 1);
             Button button = rect.gameObject.AddComponent<Button>();
             button.targetGraphic = image;
+            UIButtonSound.Attach(button);
             button.onClick.AddListener(() => action?.Invoke());
             var label = Label("Label", rect, font, value, size, Color.white, Vector2.zero, Vector2.one);
             label.alignment = TextAlignmentOptions.Center;

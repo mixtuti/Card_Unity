@@ -20,6 +20,12 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Poker.unity
     guid: 65efd49160e43664d93059b33f639170
+  - enabled: 1
+    path: Assets/Scenes/GameSelection.unity
+    guid: 898a5efa931868d448debd97bb726e3b
+  - enabled: 1
+    path: Assets/Scenes/Daifugo.unity
+    guid: 1269dcf7c9b07be4b8cfeb205dd0f967
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
   m_UseUCBPForAssetBundles: 0

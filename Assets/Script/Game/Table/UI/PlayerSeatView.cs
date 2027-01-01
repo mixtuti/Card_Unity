@@ -1,3 +1,4 @@
+using Framework.Audio;
 using System;
 using Game.Cards.UI;
 using TMPro;
@@ -229,6 +230,7 @@ namespace Game.Table.UI
             Navigation navigation = button.navigation;
             navigation.mode = Navigation.Mode.None;
             button.navigation = navigation;
+            UIButtonSound.Attach(button);
             button.onClick.AddListener(() => abilityStatusClick?.Invoke());
             return button;
         }

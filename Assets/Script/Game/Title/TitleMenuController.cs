@@ -1,3 +1,4 @@
+using Framework.Audio;
 using Framework.SceneManagement;
 using UnityEngine;
 
@@ -9,6 +10,13 @@ namespace Game.Title
     [DisallowMultipleComponent]
     public sealed class TitleMenuController : MonoBehaviour
     {
+        /// <summary>設定画面をシーン遷移せずに開く。既存SettingsボタンのOnClickから利用できる。</summary>
+        public void OpenSoundSettings()
+        {
+            var label = GetComponentInChildren<TMPro.TMP_Text>(true);
+            AudioSettingsPanel.Open(label != null ? label.font : null);
+        }
+
         /// <summary>
         /// ゲームを終了する。
         /// </summary>

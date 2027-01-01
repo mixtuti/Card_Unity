@@ -1,3 +1,4 @@
+using Framework.Audio;
 using System;
 using System.Collections.Generic;
 using Game.Cards;
@@ -99,10 +100,14 @@ namespace Game.Poker
         [SerializeField] private AbilityCutinPlayer cutinPlayer;
         /// <summary>カットインの表示有無。</summary>
         [SerializeField] private bool showAbilityCutins = true;
+        [Tooltip("リソース獲得・使用回数回復のカットインを表示する")]
+        [SerializeField] private bool showResourceProgressCutins = true;
+        [Tooltip("蓄積・回復カットインの静止時間（秒）")]
+        [SerializeField, Min(0f)] private float resourceProgressHoldSeconds = 0.45f;
         /// <summary>決着時に役・勝利演出を見せてからカットインを開始する待機秒数。</summary>
         [SerializeField, Min(0)] private float resultCutinDelay = 0.7f;
         /// <summary>カットインの再生中は進行操作を受け付けない。</summary>
-        private bool IsCutinPlaying => cutinPlayer != null && cutinPlayer.IsPlaying;
+        private bool IsCutinPlaying => dealingCards || exchangingCards || (cutinPlayer != null && cutinPlayer.IsPlaying);
         /// <summary>試合開始時に固定したキャラクターID。専用カットイン画像の検索に使う。</summary>
         private readonly string[] matchCharacterIds = new string[PokerMatch.SeatCount];
 
@@ -213,8 +218,11 @@ namespace Game.Poker
         }
 
         /// <summary>シーンの初期化完了後に試合を開始する。</summary>
-        private void Start()
+        private System.Collections.IEnumerator Start()
         {
+            // ローディングのフェード終了まで試合開始を保留する。
+            while (Framework.SceneManagement.SceneLoader.Instance != null && Framework.SceneManagement.SceneLoader.Instance.IsLoading)
+                yield return null;
             if (configured)
             {
                 playback.Paused = spectatorMode && spectatorStartPaused;
@@ -228,6 +236,10 @@ namespace Game.Poker
         {
             if (Framework.SceneManagement.SceneLoader.Instance != null)
                 Framework.SceneManagement.SceneLoader.Instance.LoadingFailed -= OnResultLoadingFailed;
+            StopAllCoroutines();
+            dealingCards = false;
+            exchangingCards = false;
+            ClearExchangeSnapshot();
             if (!configured) return;
             UnbindAbilityStatus();
             ResetStatusVisuals();
@@ -279,6 +291,10 @@ namespace Game.Poker
         private void StartMatch()
         {
             ResetMatchReward();
+            ResetPokerAudio();
+            animatedDealRound = -1;
+            twinSwitchRound = -1;
+            ClearExchangeSnapshot();
             ResetSelection();
             confirmingFold = false;
             presentedResultRound = -1;
@@ -328,14 +344,21 @@ namespace Game.Poker
         /// <param name="amount">支払う点数</param>
         private void ChooseAmount(int amount)
         {
+            if (AudioSettingsPanel.IsOpen) return;
             if (spectatorMode || IsCutinPlaying || match == null || confirmingFold) return;
+            bool raising = match.Phase == PokerPhase.Raise;
             bool changed = match.Phase == PokerPhase.Bet ? match.Bet(amount) : match.Raise(amount);
-            if (changed) Refresh();
+            if (changed)
+            {
+                if (raising && amount > 0) PokerSe("se.poker.raise");
+                Refresh();
+            }
         }
 
         /// <summary>現在の局面に応じてメイン操作を実行する。</summary>
         private void Advance()
         {
+            if (AudioSettingsPanel.IsOpen) return;
             if (spectatorMode) { ToggleSpectatorPause(); return; }
             if (IsCutinPlaying || match == null) return;
 
@@ -343,7 +366,7 @@ namespace Game.Poker
             {
                 confirmingFold = false;
                 ResetSelection();
-                if (match.Fold()) Refresh();
+                if (match.Fold()) { PokerSe("se.poker.fold"); Refresh(); }
                 return;
             }
 
@@ -375,6 +398,7 @@ namespace Game.Poker
         /// <param name="view">操作したカード</param>
         private void ToggleSelection(CardView view)
         {
+            if (AudioSettingsPanel.IsOpen) return;
             if (spectatorMode || IsCutinPlaying || match == null || (match.Phase != PokerPhase.Exchange && match.Phase != PokerPhase.AfterExchange) || match.MustChooseAbility || confirmingFold ||
                 view == null || !view.Card.IsValid || !view.IsFaceUp) return;
 
@@ -382,11 +406,13 @@ namespace Game.Poker
             if (selected.Remove(id))
             {
                 view.SetSelected(false);
+                PokerSe("se.card.deselect");
             }
             else if (selected.Count < match.HumanSelectionLimit)
             {
                 selected.Add(id, view);
                 view.SetSelected(true);
+                PokerSe("se.card.select");
             }
 
             RefreshControls(false);
@@ -395,6 +421,7 @@ namespace Game.Poker
         /// <summary>すべての選択を解除するか、フォールド確認を取り消す。</summary>
         private void ClearSelection()
         {
+            if (AudioSettingsPanel.IsOpen) return;
             if (spectatorMode) { StepSpectator(); return; }
             if (IsCutinPlaying || match == null) return;
 
@@ -404,6 +431,7 @@ namespace Game.Poker
             }
             else
             {
+                if (selected.Count > 0) PokerSe("se.card.deselect");
                 ResetSelection();
             }
 
@@ -421,6 +449,7 @@ namespace Game.Poker
         /// <summary>誤操作防止のため、フォールドの確認表示を開く。</summary>
         private void RequestFold()
         {
+            if (AudioSettingsPanel.IsOpen) return;
             if (spectatorMode) { CycleSpectatorSpeed(); return; }
             if (IsCutinPlaying || match == null || !match.CanFold) return;
             confirmingFold = true;
@@ -429,6 +458,15 @@ namespace Game.Poker
 
         /// <summary>全員の表示を現在の局面に同期する。</summary>
         private void Refresh()
+        {
+            // 同じ局で手札の内容が変化した場合だけ、確定済みの結果を演出してから同期する。
+            if (TryAnimateExchange()) return;
+            RefreshImmediate();
+        }
+
+        /// <summary>ゲームの確定状態を描画し、結果・能力・音声を提示する。</summary>
+        /// <param name="exchangeAnimated">交換SEを既に再生したか。</param>
+        private void RefreshImmediate(bool exchangeAnimated = false)
         {
             ResetSelection();
             confirmingFold = false;
@@ -439,6 +477,7 @@ namespace Game.Poker
             RecordAbilityRound();
             RefreshAbilityLog();
             RefreshReversalAppearance();
+            RefreshPokerAudio(exchangeAnimated);
 
             for (int i = 0; i < seats.Length; i++)
             {
@@ -502,11 +541,22 @@ namespace Game.Poker
                     if (strongHandCutins && cutinPlayer != null && cutinPlayer.CanPlay)
                         PublishStrongHandCutin(i, value);
                     else
+                    {
                         seats[i].ShowStrongHand(DescribeHand(value));
+                        PlayStrongHandSound(value);
+                    }
                 }
             }
 
+            CaptureExchangeSnapshot();
             RefreshControls(true);
+            if (animateDeal && match.Phase == PokerPhase.Bet && animatedDealRound != match.Round)
+            {
+                animatedDealRound = match.Round;
+                StartCoroutine(AnimateDeal());
+                return;
+            }
+            if (match.Phase == PokerPhase.Bet) PublishTwinSwitch();
             PublishAbilityCutins(playResultEffects);
             PresentMatchReward();
         }
@@ -533,7 +583,12 @@ namespace Game.Poker
             bool first = true;
             while (match.Activations.TryTake(out AbilityActivation activation))
             {
-                if (!showAbilityCutins || cutinPlayer == null) continue;
+                if (activation.IsProgress && !showResourceProgressCutins) continue;
+                if (!showAbilityCutins || cutinPlayer == null || !cutinPlayer.CanPlay)
+                {
+                    PokerSe(activation.IsBond ? "se.cutin.bond" : "se.cutin.ability");
+                    continue;
+                }
                 if (activation.ActorSeat < 0 || activation.ActorSeat >= seats.Length) continue;
                 PlayerSeatView actor = seats[activation.ActorSeat];
                 PlayerSeatView partner = activation.PartnerSeat >= 0 && activation.PartnerSeat < seats.Length
@@ -541,6 +596,9 @@ namespace Game.Poker
                 var request = new AbilityCutinRequest(activation, actor.PlayerName, actor.PlayerIcon,
                     partner != null ? partner.PlayerName : "", partner != null ? partner.PlayerIcon : null,
                     matchCharacterIds[activation.ActorSeat], partner != null ? matchCharacterIds[activation.PartnerSeat] : "",
+                    categoryOverride: activation.Kind == AbilityNotificationKind.ResourceGain ? T("リソース獲得", "RESOURCE GAIN") :
+                        activation.Kind == AbilityNotificationKind.Recovery ? T("回数回復", "RECOVERY") : null,
+                    holdOverride: activation.IsProgress ? (float?)resourceProgressHoldSeconds : null,
                     actorBlackened: IsSeatBlackened(activation.ActorSeat),
                     partnerBlackened: partner != null && IsSeatBlackened(activation.PartnerSeat),
                     actorAppearance: GetSeatAppearance(activation.ActorSeat),
@@ -733,6 +791,7 @@ namespace Game.Poker
         /// <summary>任意能力を発動する。無効な選択では消費しない。</summary>
         public void UseAbility()
         {
+            if (AudioSettingsPanel.IsOpen) return;
             if (spectatorMode) return;
             if (spectatorMode || IsCutinPlaying || match == null || confirmingFold) return;
             if (match.UseHumanAbility(new List<int>(selected.Keys))) Refresh();
@@ -742,6 +801,7 @@ namespace Game.Poker
         /// <summary>能力の候補を切り替える。</summary>
         public void CycleAbilityOption()
         {
+            if (AudioSettingsPanel.IsOpen) return;
             if (spectatorMode) return;
             if (spectatorMode || IsCutinPlaying || match == null || confirmingFold) return;
             match.CycleAbilityOption();
@@ -796,12 +856,14 @@ namespace Game.Poker
             label.fontSizeMin = 12f;
             label.fontSizeMax = 24f;
             label.raycastTarget = false;
+            UIButtonSound.Attach(button);
             return button;
         }
 
         /// <summary>現在の表示順から次の表示順に切り替える。</summary>
         public void CycleSortMode()
         {
+            if (AudioSettingsPanel.IsOpen) return;
             if (IsCutinPlaying || match == null || confirmingFold || !isActiveAndEnabled) return;
             switch (sortMode)
             {
@@ -821,6 +883,7 @@ namespace Game.Poker
                     seats[i].HandView.ReorderCards(PokerHandOrder.Sort(seat.CopyHand(), sortMode));
             }
 
+            PokerSe("se.card.sort");
             RefreshControls(false);
         }
 
@@ -857,6 +920,7 @@ namespace Game.Poker
             sortButton = go.GetComponent<Button>();
             sortButton.targetGraphic = image;
             sortButton.colors = primaryButton.colors;
+            UIButtonSound.Attach(sortButton);
 
             GameObject labelObject = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
             RectTransform rect = labelObject.GetComponent<RectTransform>();

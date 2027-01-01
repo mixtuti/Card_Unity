@@ -1,3 +1,4 @@
+using Framework.Audio;
 using System;
 using DG.Tweening;
 using Game.Cards.Design;
@@ -236,6 +237,7 @@ namespace Game.Cards.UI
         /// 再生中の選択Tween。
         /// </summary>
         private Tween selectionTween;
+        private Tween dealTween;
 
         /// <summary>
         /// このUIに割り当てられたカード。正体不明の伏せ札では無効値。
@@ -280,6 +282,8 @@ namespace Game.Cards.UI
         private void Awake()
         {
             Initialize();
+            // カードの操作音はゲーム側が成立した操作に対して発音する。
+            UIButtonSound.Attach(cardButton, silent: true);
             BindHidden();
         }
 
@@ -301,6 +305,8 @@ namespace Game.Cards.UI
         /// </summary>
         private void OnDisable()
         {
+            dealTween?.Kill();
+            dealTween = null;
             if (cardButton != null)
             {
                 cardButton.onClick.RemoveListener(HandleClick);
@@ -403,9 +409,55 @@ namespace Game.Cards.UI
                 .SetRecyclable(false);
         }
 
+        /// <summary>カード表示の現在のワールド位置。並び替え時の連続した移動に使用する。</summary>
+        public Vector3 VisualWorldPosition => visualRoot != null ? visualRoot.position : transform.position;
+
         /// <summary>
-        /// 参照と基準位置を初回のみ初期化する。
+        /// 指定されたワールド位置へカード表示を退場させる。
+        /// 選択移動を止め、現在の見た目の位置から滑らかに移動する。
         /// </summary>
+        /// <param name="worldDestination">捨て札等の移動先。</param>
+        /// <param name="seconds">移動時間（秒）。</param>
+        /// <param name="ease">移動のイージング。</param>
+        public void SlideOutOfHand(Vector3 worldDestination, float seconds, Ease ease)
+        {
+            Initialize();
+            if (visualRoot == null) return;
+            selectionTween?.Kill();
+            selectionTween = null;
+            dealTween?.Kill();
+            dealTween = null;
+            Vector3 delta = visualRoot.parent.InverseTransformVector(worldDestination - visualRoot.position);
+            Vector2 target = visualRoot.anchoredPosition + new Vector2(delta.x, delta.y);
+            if (seconds <= 0f)
+            {
+                visualRoot.anchoredPosition = target;
+                return;
+            }
+            dealTween = visualRoot.DOAnchorPos(target, seconds).SetEase(ease).SetUpdate(true);
+        }
+
+        /// <summary>
+        /// 山札位置からカード表示を滑らかに移動する。
+        /// </summary>
+        public void SlideIntoHand(Vector3 worldOrigin, float seconds, Ease ease)
+        {
+            Initialize();
+            if (visualRoot == null) return;
+            selectionTween?.Kill();
+            selectionTween = null;
+            dealTween?.Kill();
+            dealTween = null;
+            Vector2 target = defaultPosition + Vector2.up * (IsSelected ? selectionOffset : 0f);
+            visualRoot.anchoredPosition = target;
+            if (seconds <= 0f) return;
+            // LayoutGroupの管理対象を動かさず、子の表示だけを移動する。
+            Vector3 delta = visualRoot.parent.InverseTransformVector(worldOrigin - visualRoot.position);
+            visualRoot.anchoredPosition = target + new Vector2(delta.x, delta.y);
+            dealTween = visualRoot.DOAnchorPos(target, seconds).SetEase(ease).SetUpdate(true);
+        }
+
+        /// <summary>表示参照を初期化する。</summary>
         private void Initialize()
         {
             if (initialized)

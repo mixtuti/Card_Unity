@@ -1,3 +1,4 @@
+using Framework.Audio;
 using System.Collections.Generic;
 using Game.Characters;
 using TMPro;
@@ -46,17 +47,17 @@ namespace Game.Match
             circleTexture.SetPixels32(pixels);
             circleTexture.Apply();
             circle = Sprite.Create(circleTexture,new Rect(0,0,128,128),new Vector2(.5f,.5f));
-            for(int i=0;i<4;i++)
+            for(int i=0;i<seats.Length;i++)
             {
                 seats[i].gameObject.SetActive(false);
                 var oldLabel = transform.Find("SeatLabel"+i);
                 if(oldLabel != null) oldLabel.gameObject.SetActive(false);
             }
             var root = Rect("ImageSelection",transform,new Vector2(.04f,.14f),new Vector2(.96f,.88f));
-            for(int i=0;i<4;i++)
+            for(int i=0;i<seats.Length;i++)
             {
                 int seat = i;
-                var cell = Rect("Seat"+i,root,new Vector2(i*.25f,.76f),new Vector2((i+1)*.25f,1));
+                var cell = Rect("Seat"+i,root,new Vector2((float)i/seats.Length,.76f),new Vector2((float)(i+1)/seats.Length,1));
                 var button = ButtonAt(cell,()=>{activeSeat=seat;Refresh(spectator);});
                 seatBackgrounds.Add(button.targetGraphic as Image);
                 seatImages.Add(Portrait(cell,new Vector2(.04f,.15f),new Vector2(.43f,.85f)));
@@ -102,10 +103,10 @@ namespace Game.Match
         public void Refresh(bool isSpectator)
         {
             spectator = isSpectator;
-            for(int i=0;i<4;i++)
+            for(int i=0;i<seats.Length;i++)
             {
                 int index = seats[i].value;
-                var character = index==0?null:choices[index-1];
+                var character = index<=0 || index>choices.Count ? null : choices[index-1];
                 seatLabels[i].text = (spectator?"CPU "+(i+1):i==0?"PLAYER":"CPU "+i)+"\n"+(character==null?"ランダム":character.DisplayName);
                 seatBackgrounds[i].color = i==activeSeat?Gold:Dark;
                 seatLabels[i].color = i==activeSeat?Dark:Color.white;
@@ -114,7 +115,7 @@ namespace Game.Match
             for(int i=0;i<tiles.Count;i++)
             {
                 bool used = false;
-                for(int j=0;j<4;j++) if(i>0 && j!=activeSeat && seats[j].value==i) used=true;
+                for(int j=0;j<seats.Length;j++) if(i>0 && j!=activeSeat && seats[j].value==i) used=true;
                 bool locked = i > 0 && canSelect != null && !canSelect(activeSeat, choices[i-1]);
                 buttons[i].interactable = !used && !locked;
                 if (i > 0) tileLabels[i].text = choices[i-1].DisplayName + (locked ? " [未解放]" : "");
@@ -159,7 +160,7 @@ namespace Game.Match
         private static Button ButtonAt(RectTransform rect,UnityEngine.Events.UnityAction action)
         {
             var image=rect.gameObject.AddComponent<Image>();image.color=Dark;
-            var button=rect.gameObject.AddComponent<Button>();button.targetGraphic=image;button.onClick.AddListener(action);return button;
+            var button=rect.gameObject.AddComponent<Button>();button.targetGraphic=image;UIButtonSound.Attach(button);button.onClick.AddListener(action);return button;
         }
         private TMP_Text Label(RectTransform rect,string text,float size)
         {

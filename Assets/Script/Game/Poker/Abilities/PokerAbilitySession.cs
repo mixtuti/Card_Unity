@@ -86,9 +86,15 @@ namespace Game.Poker.Abilities
                 state.ResourceSpent = state.Recovered = 0;
                 if (state.RecoverRound > 0 && round >= state.RecoverRound)
                 {
+                    int usesBefore = state.Uses;
                     state.Uses = Math.Max(0, state.Rule.MaxUses - 1);
                     state.RecoverRound = 0;
                     state.Recovered = 1;
+                    // 実際に残量が回復した場合だけ通知。能力発動統計は増やさない。
+                    if (state.Uses < usesBefore)
+                        activations?.Publish(new AbilityActivation(round, state.Rule.AbilityId, state.Rule.DisplayName,
+                            state.Seat, "使用回数が回復！", usage: UsageChange(state, usesBefore, state.Counters),
+                            kind: AbilityNotificationKind.Recovery));
                 }
             }
         }
@@ -164,9 +170,36 @@ namespace Game.Poker.Abilities
             state.ResourceSpent += cost;
             state.Counters -= cost;
             activations?.Publish(new AbilityActivation(round, state.Rule.AbilityId, state.Rule.DisplayName,
-                state.Seat, BlackenedNotice(state, round), usage: UsageChange(state, usesBefore, countersBefore)));
+                state.Seat, AppendBlackenedNotice(DescribeAction(state.Rule), state, round), usage: UsageChange(state, usesBefore, countersBefore)));
             if (target >= 0 && state.Rule.TargetCooldown != 0)
                 state.TargetReady[target] = state.Rule.TargetCooldown < 0 ? int.MaxValue : round + state.Rule.TargetCooldown + 1;
+        }
+
+        /// <summary>公開可能な能力の効果を説明する。非公開のカード内容は含めない。</summary>
+        private static string DescribeAction(PokerAbilityRule rule)
+        {
+            switch (rule.Action)
+            {
+                case PokerAbilityAction.ExtraDraw: return "最大" + rule.ActionAmount + "枚を追加交換";
+                case PokerAbilityAction.PeekDeck: return "山札の情報を確認";
+                case PokerAbilityAction.ReorderDeck: return "山札の順序を操作";
+                case PokerAbilityAction.AttractJoker: return "ジョーカー獲得能力";
+                case PokerAbilityAction.ChooseDraw: return "交換候補からカードを選択";
+                case PokerAbilityAction.ShuffleOthers: return "他者の手札を再配布";
+                case PokerAbilityAction.ShuffleAll: return "全員の手札を再配布";
+                case PokerAbilityAction.ReverseNumbers: return "数字の強さを反転";
+                case PokerAbilityAction.ReverseRoles: return "役の強さを反転";
+                case PokerAbilityAction.Recycle: return "捨て札からカードを回収";
+                case PokerAbilityAction.PeekRole: return "相手の役情報を確認";
+                case PokerAbilityAction.PeekOpponentCards: return "相手の手札情報を確認";
+                case PokerAbilityAction.Trade: return "相手とカードを交換";
+                case PokerAbilityAction.DeclareTwo: return "役の条件を宣言";
+                case PokerAbilityAction.DeclareRisk:
+                    foreach (var effect in rule.Effects)
+                        return "賭けを宣言：勝利時 " + (effect.Points + effect.WinBonus).ToString("+0;-0;0") + "点 / 敗北時 " + effect.Points.ToString("+0;-0;0") + "点（条件成立時）";
+                    return "賭けを宣言";
+                default: return "能力を発動";
+            }
         }
 
         /// <summary>指定能力の有限使用回数を増やす。連携の試合開始時補正用。</summary>
@@ -286,6 +319,11 @@ namespace Game.Poker.Abilities
                     int before = state.Counters;
                     state.Counters = Math.Min(rule.CounterLimit, state.Counters + Math.Max(0, rule.CounterGain));
                     record.ResourceGained = state.Counters - before;
+                    // 上限に達して変化しなかった場合は演出しない。
+                    if (record.ResourceGained > 0)
+                        activations?.Publish(new AbilityActivation(round, rule.AbilityId, rule.DisplayName, state.Seat,
+                            ResourceName(state) + "を獲得！ +" + record.ResourceGained,
+                            usage: UsageChange(state, state.Uses, before), kind: AbilityNotificationKind.ResourceGain));
                 }
             }
             Records = records.AsReadOnly();

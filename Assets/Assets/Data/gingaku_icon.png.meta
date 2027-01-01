@@ -1,0 +1,728 @@
+fileFormatVersion: 2
+guid: 394f7374cd649df44ab4fcf7b433b8aa
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -3802799953720703259
+    second: gingaku_icon_0
+  - first:
+      213: 3558309033935351133
+    second: gingaku_icon_1
+  - first:
+      213: -7405338874568521204
+    second: gingaku_icon_2
+  - first:
+      213: 7041272245974486605
+    second: gingaku_icon_3
+  - first:
+      213: -8206309172117194473
+    second: gingaku_icon_4
+  - first:
+      213: 5677114801172186846
+    second: gingaku_icon_5
+  - first:
+      213: -5915944200079718210
+    second: gingaku_icon_6
+  - first:
+      213: 8394313785554825342
+    second: gingaku_icon_7
+  - first:
+      213: 5550156183485560147
+    second: gingaku_icon_8
+  - first:
+      213: 3718929498298146464
+    second: gingaku_icon_9
+  - first:
+      213: -2818466493899751783
+    second: gingaku_icon_10
+  - first:
+      213: -560678850858709549
+    second: gingaku_icon_11
+  - first:
+      213: -6800267433380577315
+    second: gingaku_icon_12
+  - first:
+      213: 4843076633749913459
+    second: gingaku_icon_13
+  - first:
+      213: 3587556230539885244
+    second: gingaku_icon_14
+  - first:
+      213: 9023026655449546108
+    second: gingaku_icon_15
+  - first:
+      213: -2232775707766534210
+    second: gingaku_icon_16
+  - first:
+      213: 4773301856826372629
+    second: gingaku_icon_17
+  - first:
+      213: -9119242124358136844
+    second: gingaku_icon_18
+  - first:
+      213: -2272669743149617297
+    second: gingaku_icon_19
+  - first:
+      213: 4577165559982284162
+    second: gingaku_icon_20
+  - first:
+      213: 5475273241863931885
+    second: gingaku_icon_21
+  - first:
+      213: -602177608303857236
+    second: gingaku_icon_22
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: gingaku_icon_0
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 1227
+        width: 21
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5e60b96179db93bc0800000000000000
+      internalID: -3802799953720703259
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gingaku_icon_1
+      rect:
+        serializedVersion: 2
+        x: 498
+        y: 1221
+        width: 78
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d5da7c0b637a16130800000000000000
+      internalID: 3558309033935351133
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gingaku_icon_2
+      rect:
+        serializedVersion: 2
+        x: 707
+        y: 1239
+        width: 10
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c0ac3fb5783fa3990800000000000000
+      internalID: -7405338874568521204
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gingaku_icon_3
+      rect:
+        serializedVersion: 2
+        x: 739
+        y: 1221
+        width: 34
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d4e402c2dcf97b160800000000000000
+      internalID: 7041272245974486605
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gingaku_icon_4
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 1239
+        height: 1236
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 719bcee69455d1e80800000000000000
+      internalID: -8206309172117194473
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gingaku_icon_5
+      rect:
+        serializedVersion: 2
+        x: 370
+        y: 1205
+        width: 7
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ed60bf045d929ce40800000000000000
+      internalID: 5677114801172186846
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gingaku_icon_6
+      rect:
+        serializedVersion: 2
+        x: 458
+        y: 1204
+        width: 23
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eb84733181856eda0800000000000000
+      internalID: -5915944200079718210
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gingaku_icon_7
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 853
+        width: 41
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e70f829b9e79e7470800000000000000
+      internalID: 8394313785554825342
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gingaku_icon_8
+      rect:
+        serializedVersion: 2
+        x: 16
+        y: 819
+        width: 25
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 355389494ad160d40800000000000000
+      internalID: 5550156183485560147
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gingaku_icon_9
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 744
+        width: 39
+        height: 57
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0ae58caccaa4c9330800000000000000
+      internalID: 3718929498298146464
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gingaku_icon_10
+      rect:
+        serializedVersion: 2
+        x: 38
+        y: 793
+        width: 11
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 99eb3cb18abc2e8d0800000000000000
+      internalID: -2818466493899751783
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gingaku_icon_11
+      rect:
+        serializedVersion: 2
+        x: 40
+        y: 762
+        width: 11
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3dd0e754e811838f0800000000000000
+      internalID: -560678850858709549
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gingaku_icon_12
+      rect:
+        serializedVersion: 2
+        x: 1246
+        y: 722
+        width: 8
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ddf71b77cc890a1a0800000000000000
+      internalID: -6800267433380577315
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gingaku_icon_13
+      rect:
+        serializedVersion: 2
+        x: 8
+        y: 610
+        width: 7
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 37f78a6e980163340800000000000000
+      internalID: 4843076633749913459
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gingaku_icon_14
+      rect:
+        serializedVersion: 2
+        x: 1234
+        y: 520
+        width: 20
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cbab11d426f89c130800000000000000
+      internalID: 3587556230539885244
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gingaku_icon_15
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 359
+        width: 7
+        height: 43
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c7d73f4efea383d70800000000000000
+      internalID: 9023026655449546108
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gingaku_icon_16
+      rect:
+        serializedVersion: 2
+        x: 16
+        y: 359
+        width: 17
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ebf4473d2569301e0800000000000000
+      internalID: -2232775707766534210
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gingaku_icon_17
+      rect:
+        serializedVersion: 2
+        x: 472
+        y: 17
+        width: 13
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 51239ddafbc2e3240800000000000000
+      internalID: 4773301856826372629
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gingaku_icon_18
+      rect:
+        serializedVersion: 2
+        x: 772
+        y: 39
+        width: 19
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4fbcadc8a91f17180800000000000000
+      internalID: -9119242124358136844
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gingaku_icon_19
+      rect:
+        serializedVersion: 2
+        x: 1133
+        y: 31
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f6fe9c3e8ead570e0800000000000000
+      internalID: -2272669743149617297
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gingaku_icon_20
+      rect:
+        serializedVersion: 2
+        x: 434
+        y: 7
+        width: 9
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 28d55e073db558f30800000000000000
+      internalID: 4577165559982284162
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gingaku_icon_21
+      rect:
+        serializedVersion: 2
+        x: 532
+        y: 17
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: de7408511041cfb40800000000000000
+      internalID: 5475273241863931885
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: gingaku_icon_22
+      rect:
+        serializedVersion: 2
+        x: 373
+        y: 0
+        width: 30
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ca1ba5dd7a2a4a7f0800000000000000
+      internalID: -602177608303857236
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      gingaku_icon_0: -3802799953720703259
+      gingaku_icon_1: 3558309033935351133
+      gingaku_icon_10: -2818466493899751783
+      gingaku_icon_11: -560678850858709549
+      gingaku_icon_12: -6800267433380577315
+      gingaku_icon_13: 4843076633749913459
+      gingaku_icon_14: 3587556230539885244
+      gingaku_icon_15: 9023026655449546108
+      gingaku_icon_16: -2232775707766534210
+      gingaku_icon_17: 4773301856826372629
+      gingaku_icon_18: -9119242124358136844
+      gingaku_icon_19: -2272669743149617297
+      gingaku_icon_2: -7405338874568521204
+      gingaku_icon_20: 4577165559982284162
+      gingaku_icon_21: 5475273241863931885
+      gingaku_icon_22: -602177608303857236
+      gingaku_icon_3: 7041272245974486605
+      gingaku_icon_4: -8206309172117194473
+      gingaku_icon_5: 5677114801172186846
+      gingaku_icon_6: -5915944200079718210
+      gingaku_icon_7: 8394313785554825342
+      gingaku_icon_8: 5550156183485560147
+      gingaku_icon_9: 3718929498298146464
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

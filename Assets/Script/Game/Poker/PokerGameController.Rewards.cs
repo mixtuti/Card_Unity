@@ -1,3 +1,4 @@
+using Framework.Audio;
 using System;
 using System.Text;
 using Game.Match;
@@ -102,6 +103,8 @@ namespace Game.Poker
                 resultPanel = MatchResultPanel.Create(canvas.rootCanvas.transform, primaryLabel.font);
             if (resultPanel == null) return;
             resultShown = true;
+            // リザルト曲がなければ対戦曲を維持する。
+            AudioManager.Instance?.PlayBgm("bgm.result");
             primaryButton.gameObject.SetActive(false);
             clearButton.gameObject.SetActive(false);
             foldButton.gameObject.SetActive(false);

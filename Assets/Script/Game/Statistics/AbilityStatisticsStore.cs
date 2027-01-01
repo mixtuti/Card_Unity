@@ -61,8 +61,12 @@ namespace Game.Statistics
         /// <param name="resourceGained">獲得リソース数</param>
         /// <param name="resourceSpent">消費リソース数</param>
         /// <param name="recovered">回復した能力回数</param>
+        /// <param name="activationCount">1局内の実発動回数。-1は従来通りboolで集計。</param>
+        /// <param name="eligibleCount">1局内の条件成立数。-1は従来方式。</param>
+        /// <param name="blockedCount">1局内の制限回数。-1は従来方式。</param>
         public void Record(string gameId, string characterId, string abilityId, bool isHuman,
-            bool won, bool eligible, bool blocked, bool activated, int selfDelta, int otherDelta, string balanceVersion = "v1", int resourceGained = 0, int resourceSpent = 0, int recovered = 0)
+            bool won, bool eligible, bool blocked, bool activated, int selfDelta, int otherDelta, string balanceVersion = "v1", int resourceGained = 0, int resourceSpent = 0, int recovered = 0,
+            int activationCount = -1, int eligibleCount = -1, int blockedCount = -1)
         {
             if (string.IsNullOrWhiteSpace(balanceVersion)) balanceVersion = "v1";
             AbilityStatisticEntry entry = Data.Entries.Find(e => e != null && e.GameId == gameId &&
@@ -78,11 +82,11 @@ namespace Game.Statistics
             }
             entry.ParticipatingRounds++;
             if (won) entry.RoundWins++;
-            if (eligible) entry.EligibleCount++;
-            if (blocked) entry.BlockedCount++;
+            entry.EligibleCount += eligibleCount >= 0 ? eligibleCount : (eligible ? 1 : 0);
+            entry.BlockedCount += blockedCount >= 0 ? blockedCount : (blocked ? 1 : 0);
             if (activated)
             {
-                entry.ActivatedCount++;
+                entry.ActivatedCount += activationCount >= 0 ? activationCount : 1;
                 if (won) entry.ActivatedWinCount++;
                 entry.SelfPointsDelta += selfDelta;
                 entry.OtherPointsDelta += otherDelta;

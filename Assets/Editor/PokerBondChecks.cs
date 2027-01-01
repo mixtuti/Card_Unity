@@ -105,7 +105,8 @@ namespace Game.EditorTools
             var match = new PokerMatch(100, 2, false, false, false, new System.Random(12), sets);
             Require(match.Bet(1) && match.UseHumanAbility(Array.Empty<int>()), "任意能力実行");
             Require(match.Activations.TryTake(out AbilityActivation action) && action.AbilityId == "peek" &&
-                !action.IsBond && string.IsNullOrEmpty(action.Detail) && !string.IsNullOrEmpty(match.AbilityPrivateInfo), "先読み通知と非公開情報の分離");
+                !action.IsBond && action.Detail == "山札の情報を確認" && !string.IsNullOrEmpty(match.AbilityPrivateInfo) &&
+                !action.Detail.Contains(match.AbilityPrivateInfo), "先読み通知と非公開情報の分離");
             Require(!match.Activations.TryTake(out _), "任意能力の重複通知なし");
             Require(!match.UseHumanAbility(Array.Empty<int>()), "同局の再使用不可");
             Require(match.Exchange(Array.Empty<int>()), "通常交換");

@@ -57,10 +57,43 @@ namespace Game.Cards.UI
         /// </summary>
         public int Count => views.Count;
 
+        /// <summary>指定表示位置のカードを取得する。伏せ札に実カード情報は保持しない。</summary>
+        /// <param name="index">現在の表示順インデックス。</param>
+        /// <returns>有効な表示カード、またはnull。</returns>
+        public CardView GetCardView(int index)
+        {
+            return index >= 0 && index < views.Count ? views[index] : null;
+        }
+
+        /// <summary>指定のカードを手札から退場させる。レイアウトは維持する。</summary>
+        public void SlideExchangeOut(int index, Vector3 destination, float seconds, DG.Tweening.Ease ease)
+        {
+            CardView view = GetCardView(index);
+            if (view != null) view.SlideOutOfHand(destination, seconds, ease);
+        }
+
+        /// <summary>配札演出用に指定位置の表示透明度を変更する。</summary>
+        public void SetDealVisibility(int index, bool visible)
+        {
+            if (index < 0 || index >= views.Count || views[index] == null) return;
+            var group = views[index].GetComponent<CanvasGroup>();
+            if (group == null) group = views[index].gameObject.AddComponent<CanvasGroup>();
+            group.alpha = visible ? 1f : 0f;
+            group.blocksRaycasts = visible;
+        }
+
         /// <summary>
         /// 手札のカードが選択操作を受けた際に通知する。
         /// </summary>
         public event Action<CardView> CardClicked;
+
+        /// <summary>指定カードを表示し、山札位置から手札へ滑り込ませる。</summary>
+        public void SlideDealCard(int index, Vector3 origin, float seconds, DG.Tweening.Ease ease)
+        {
+            if (index < 0 || index >= views.Count || views[index] == null) return;
+            views[index].SlideIntoHand(origin, seconds, ease);
+            SetDealVisibility(index, true);
+        }
 
         /// <summary>
         /// 既存のカードと今後生成するカードのデザインを更新する。

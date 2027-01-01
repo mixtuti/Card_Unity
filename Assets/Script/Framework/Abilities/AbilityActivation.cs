@@ -1,5 +1,8 @@
 namespace Framework.Abilities
 {
+    /// <summary>発動と残量変化を区別する表示通知種別。</summary>
+    public enum AbilityNotificationKind { Activation, ResourceGain, Recovery }
+
     /// <summary>能力の確定通知。ゲームルール、UnityのUI、セーブ処理に依存しない。</summary>
     public sealed class AbilityActivation
     {
@@ -19,10 +22,14 @@ namespace Framework.Abilities
         public AbilityUsageChange Usage { get; }
         /// <summary>連携能力の通知か。</summary>
         public bool IsBond => PartnerSeat >= 0;
+        /// <summary>発動・蓄積・回復の区分。統計の発動回数とは独立する。</summary>
+        public AbilityNotificationKind Kind { get; }
+        public bool IsProgress => Kind != AbilityNotificationKind.Activation;
 
         /// <summary>確定済みの発動情報を生成する。</summary>
         public AbilityActivation(int round, string abilityId, string displayName, int actorSeat,
-            string detail = "", int partnerSeat = -1, AbilityUsageChange usage = null)
+            string detail = "", int partnerSeat = -1, AbilityUsageChange usage = null,
+            AbilityNotificationKind kind = AbilityNotificationKind.Activation)
         {
             Round = round;
             AbilityId = abilityId;
@@ -31,6 +38,7 @@ namespace Framework.Abilities
             Detail = detail;
             PartnerSeat = partnerSeat;
             Usage = usage;
+            Kind = kind;
         }
     }
 }
