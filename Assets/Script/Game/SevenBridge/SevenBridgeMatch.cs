@@ -6,7 +6,7 @@ using Game.Cards;
 namespace Game.SevenBridge
 {
     public enum BridgePhase { Draw, Play, RoundResult, Finished }
-    public enum BridgeMeldKind { Seven, Set, Run }
+    public enum BridgeMeldKind { Seven, Set, Run, Chaos }
 
     /// <summary>公開済みの組。ジョーカーの代用札は組の公開時に固定する。</summary>
     public sealed class BridgeMeld
@@ -14,6 +14,9 @@ namespace Game.SevenBridge
         public BridgeMeldKind Kind { get; }
         public IReadOnlyList<CardData> Cards { get; }
         public CardData WildAs { get; }
+        internal int PrivateUntil;
+        internal bool PrivateForever;
+        internal static BridgeMeld Special(BridgeMeldKind kind, CardData[] cards) => new BridgeMeld(kind,cards);
         private BridgeMeld(BridgeMeldKind kind, IEnumerable<CardData> cards, CardData wildAs = default)
         {
             Kind = kind; WildAs = wildAs;
@@ -52,7 +55,7 @@ namespace Game.SevenBridge
         /// <summary>組の意味と既存の代用先を変えずに1枚だけ追加する。単独7への付け札は不可。</summary>
         public BridgeMeld Attach(CardData card)
         {
-            if (!card.IsValid || Cards.Contains(card) || Kind == BridgeMeldKind.Seven) return null;
+            if (!card.IsValid || Cards.Contains(card) || (Kind == BridgeMeldKind.Seven || Kind == BridgeMeldKind.Chaos)) return null;
             var effective = Cards.Select(c => c.IsJoker ? WildAs : c).ToArray();
             if (card.IsJoker && WildAs.IsValid) return null;
             CardData chosen = card;
@@ -74,7 +77,7 @@ namespace Game.SevenBridge
                 }
                 if (chosen.Suit != effective[0].Suit || ((int)chosen.Rank != lo - 1 && (int)chosen.Rank != hi + 1)) return null;
             }
-            return new BridgeMeld(Kind, Cards.Concat(new[] { card }), card.IsJoker ? chosen : WildAs);
+            return new BridgeMeld(Kind, Cards.Concat(new[] { card }), card.IsJoker ? chosen : WildAs) { PrivateUntil=PrivateUntil, PrivateForever=PrivateForever };
         }
     }
 
@@ -86,10 +89,12 @@ namespace Game.SevenBridge
         public IReadOnlyList<CardData> Hand => hand.AsReadOnly();
         public IReadOnlyList<BridgeMeld> Melds => melds.AsReadOnly();
         public int Points { get; internal set; }
+        /// <summary>同点時の比較用に全局の終了時手札を累積。</summary>
+        public int RemainingTotal { get; internal set; }
     }
 
     /// <summary>Unity非依存の簡易セブンブリッジ。引く→公開/付け札→捨てる。</summary>
-    public sealed class SevenBridgeMatch
+    public sealed partial class SevenBridgeMatch
     {
         public const int SeatCount = 4;
         public const int InitialHandSize = 7;
@@ -109,10 +114,13 @@ namespace Game.SevenBridge
         public BridgePhase Phase { get; private set; }
         public string Message { get; private set; }
         public bool IsLastRound => Round >= MaxRounds;
-        public SevenBridgeMatch(int rounds, bool joker = true, int maxMoves = 250, int winPoints = 1, Random random = null)
+        public SevenBridgeMatch(int rounds, bool joker = true, int maxMoves = 250, int winPoints = 1, Random random = null,
+            string[] characters = null, BridgeAbilityRule[] abilityRules = null, bool abilities = false, int scaleInterval = 8, int scaleBonus = 1, bool enableBonds = false, BridgeBondRule[] bondRules = null)
         {
             MaxRounds = Math.Max(1, rounds); this.maxMoves = Math.Max(1, maxMoves); this.winPoints = Math.Max(1, winPoints);
             this.random = random ?? new Random(); deck = new CardDeck(joker, this.random);
+            longMatchInterval=scaleInterval; longMatchBonus=scaleBonus;
+            InitializeSkills(characters,abilityRules,abilities); InitializeBonds(characters,bondRules,abilities&&enableBonds);
             BeginRound();
         }
         private void BeginRound()
@@ -124,7 +132,7 @@ namespace Game.SevenBridge
             {
                 seats[i].hand.Clear(); seats[i].hand.AddRange(dealt[i]); Sort(seats[i]); seats[i].melds.Clear();
             }
-            Phase = BridgePhase.Draw; Message = "7枚を配りました。";
+            Phase = BridgePhase.Draw; Message = "7枚を配りました。"; BeginAbilityRound();
         }
         public bool Advance()
         {
@@ -138,12 +146,13 @@ namespace Game.SevenBridge
         public bool Draw(int actor)
         {
             if (!Acting(actor, BridgePhase.Draw)) return false;
-            if (deck.IsEmpty && discard.Count > 1)
+            bool recalled=RecallDraw(actor,out var card);
+            if (!recalled && deck.IsEmpty && discard.Count > 1)
             {
                 deck.ReturnAndShuffle(discard.Take(discard.Count - 1)); discard.RemoveRange(0, discard.Count - 1);
             }
-            if (!deck.TryDraw(out var card)) { End(-1); return true; }
-            seats[actor].hand.Add(card); Sort(seats[actor]); Phase = BridgePhase.Play;
+            if (!recalled && !BondDraw(actor,out card) && !deck.TryDraw(out card)) { End(-1); return true; }
+            seats[actor].hand.Add(card); Sort(seats[actor]); ClearIntel(actor); Phase = BridgePhase.Play; AfterBondDraw(actor);
             Message = "山札を1枚引きました。"; return true;
         }
         private CardData[] Selected(int actor, IEnumerable<int> ids)
@@ -153,39 +162,39 @@ namespace Game.SevenBridge
             if (values.Distinct().Count() != values.Length || values.Any(id => seats[actor].hand.All(c => c.Id != id))) return Array.Empty<CardData>();
             return values.Select(id => seats[actor].hand.First(c => c.Id == id)).ToArray();
         }
-        public bool CanMeld(int actor, IEnumerable<int> ids) => Acting(actor, BridgePhase.Play) && BridgeMeld.Judge(Selected(actor, ids)) != null;
+        public bool CanMeld(int actor, IEnumerable<int> ids) => Acting(actor, BridgePhase.Play) && JudgeNormal(actor, Selected(actor, ids)) != null;
         public bool Meld(int actor, IEnumerable<int> ids)
         {
             if (!Acting(actor, BridgePhase.Play)) return false;
-            var cards = Selected(actor, ids); var meld = BridgeMeld.Judge(cards);
+            var cards = Selected(actor, ids); var meld = JudgeNormal(actor,cards);
             if (meld == null) return false;
-            seats[actor].melds.Add(meld); seats[actor].hand.RemoveAll(c => cards.Contains(c));
-            Message = "組を公開：" + string.Join(" ", meld.Cards); CheckWin(actor); return true;
+            Publish(actor,cards,meld,false); return true;
         }
         public bool CanAttach(int actor, int id, int owner, int index)
         {
-            if (!Acting(actor, BridgePhase.Play) || seats[actor].melds.Count == 0 || owner < 0 || owner >= SeatCount ||
+            if (!Acting(actor, BridgePhase.Play) || owner < 0 || owner >= SeatCount ||
                 index < 0 || index >= seats[owner].melds.Count) return false;
             var c = seats[actor].hand.FirstOrDefault(x => x.Id == id);
-            return c.IsValid && seats[owner].melds[index].Attach(c) != null;
+            return c.IsValid && (seats[actor].melds.Count>0||CanEarlyAttach(actor)||FruitAttach(actor,c)) && AttachAllowed(actor,owner,seats[owner].melds[index],c) && seats[owner].melds[index].Attach(c) != null;
         }
         public bool Attach(int actor, int id, int owner, int index)
         {
             if (!CanAttach(actor, id, owner, index)) return false;
             var c = seats[actor].hand.First(x => x.Id == id);
+            bool early=seats[actor].melds.Count==0;
             seats[owner].melds[index] = seats[owner].melds[index].Attach(c); seats[actor].hand.Remove(c);
-            Message = c + " を付け札しました。"; CheckWin(actor); return true;
+            Message = c + " を付け札しました。"; AfterAttach(actor,owner,index,early,c); CheckWin(actor); return true;
         }
-        public bool CanDrop(int actor, int id) => Acting(actor, BridgePhase.Play) && seats[actor].hand.Any(c => c.Id == id);
+        public bool CanDrop(int actor, int id) => Acting(actor, BridgePhase.Play) && seats[actor].hand.Any(c => c.Id == id && DropAllowed(actor,c));
         public bool Drop(int actor, int id)
         {
             if (!CanDrop(actor, id)) return false;
             var c = seats[actor].hand.First(x => x.Id == id);
-            seats[actor].hand.Remove(c); discard.Add(c); Moves++;
+            seats[actor].hand.Remove(c); discard.Add(c); Moves++; AfterDrop(actor,c);
             Message = c + " を捨てました。";
             if (CheckWin(actor)) return true;
             if (Moves >= maxMoves) End(-1);
-            else { Turn = (Turn + 1) % SeatCount; Phase = BridgePhase.Draw; }
+            else { Turn = NextSeat; Phase = BridgePhase.Draw; BeginAbilityTurn(Turn); }
             return true;
         }
         private bool CheckWin(int actor)
@@ -196,14 +205,16 @@ namespace Game.SevenBridge
         private void End(int winner)
         {
             Winner = winner; Phase = BridgePhase.RoundResult;
+            foreach (var seat in seats) seat.RemainingTotal += seat.hand.Count;
             if (winner >= 0) seats[winner].Points += winPoints;
             Message = winner < 0 ? "流局" : "上がり！";
         }
         /// <summary>CPUは公開できる最大の組→付け札→組にしづらい札の捨て札を優先する。</summary>
         public bool StepCpu()
         {
-            if (Phase == BridgePhase.Draw) return Draw(Turn);
+            if (Phase == BridgePhase.Draw) return CpuBond(Turn) || CpuAbility(Turn) || Draw(Turn);
             if (Phase != BridgePhase.Play) return false;
+            if(CpuBond(Turn)||CpuAbility(Turn)) return true;
             var hand = seats[Turn].hand;
             // 1手番最大8枚のため全組合せを試せる。将来の能力で枚数が増える場合は探索を変更する。
             BridgeMeld best = null;
@@ -211,7 +222,7 @@ namespace Game.SevenBridge
             {
                 var candidate = hand.Where((c, i) => (mask & (1 << i)) != 0).ToArray();
                 if (best != null && best.Cards.Count >= candidate.Length) continue;
-                var meld = BridgeMeld.Judge(candidate);
+                var meld = JudgeNormal(Turn,candidate);
                 if (meld != null) best = meld;
             }
             if (best != null) return Meld(Turn, best.Cards.Select(c => c.Id));
@@ -222,7 +233,7 @@ namespace Game.SevenBridge
             if (hand.Count == 0) { End(Turn); return true; }
             int Weight(CardData c) => c.IsJoker ? 100 : ((int)c.Rank == 7 ? 5 : 0) +
                 hand.Count(x => x.Id != c.Id && !x.IsJoker && (x.Rank == c.Rank || x.Suit == c.Suit && Math.Abs((int)x.Rank - (int)c.Rank) <= 2));
-            return Drop(Turn, hand.OrderBy(Weight).ThenByDescending(c => (int)c.Rank).First().Id);
+            return Drop(Turn, hand.Where(c => CanDrop(Turn,c.Id)).OrderBy(Weight).ThenByDescending(c => (int)c.Rank).First().Id);
         }
         /// <summary>カードの消失・重複をチェックするテスト用の全領域検証。</summary>
         public bool HasValidCardInventory()

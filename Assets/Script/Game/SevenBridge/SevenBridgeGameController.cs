@@ -19,7 +19,7 @@ using UnityEngine.UI;
 namespace Game.SevenBridge
 {
     /// <summary>対戦モデルを共通UI・シーン遷移・コイン報酬へ接続する。</summary>
-    public sealed class SevenBridgeGameController : MonoBehaviour
+    public sealed partial class SevenBridgeGameController : MonoBehaviour
     {
         [Header("卓UI")]
         [SerializeField] private SevenBridgeSeatView[] seats;
@@ -45,12 +45,12 @@ namespace Game.SevenBridge
         private MatchResultPanel result;
         private SceneLoader loader;
         private TableAppearanceController appearance;
-        private bool navigating, rewardSettled;
+        private bool navigating, rewardSettled, busy;
         private string rewardId;
         private Vector2 lastSize;
         private string lastMessage = "";
         private bool Spectator => setup != null && setup.Spectator;
-        private bool Human => match != null && !Spectator && !navigating && match.Turn == 0 && !AudioSettingsPanel.IsOpen &&
+        private bool Human => match != null && !Spectator && !navigating && !busy && !ModalOpen && match.Turn == 0 && !AudioSettingsPanel.IsOpen &&
             (match.Phase == BridgePhase.Draw || match.Phase == BridgePhase.Play);
         private int SeatAt(int slot) => Spectator ? perspective.SeatAt(slot) : slot;
         private string Name(int actor) => setup.Characters[actor].DisplayName;
@@ -69,10 +69,10 @@ namespace Game.SevenBridge
             clear.onClick.AddListener(() => { selected.Clear(); RefreshSelection(); });
             next.onClick.AddListener(Advance);
             back.onClick.AddListener(() => Navigate(false, false));
-            pause.onClick.AddListener(() => { if (Spectator) { playback.Paused = !playback.Paused; RefreshControls(); } });
-            step.onClick.AddListener(() => { if (Spectator && playback.Paused) AutoStep(); });
-            speed.onClick.AddListener(() => { playback.Speed = playback.Speed < 2 ? 2 : playback.Speed < 4 ? 4 : 1; RefreshControls(); });
-            view.onClick.AddListener(() => { if (Spectator) { perspective.Next(); Refresh(); } });
+            pause.onClick.AddListener(() => { if (Spectator && !busy && !navigating) { playback.Paused = !playback.Paused; RefreshControls(); } });
+            step.onClick.AddListener(() => { if (Spectator && !busy && playback.Paused) AutoStep(); });
+            speed.onClick.AddListener(() => { if (busy || navigating) return; playback.Speed = playback.Speed < 2 ? 2 : playback.Speed < 4 ? 4 : 1; RefreshControls(); });
+            view.onClick.AddListener(() => { if (Spectator && !busy && !navigating) { perspective.Next(); Refresh(); if (match.Winner >= 0 && match.Phase == BridgePhase.RoundResult) SeatView(match.Winner).StartWinnerGlow(winnerColor, winnerGlowSeconds); } });
             hand.CardClicked += SelectCard;
             while (SceneLoader.Instance != null && SceneLoader.Instance.IsLoading) yield return null;
             setup = MatchSetupData.Pending;
@@ -83,21 +83,24 @@ namespace Game.SevenBridge
                 foreach (var b in new[] { draw, meld, drop, clear, next, pause, step, speed, view }) b.interactable = false;
                 yield break;
             }
-            MatchSetupData.Pending = null; StartMatch();
+            MatchSetupData.Pending = null;
+            InitializePresentation(); InitializeAbilityUI();
+            StartMatch();
         }
         private void StartMatch()
         {
             if (result != null) result.Hide();
-            match = new SevenBridgeMatch(setup.Rounds, setup.Joker, maxMoves, winPoints);
+            match = new SevenBridgeMatch(setup.Rounds, setup.Joker, maxMoves, winPoints, characters:setup.Characters.Select(c=>c.CharacterId).ToArray(), abilityRules:abilityRules, abilities:setup.BridgeAbilities, scaleInterval:matchUseBonusInterval, scaleBonus:matchUseBonus, enableBonds:setup.BridgeBonds,bondRules:bondRules);
+            BeginStatistics();
             rewardId = Guid.NewGuid().ToString("N"); rewardSettled = false;
             selected.Clear(); perspective.Reset(); playback.Paused = false; playback.Speed = 1;
             var audio = AudioManager.Instance;
             if (audio != null && !audio.PlayBgm(backgroundMusicId)) audio.PlayBgm(fallbackMusicId);
-            lastMessage = match.Message; Refresh(); Delay(); Focus();
+            lastMessage = match.Message; StartCoroutine(PresentDeal());
         }
         private void Update()
         {
-            if (match == null || navigating) return;
+            if (match == null || navigating || busy || ModalOpen) return;
             var rect = (RectTransform)transform;
             if (rect.rect.size != lastSize) FitCards();
             if (AudioSettingsPanel.IsOpen || !playback.Ready(Time.unscaledTime)) return;
@@ -106,26 +109,22 @@ namespace Game.SevenBridge
         private void Delay() => playback.Delay(Time.unscaledTime, match.Phase == BridgePhase.RoundResult ? resultSeconds : cpuThinkSeconds);
         private void AutoStep()
         {
-            if (match == null || navigating || AudioSettingsPanel.IsOpen || match.Phase == BridgePhase.Finished) return;
+            if (match == null || navigating || busy || ModalOpen || AudioSettingsPanel.IsOpen || match.Phase == BridgePhase.Finished) return;
             if (match.Phase == BridgePhase.RoundResult) { if (Spectator) Advance(); return; }
             if (!Spectator && match.Turn == 0) return;
             Act(match.StepCpu, match.Phase == BridgePhase.Draw ? drawSoundId : playSoundId);
         }
         private void Act(Func<bool> action, string sound)
         {
-            int actor = match.Turn;
-            if (!action()) return;
-            selected.Clear();
-            lastMessage = Name(actor) + "：" + match.Message;
-            Sound(match.Phase == BridgePhase.RoundResult && match.Winner >= 0 ? winSoundId : sound);
-            Refresh(); Delay(); Focus();
+            if (busy || navigating || ModalOpen || AudioSettingsPanel.IsOpen || match == null) return;
+            StartCoroutine(PresentAction(action, sound));
         }
         private void Advance()
         {
-            if (match == null || navigating || AudioSettingsPanel.IsOpen || !match.Advance()) return;
+            if (match == null || navigating || busy || ModalOpen || AudioSettingsPanel.IsOpen || !match.Advance()) return;
             selected.Clear();
             if (match.Phase == BridgePhase.Finished) { Refresh(); ShowResult(); return; }
-            lastMessage = match.Message; Refresh(); Delay(); Focus();
+            lastMessage = match.Message; StartCoroutine(PresentDeal());
         }
         private void SelectCard(CardView card)
         {
@@ -152,7 +151,7 @@ namespace Game.SevenBridge
             {
                 int actor = SeatAt(slot);
                 seats[slot].Render(setup.Characters[actor], match.Seats[actor], !settled && actor == match.Turn,
-                    settled && actor == match.Winner, Spectator && actor == focus, appearance, index => AttachTo(actor, index));
+                    settled && actor == match.Winner, Spectator && actor == focus, appearance, index => AttachTo(actor, index), match.AbilityStatus(actor),match.IsBlackened(actor));
             }
             hand.ShowCards(match.Seats[focus].Hand, true, Human && match.Phase == BridgePhase.Play);
             discard.ShowCards(match.Discard.Count == 0 ? Array.Empty<CardData>() : new[] { match.Discard.Last() }, true, false);
@@ -172,6 +171,7 @@ namespace Game.SevenBridge
                 int actor = SeatAt(slot);
                 seats[slot].SetAttachable(index => can && match.CanAttach(0, selected.First(), actor, index));
             }
+            RefreshHints();
             RefreshControls();
         }
         private void RefreshControls()
@@ -181,14 +181,16 @@ namespace Game.SevenBridge
             bool human = Human;
             Set(draw, !Spectator, human && match.Phase == BridgePhase.Draw, "山札を引く");
             Set(meld, !Spectator, human && play && match.CanMeld(0, selected), "組を公開");
-            Set(drop, !Spectator, human && play && selected.Count == 1, "1枚捨てる");
+            Set(drop, !Spectator, human && play && selected.Count == 1 && match.CanDrop(0,selected.First()), "1枚捨てる");
             Set(clear, !Spectator, human && play && selected.Count > 0, "選択解除");
-            Set(next, roundEnd, !navigating, match.IsLastRound ? "最終結果" : "次の局");
-            Set(pause, Spectator, !navigating, playback.Paused ? "再生" : "一時停止");
-            Set(step, Spectator, playback.Paused && !navigating && match.Phase != BridgePhase.Finished, "1手進める");
-            Set(speed, Spectator, !navigating, "速度 ×" + playback.Speed);
-            Set(view, Spectator, !navigating, "視点変更");
-            back.interactable = !navigating;
+            Set(next, roundEnd, !navigating && !busy, match.IsLastRound ? "最終結果" : "次の局");
+            Set(pause, Spectator, !navigating && !busy, playback.Paused ? "再生" : "一時停止");
+            Set(step, Spectator, playback.Paused && !navigating && !busy && match.Phase != BridgePhase.Finished, "1手進める");
+            Set(speed, Spectator, !navigating && !busy, "速度 ×" + playback.Speed);
+            Set(view, Spectator, !navigating && !busy, "視点変更");
+            back.interactable = !navigating && !busy;
+            if (settingsButton != null) settingsButton.interactable = !navigating && !busy;
+            RefreshAbilityControls();
         }
         private static void Set(Button button, bool visible, bool usable, string caption)
         {
@@ -199,7 +201,7 @@ namespace Game.SevenBridge
         private void Focus()
         {
             if (EventSystem.current == null || AudioSettingsPanel.IsOpen || match.Phase == BridgePhase.Finished) return;
-            var b = new[] { next, draw, meld, drop, pause }.FirstOrDefault(x => x.gameObject.activeInHierarchy && x.IsInteractable());
+            var b = new[] { next, draw, meld, drop, pause, abilityButton, bondButton }.FirstOrDefault(x => x != null && x.gameObject.activeInHierarchy && x.IsInteractable());
             if (b != null) { EventSystem.current.SetSelectedGameObject(b.gameObject); return; }
             if (Human && match.Phase == BridgePhase.Play && hand.Count > 0)
             {
@@ -229,27 +231,29 @@ namespace Game.SevenBridge
             }
             LayoutRebuilder.ForceRebuildLayoutImmediate(rect);
         }
-        private static void Sound(string id)
+        private static void Sound(params string[] ids)
         {
             var audio = AudioManager.Instance;
-            if (audio != null && !string.IsNullOrEmpty(id) && audio.HasSound(id)) audio.PlaySe(id);
+            if (audio == null) return;
+            foreach (var id in ids)
+                if (!string.IsNullOrEmpty(id) && audio.HasSound(id)) { audio.PlaySe(id); return; }
         }
         /// <summary>順位報酬を1度だけ保存。試合内のおやつ点をコインに直接変換しない。</summary>
         private void ShowResult()
         {
             if (rewardSettled) return;
             rewardSettled = true;
-            int[] order = Enumerable.Range(0, SevenBridgeMatch.SeatCount).OrderByDescending(i => match.Seats[i].Points).ToArray();
+            int[] order = Enumerable.Range(0, SevenBridgeMatch.SeatCount).OrderByDescending(i => match.Seats[i].Points).ThenBy(i=>match.Seats[i].RemainingTotal).ToArray();
             var entries = new MatchResultEntry[order.Length];
             int rank = 1, humanRank = 1;
             for (int i = 0; i < order.Length; i++)
             {
                 int actor = order[i];
-                if (i > 0 && match.Seats[actor].Points != match.Seats[order[i - 1]].Points) rank = i + 1;
+                if (i > 0 && (match.Seats[actor].Points != match.Seats[order[i - 1]].Points || match.Seats[actor].RemainingTotal != match.Seats[order[i-1]].RemainingTotal)) rank = i + 1;
                 if (actor == 0) humanRank = rank;
                 var character = setup.Characters[actor];
                 var style = character.Appearance;
-                entries[i] = new MatchResultEntry(rank, character.DisplayName, match.Seats[actor].Points,
+                entries[i] = new MatchResultEntry(rank, character.DisplayName+" / 残"+match.Seats[actor].RemainingTotal+"枚", match.Seats[actor].Points,
                     style != null ? style.NormalIcon : null, style, !Spectator && actor == 0);
             }
             int coins = 0; long balance = 0; bool saved = false;
@@ -275,7 +279,7 @@ namespace Game.SevenBridge
 
         private void Navigate(bool title, bool characters)
         {
-            if (navigating) return;
+            if (navigating || busy || ModalOpen || AudioSettingsPanel.IsOpen) return;
             string path = title ? titleScenePath : setup != null ? setup.SetupScenePath : "Assets/Scenes/MatchSetup.unity";
             if (!Application.CanStreamedLevelBeLoaded(path)) { messageText.text = "Scene List未登録：" + path; return; }
             loader = SceneLoader.Instance;
@@ -303,6 +307,7 @@ namespace Game.SevenBridge
         {
             if (loader != null) loader.LoadingFailed -= LoadFailed;
             if (hand != null) hand.CardClicked -= SelectCard;
+            DisposePresentation();
         }
     }
 }

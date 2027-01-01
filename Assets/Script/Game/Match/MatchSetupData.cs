@@ -19,6 +19,7 @@ namespace Game.Match
             BlackjackSurrender = true, BlackjackInsurance = true, BlackjackAbilities = true;
         public int SevenPassLimit = 3;
         public bool SevenTunnel;
+        public bool BridgeAbilities = true, BridgeBonds = true;
         public bool SevenAbilities = true, SevenBonds = true;
         public bool DaifugoRevolution = true;
         public bool DaifugoEightCut = true;

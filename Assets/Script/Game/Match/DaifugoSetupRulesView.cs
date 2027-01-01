@@ -171,7 +171,9 @@ namespace Game.Match
             CreateRoundChoices(root,draft,rounds,style,style);
             Check(root,"Joker","ジョーカー",0,1,style,()=>draft.Joker,v=>draft.Joker=v);
             Check(root,"Spectator","CPU4人観戦",1,1,style,()=>draft.Spectator,v=>draft.Spectator=v);
-            Label(Rect("Note",root,new Vector2(.08f,.23f),new Vector2(.92f,.52f)),
+            Check(root,"BridgeAbilities","固有能力",0,2,style,()=>draft.BridgeAbilities,v=>draft.BridgeAbilities=v);
+            Check(root,"BridgeBonds","連携能力",1,2,style,()=>draft.BridgeBonds,v=>draft.BridgeBonds=v);
+            Label(Rect("Note",root,new Vector2(.08f,.20f),new Vector2(.92f,.48f)),
                 "4人対戦 / 手札7枚\n同数字・同マーク連番は3枚以上、7は単独公開可能。\n公開後は自分・相手の組へ付け札可能。\n手札が0枚になると上がり。",30,style,LightText);
             MakeButton(Rect("Back",root,new Vector2(.05f,.035f),new Vector2(.35f,.115f)),"戻る",style,back,false);
             MakeButton(Rect("Next",root,new Vector2(.55f,.035f),new Vector2(.95f,.115f)),"キャラクター選択へ",style,next,true);

@@ -61,6 +61,7 @@ namespace Game.Match
         [SerializeField] private string sevenBridgeScenePath = "Assets/Scenes/SevenBridge.unity";
         [SerializeField, Min(1)] private int sevenBridgeDefaultRounds = 8;
         [SerializeField] private bool sevenBridgeDefaultJoker = true, sevenBridgeDefaultSpectator;
+        [SerializeField] private bool sevenBridgeDefaultAbilities = true, sevenBridgeDefaultBonds = true;
         [SerializeField] private int[] sevenBridgeRoundChoices = { 4, 8, 12, 16, 24 };
         private int SeatCount => draft.Game == MatchGameKind.SevenBridge ? SevenBridgeMatch.SeatCount : draft.Game == MatchGameKind.Blackjack ? BlackjackMatch.SeatCount :
             draft.Game == MatchGameKind.Seven ? SevenMatch.SeatCount :
@@ -153,6 +154,7 @@ namespace Game.Match
             {
                 draft.Abilities = draft.Bonds = false;
                 draft.Joker = sevenBridgeDefaultJoker;
+                draft.BridgeAbilities=sevenBridgeDefaultAbilities; draft.BridgeBonds=sevenBridgeDefaultBonds;
                 draft.Spectator = sevenBridgeDefaultSpectator;
                 draft.Rounds = Mathf.Clamp(sevenBridgeDefaultRounds, 1, 100);
             }
@@ -164,6 +166,7 @@ namespace Game.Match
                 draft.BlackjackDouble=previous.BlackjackDouble;draft.BlackjackSplit=previous.BlackjackSplit;
                 draft.BlackjackSurrender=previous.BlackjackSurrender;draft.BlackjackInsurance=previous.BlackjackInsurance;
                 draft.BlackjackAbilities=previous.BlackjackAbilities;
+                draft.BridgeAbilities=previous.BridgeAbilities; draft.BridgeBonds=previous.BridgeBonds;
                 draft.SevenPassLimit = previous.SevenPassLimit;
                 draft.SevenTunnel = previous.SevenTunnel;
                 draft.SevenAbilities = previous.SevenAbilities; draft.SevenBonds = previous.SevenBonds;
@@ -404,7 +407,7 @@ namespace Game.Match
             Show(2);
             confirmationText.text = draft.Game == MatchGameKind.SevenBridge ?
                 "セブンブリッジ / " + (draft.Spectator ? "CPU観戦" : "通常対戦") + " / " + draft.Rounds + "局\n" +
-                "ジョーカー " + OnOff(draft.Joker) + " / 固有能力なし\n" :
+                "ジョーカー " + OnOff(draft.Joker) + " / 固有能力 " + OnOff(draft.BridgeAbilities) + " / 連携 " + OnOff(draft.BridgeAbilities&&draft.BridgeBonds) + "\n" :
                 draft.Game == MatchGameKind.Blackjack ?
                 "ブラックジャック / " + (draft.Spectator ? "CPU観戦" : "通常対戦") + " / " + draft.Rounds + "局\n" +
                 "初期点 " + draft.BlackjackInitialPoints + "点 / ディーラー " +

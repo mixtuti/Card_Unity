@@ -473,6 +473,63 @@ MonoBehaviour:
     Pitch: {x: 1, y: 1}
     Cooldown: 0.08
     Loop: 0
+  - Id: se.bridge.deal
+    Bus: 1
+    Clips: []
+    Volume: 1
+    Pitch: {x: 1, y: 1}
+    Cooldown: 0.06
+    Loop: 0
+  - Id: se.bridge.draw
+    Bus: 1
+    Clips: []
+    Volume: 1
+    Pitch: {x: 1, y: 1}
+    Cooldown: 0.06
+    Loop: 0
+  - Id: se.bridge.meld
+    Bus: 1
+    Clips: []
+    Volume: 1
+    Pitch: {x: 1, y: 1}
+    Cooldown: 0.06
+    Loop: 0
+  - Id: se.bridge.attach
+    Bus: 1
+    Clips: []
+    Volume: 1
+    Pitch: {x: 1, y: 1}
+    Cooldown: 0.06
+    Loop: 0
+  - Id: se.bridge.discard
+    Bus: 1
+    Clips: []
+    Volume: 1
+    Pitch: {x: 1, y: 1}
+    Cooldown: 0.06
+    Loop: 0
+  - Id: se.bridge.finish
+    Bus: 1
+    Clips: []
+    Volume: 1
+    Pitch: {x: 1, y: 1}
+    Cooldown: 0.06
+    Loop: 0
+  - Id: se.bridge.round.draw
+    Bus: 1
+    Clips: []
+    Volume: 1
+    Pitch: {x: 1, y: 1}
+    Cooldown: 0.06
+    Loop: 0
+  - Id: bgm.bridge
+    Bus: 0
+    Clips:
+    - {fileID: 8300000, guid: 18a600a2a748f3b41bb5c6119e62d1b3, type: 3}
+    Volume: 1
+    Pitch: {x: 1, y: 1}
+    Cooldown: 0.06
+    Loop: 1
   Scenes:
   - Scene:
       scenePath: 

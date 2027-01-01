@@ -102,6 +102,14 @@ namespace Game.Cards
             return cards.Exists(card => card.Id == id);
         }
 
+        /// <summary>他領域から取り除いた札を山札の先頭に戻す。重複・ジョーカー設定を検証する。</summary>
+        public void ReturnToTop(CardData card)
+        {
+            if (!card.IsValid || card.IsJoker && !IncludesJoker || cards.Contains(card))
+                throw new ArgumentException("山札に戻せないカードです。", nameof(card));
+            cards.Add(card);
+        }
+
         /// <summary>
         /// 山札を消費せず、次に引く順序でカードを取得する。
         /// </summary>
