@@ -115,11 +115,11 @@ namespace Game.Daifugo
             settings.Exchange = pending.DaifugoExchange;
             settings.Fall = pending.DaifugoFall;
             settings.Abilities = pending.DaifugoAbilities;
+            settings.Bonds = pending.DaifugoAbilities && pending.DaifugoBonds;
+            spectatorMode = pending.Spectator;
 
             settings = settings.Copy();
             Array.Copy(pending.Characters, identities, identities.Length);
-            for (int i = 0; i < seats.Length; i++)
-                seats[i].SetIdentity(Name(i) + (i == 0 ? "  (YOU)" : ""), identities[i]);
             CreateMatch();
             descending = false;
             StartCoroutine(Deal());
@@ -134,15 +134,12 @@ namespace Game.Daifugo
 
         private void Update()
         {
-            if (!ready || busy || navigating || match == null || !IsInteractivePhase ||
-                AudioSettingsPanel.IsOpen || (SceneLoader.Instance != null && SceneLoader.Instance.IsLoading)) return;
-            if (match.Turn != DaifugoMatch.HumanSeat && Time.unscaledTime >= nextCpuAt)
+            if (!CanStep) return;
+            if (spectatorMode)
             {
-                int actor = match.Turn;
-                if (match.Phase == DaifugoPhase.Exchanging) StartCoroutine(ResolveRankExchange(actor, match.ChooseExchange(actor)));
-                else if (match.Phase == DaifugoPhase.Choosing) StartCoroutine(ResolveExtra(actor, DaifugoCpu.ChooseExtra(match, actor)));
-                else StartCoroutine(ResolveAction(actor, DaifugoCpu.Choose(match, actor)));
+                if (playback.Ready(Time.unscaledTime)) StepCpu();
             }
+            else if (IsInteractivePhase && !IsHumanSeat(match.Turn) && Time.unscaledTime >= nextCpuAt) StepCpu();
         }
 
         private string Name(int seat) => identities[seat] != null ? identities[seat].DisplayName : seat == 0 ? "PLAYER" : "CPU " + seat;
@@ -174,13 +171,24 @@ namespace Game.Daifugo
         /// <summary>場札と自身の手札だけを公開し、CPUの札は伏せて表示する。</summary>
         private void DrawHands()
         {
-            var hand = match.Seats[0].CopyHand();
+            var hand = match.Seats[FocusSeat].CopyHand();
             Array.Sort(hand, DaifugoCardEvaluator.CompareCards);
             if (descending) Array.Reverse(hand);
-            humanHand.ShowCards(hand, true, !busy && IsInteractivePhase && match.Turn == 0);
+            humanHand.ShowCards(hand, true, !spectatorMode && !busy && IsInteractivePhase && match.Turn == 0);
             fieldHand.ShowCards(match.Field, true, false);
-            foreach (var seat in seats.Skip(1).Select((view, index) => new { view, index }))
-                if (seat.view.Preview != null) seat.view.Preview.ShowHiddenCards(Mathf.Min(maxCpuPreview, match.Seats[seat.index + 1].CardCount));
+            for (int i = 1; i < seats.Length; i++)
+            {
+                int seat = SeatAt(i);
+                var preview = seats[i].Preview;
+                if (preview == null) continue;
+                if (IsHandRevealed(seat))
+                {
+                    var cards = match.Seats[seat].CopyHand();
+                    Array.Sort(cards, DaifugoCardEvaluator.CompareCards);
+                    preview.ShowCards(cards, true, false);
+                }
+                else preview.ShowHiddenCards(Mathf.Min(maxCpuPreview, match.Seats[seat].CardCount));
+            }
             Canvas.ForceUpdateCanvases();
             Fit(humanHand); Fit(fieldHand);
             for (int i = 1; i < seats.Length; i++) Fit(seats[i].Preview);
@@ -188,7 +196,7 @@ namespace Game.Daifugo
 
         private void UpdateLabels()
         {
-            roundText.text = "大富豪     第 " + match.Round + " / " + match.MaxRounds + " 局";
+            roundText.text = (spectatorMode ? "大富豪 / CPU観戦" : "大富豪") + "     第 " + match.Round + " / " + match.MaxRounds + " 局";
             string state = match.RevolutionActive && match.BackActive ? "革命＋11バック" :
                 match.RevolutionActive ? "革命" : match.BackActive ? "11バック" : "通常";
             string suits = "";
@@ -197,26 +205,39 @@ namespace Game.Daifugo
             rulesText.text = state + (match.Reversed ? "　2 → 3" : "　3 → 2") +
                 (suits.Length > 0 ? "　|　" + suits + " 縛り" : "") +
                 (match.RankLocked ? "　|　数字縛り" : "") +
-                (match.RunEnabled ? "　|　階段 ON" : "");
-            fieldText.text = match.FieldOwner >= 0 ? Name(match.FieldOwner) + " の場札  /  " + match.Field.Count + " 枚" : "場札なし";
-            for (int i = 0; i < seats.Length; i++) seats[i].Render(match.Seats[i],
+                (match.RunEnabled ? "　|　階段 ON" : "") +
+                (match.Direction < 0 ? "　|　逆回り" : "") +
+                (match.SandBarrierActive ? "　|　砂嵐防止" : "") +
+                (match.SingleLeadOnly ? "　|　単体開始" : "") +
+                (match.MixedTarget >= 0 ? "　|　" + Name(match.MixedTarget) + " 赤黒指定" : "") +
+                (match.DemandTarget >= 0 ? "　|　" + Name(match.DemandTarget) + " " + DaifugoMatch.RankLabel(match.DemandRank) + "指定" : "") +
+                (match.IsFlipped(match.Turn) ? "　|　" + Name(match.Turn) + " の強弱反転" : "");
+            fieldText.text = match.FieldOwner >= 0 ? Name(match.FieldOwner) + " の場札  /  " + match.Field.Count + " 枚" + (match.FieldIsJoker ? " / JOKER扱い" : "") : "場札なし";
+            for (int i = 0; i < seats.Length; i++) SeatView(i).Render(match.Seats[i],
                 !busy && IsInteractivePhase && match.Turn == i, match.HasPassed(i),
-                match.AbilityRule(i) != null ? match.AbilityRemaining(i) : null, match.AbilityRule(i) != null);
+                match.AbilityRule(i) != null ? match.AbilityRemaining(i) : null, match.AbilityRule(i) != null,
+                match.AbilityStatus(i), match.IsDarkened(i));
+            RefreshStatus();
         }
 
         private void UpdateButtons()
         {
-            bool active = ready && !busy && !navigating && match != null &&
+            if (UpdateSpectatorButtons()) return;
+            bool active = ready && !busy && !navigating && !AbilityMenuOpen && match != null &&
                 IsInteractivePhase && match.Turn == 0;
             bool choosing = match != null && match.Phase == DaifugoPhase.Choosing;
             bool exchanging = match != null && match.Phase == DaifugoPhase.Exchanging;
+            bool reacting = match != null && match.Phase == DaifugoPhase.Reaction;
             playButton.interactable = active && (exchanging ? match.CanExchange(0, selected.ToArray()) :
-                choosing ? match.CanChoose(0, selected.ToArray()) : match.CanPlay(0, selected.ToArray()));
+                choosing ? match.CanChoose(0, selected.ToArray()) : reacting ? match.CanReact(0, selected.ToArray()) : match.CanPlay(0, selected.ToArray()));
             var playLabel = playButton.GetComponentInChildren<TMP_Text>();
             if (playLabel != null) playLabel.text = exchanging && match.Turn == 0 ?
                 "交換 " + selected.Count + "/" + match.ExchangeCount : choosing && match.Turn == 0 ?
-                (match.ExtraAction == DaifugoExtraAction.Give ? "渡す" : "捨てる") + " " + selected.Count + "/" + match.ExtraCount : "出す";
-            passButton.interactable = active && match.CanPass(0);
+                (match.ExtraAction == DaifugoExtraAction.Give ? "渡す" : "捨てる") + " " + selected.Count + "/" + match.ExtraCount : reacting && match.Turn == 0 ? "4止め" : "出す";
+            passButton.interactable = active && (reacting || match.CanPass(0));
+            var passLabel = passButton.GetComponentInChildren<TMP_Text>();
+            if (passLabel != null) passLabel.text = reacting && match.Turn == 0 ? "見送る" : "パス";
+            RefreshAbilityButton(active);
             sortButton.interactable = active;
             hintButton.interactable = active;
             nextButton.gameObject.SetActive(match != null && !busy && match.Phase == DaifugoPhase.RoundResult);
@@ -226,7 +247,8 @@ namespace Game.Daifugo
             {
                 var v = humanHand.GetCardView(i);
                 var button = v.GetComponent<Button>();
-                if (button != null) button.interactable = active;
+                if (button != null) button.interactable = active && (!choosing || match.CanChooseCard(0, v.Card.Id)) &&
+                    (!reacting || v.Card.Rank == CardRank.Four);
                 bool isSelected = selected.Contains(v.Card.Id);
                 if (v.IsSelected != isSelected) v.SetSelected(isSelected);
             }
@@ -234,9 +256,12 @@ namespace Game.Daifugo
 
         private void OnCardClicked(CardView card)
         {
-            if (busy || navigating || match == null || !IsInteractivePhase || match.Turn != 0 || AudioSettingsPanel.IsOpen) return;
+            if (spectatorMode || busy || navigating || AbilityMenuOpen || match == null || !IsInteractivePhase || match.Turn != 0 || AudioSettingsPanel.IsOpen) return;
             int limit = match.Phase == DaifugoPhase.Exchanging ? match.ExchangeCount :
-                match.Phase == DaifugoPhase.Choosing ? match.ExtraCount : int.MaxValue;
+                match.Phase == DaifugoPhase.Choosing ? match.ExtraCount : match.Phase == DaifugoPhase.Reaction ?
+                Math.Max(1, match.AbilityRule(0).Threshold) : int.MaxValue;
+            if (match.Phase == DaifugoPhase.Choosing && !match.CanChooseCard(0, card.Card.Id) ||
+                match.Phase == DaifugoPhase.Reaction && card.Card.Rank != CardRank.Four) return;
             if (selected.Count >= limit && !selected.Contains(card.Card.Id)) return;
             if (!selected.Add(card.Card.Id)) { selected.Remove(card.Card.Id); Sound(deselectSound, selectSound); }
             else Sound(selectSound);
@@ -246,7 +271,8 @@ namespace Game.Daifugo
         /// <summary>表示順のみを入れ替え、選択した物理カードIDを維持する。</summary>
         public void SortHand()
         {
-            if (busy || navigating || match == null || match.Turn != 0 || !IsInteractivePhase) return;
+            if (spectatorMode) { CycleSpeed(); return; }
+            if (busy || navigating || AbilityMenuOpen || match == null || match.Turn != 0 || !IsInteractivePhase) return;
             descending = !descending;
             var cards = match.Seats[0].CopyHand();
             Array.Sort(cards, DaifugoCardEvaluator.CompareCards);
@@ -257,22 +283,39 @@ namespace Game.Daifugo
 
         public void Hint()
         {
-            if (busy || navigating || match == null || match.Turn != 0 || !IsInteractivePhase) return;
+            if (spectatorMode) { CyclePerspective(); return; }
+            if (busy || navigating || AbilityMenuOpen || match == null || match.Turn != 0 || !IsInteractivePhase) return;
             selected.Clear();
-            foreach (int id in (match.Phase == DaifugoPhase.Exchanging ? match.ChooseExchange(0) : match.Phase == DaifugoPhase.Choosing ? DaifugoCpu.ChooseExtra(match, 0) : DaifugoCpu.Choose(match, 0))) selected.Add(id);
+            foreach (int id in (match.Phase == DaifugoPhase.Exchanging ? match.ChooseExchange(0) : match.Phase == DaifugoPhase.Choosing ? DaifugoCpu.ChooseExtra(match, 0) : match.Phase == DaifugoPhase.Reaction ? match.ReactionHint(0) : DaifugoCpu.Choose(match, 0))) selected.Add(id);
             UpdateButtons();
+            if (selected.Count == 0 && match.Phase == DaifugoPhase.Playing &&
+                DaifugoCpu.TryChooseAbility(match, 0, out var skillIds, out var option))
+            {
+                foreach (int id in skillIds) selected.Add(id);
+                UpdateButtons(); messageText.text = "能力が使えます。能力ボタンから確認してください。"; return;
+            }
             if (selected.Count == 0) messageText.text = "出せる札がありません。パスしてください。";
         }
 
         public void PlaySelected()
         {
-            if (busy || navigating || match == null) return;
+            if (spectatorMode) { TogglePlayback(); return; }
+            if (busy || navigating || AbilityMenuOpen || match == null) return;
+            HideStatus();
             int[] ids = selected.ToArray();
             if (match.CanExchange(0, ids)) StartCoroutine(ResolveRankExchange(0, ids));
             else if (match.CanChoose(0, ids)) StartCoroutine(ResolveExtra(0, ids));
+            else if (match.CanReact(0, ids)) StartCoroutine(ResolveReaction(0, ids));
             else if (match.CanPlay(0, ids)) StartCoroutine(ResolveAction(0, ids));
         }
-        public void Pass() { if (!busy && !navigating && match != null && match.CanPass(0)) StartCoroutine(ResolveAction(0, Array.Empty<int>())); }
+        public void Pass()
+        {
+            if (spectatorMode) { StepPlayback(); return; }
+            if (busy || navigating || AbilityMenuOpen || match == null) return;
+            HideStatus();
+            if (match.Phase == DaifugoPhase.Reaction && match.Turn == 0) StartCoroutine(ResolveReaction(0, Array.Empty<int>()));
+            else if (match.CanPass(0)) StartCoroutine(ResolveAction(0, Array.Empty<int>()));
+        }
 
         /// <summary>配札位置から各席へ順に滑り込ませる。CPUは表示用の伏せ札のみ。</summary>
         private IEnumerator Deal()
@@ -281,8 +324,8 @@ namespace Game.Daifugo
             if (appearance != null) appearance.SetTemporaryPalette(null, paletteSeconds);
             DrawHands(); UpdateLabels(); UpdateButtons();
             messageText.text = "配札中";
-            var hands = new CardHandView[seats.Length]; hands[0] = humanHand;
-            for (int i = 1; i < seats.Length; i++) hands[i] = seats[i].Preview;
+            var hands = new CardHandView[seats.Length];
+            for (int i = 0; i < seats.Length; i++) hands[i] = HandView(i);
             foreach (var h in hands) if (h != null) for (int c = 0; c < h.Count; c++) h.SetDealVisibility(c, false);
             Vector3 origin = dealOrigin != null ? dealOrigin.position : fieldHand.transform.position;
             int largest = hands.Max(h => h != null ? h.Count : 0);
@@ -297,6 +340,7 @@ namespace Game.Daifugo
                     if (dealInterval > 0) yield return new WaitForSecondsRealtime(dealInterval);
                 }
             if (dealSeconds > 0) yield return new WaitForSecondsRealtime(dealSeconds);
+            yield return PresentAbilityNotices();
             ShowExchangePrompt();
             FinishAnimation();
         }
@@ -313,11 +357,11 @@ namespace Game.Daifugo
             Sound(pass ? passSound : playSound, selectSound);
             if (!pass)
             {
-                Vector3 origin = seats[actor].transform.position;
-                if (actor == 0)
+                Vector3 origin = SeatView(actor).transform.position;
+                if (IsFocusSeat(actor))
                 {
                     for (int i = 0; i < humanHand.Count; i++)
-                        if (ids.Contains(humanHand.GetCardView(i).Card.Id))
+                        if (IsHandRevealed(actor) ? ids.Contains(humanHand.GetCardView(i).Card.Id) : i < ids.Length)
                             humanHand.SlideExchangeOut(i, fieldHand.transform.position, playSeconds, Ease.InCubic);
                     if (playSeconds > 0) yield return new WaitForSecondsRealtime(playSeconds);
                 }
@@ -328,7 +372,7 @@ namespace Game.Daifugo
                     fieldHand.ShowCards(shown, true, false);
                     Canvas.ForceUpdateCanvases(); Fit(fieldHand);
                 }
-                if (actor != 0)
+                if (!IsFocusSeat(actor))
                 {
                     for (int i = 0; i < fieldHand.Count; i++) fieldHand.SlideDealCard(i, origin, playSeconds, Ease.OutCubic);
                     if (playSeconds > 0) yield return new WaitForSecondsRealtime(playSeconds);
@@ -337,19 +381,10 @@ namespace Game.Daifugo
             if (match.LastRevolution || match.LastElevenBack)
             {
                 messageText.text = match.LastRevolution ? "革命！" : "11バック！";
-                Sound(revolutionSound, selectSound);
+                if (!showLocalRuleCutins) Sound(revolutionSound, selectSound);
             }
             else if (match.LastSuitLock || match.LastRankLock) messageText.text = "縛り発動！";
             ApplyStatePalette();
-            yield return PresentAbilityNotices();
-            if (match.Phase == DaifugoPhase.Choosing)
-            {
-                messageText.text = match.ExtraAction == DaifugoExtraAction.Give ?
-                    Name(actor) + "：7渡し / " + Name(match.ExtraTarget) + " へ " + match.ExtraCount + " 枚" :
-                    Name(actor) + "：10捨て / " + match.ExtraCount + " 枚選択";
-                FinishAnimation();
-                yield break;
-            }
             yield return FinishAction();
         }
 
@@ -360,24 +395,23 @@ namespace Game.Daifugo
             bool give = match.ExtraAction == DaifugoExtraAction.Give;
             int target = match.ExtraTarget;
             busy = true; selected.Clear(); UpdateButtons();
-            Vector3 destination = give ? seats[target].transform.position : fieldHand.transform.position;
-            if (actor == 0)
-            {
-                for (int i = 0; i < humanHand.Count; i++)
-                    if (ids.Contains(humanHand.GetCardView(i).Card.Id))
-                        humanHand.SlideExchangeOut(i, destination, playSeconds, Ease.InCubic);
-            }
-            else if (seats[actor].Preview != null)
-            {
-                // CPUの渡し札は伏せたまま移動させる。非公開のカードを表示しない。
-                var preview = seats[actor].Preview;
-                for (int i = 0; i < Mathf.Min(ids.Length, preview.Count); i++)
-                    preview.SlideExchangeOut(i, destination, playSeconds, Ease.InCubic);
-            }
+            Vector3 destination = give ? SeatView(target).transform.position : fieldHand.transform.position;
+            var hand = HandView(actor);
+            if (hand != null)
+                for (int i = 0; i < hand.Count; i++)
+                    if (IsHandRevealed(actor) ? ids.Contains(hand.GetCardView(i).Card.Id) : i < ids.Length)
+                        hand.SlideExchangeOut(i, destination, playSeconds, Ease.InCubic);
             Sound(playSound, selectSound);
             if (playSeconds > 0) yield return new WaitForSecondsRealtime(playSeconds);
             if (!match.ChooseExtra(actor, ids)) { FinishAnimation(); yield break; }
             DrawHands();
+            // 7渡しの受け手にもカードが滑り込む。非公開の札は裏面のまま。
+            if (give)
+            {
+                AnimateIncoming(target, actor, ids);
+                Sound(dealSound, selectSound);
+                if (rankExchangeSeconds > 0) yield return new WaitForSecondsRealtime(rankExchangeSeconds);
+            }
             messageText.text = Name(actor) + (give ? " が " + Name(target) + " に " + ids.Length + " 枚渡しました" :
                 " が " + ids.Length + " 枚捨てました");
             ApplyStatePalette();
@@ -398,8 +432,11 @@ namespace Game.Daifugo
             if (match.LastFallenSeat >= 0)
             {
                 messageText.text = Name(match.LastFallenSeat) + "：都落ち！ 大貧民確定";
-                Sound(revolutionSound, selectSound);
-                if (rankFallHoldSeconds > 0) yield return new WaitForSecondsRealtime(rankFallHoldSeconds);
+                if (!showLocalRuleCutins)
+                {
+                    Sound(revolutionSound, selectSound);
+                    if (rankFallHoldSeconds > 0) yield return new WaitForSecondsRealtime(rankFallHoldSeconds);
+                }
             }
             if (match.LastFieldCleared)
             {
@@ -407,20 +444,34 @@ namespace Game.Daifugo
                 if (clearHoldSeconds > 0) yield return new WaitForSecondsRealtime(clearHoldSeconds);
                 fieldHand.Clear();
             }
+            yield return PresentFinishNotices();
             if (match.LastRoundEnded)
             {
                 SaveRoundAbilityStatistics(); messageText.text = "第 " + match.Round + " 局 終了"; Sound(roundEndSound, selectSound); }
+            ShowAbilityPhasePrompt();
             FinishAnimation();
+            // 私的情報は本人だけに表示し、CPU観戦中は全て破棄。
+            for (int seat = 0; seat < seats.Length; seat++)
+            {
+                string report = match.TakePrivateReport(seat);
+                if (IsHumanSeat(seat) && !string.IsNullOrEmpty(report))
+                {
+                    for (int target = 0; target < seats.Length; target++)
+                        report = report.Replace("席 " + (target + 1) + "：", Name(target) + "：");
+                    ShowPrivateReport(report);
+                }
+            }
         }
 
         private void FinishAnimation()
         {
             busy = false;
-            nextCpuAt = Time.unscaledTime + cpuThinkSeconds;
+            ScheduleCpu();
             UpdateLabels(); UpdateButtons();
             if (EventSystem.current != null)
             {
                 if (match.Phase == DaifugoPhase.RoundResult) EventSystem.current.SetSelectedGameObject(nextButton.gameObject);
+                else if (spectatorMode) EventSystem.current.SetSelectedGameObject(playButton.gameObject);
                 else if (match.Turn == 0 && humanHand.Count > 0) EventSystem.current.SetSelectedGameObject(humanHand.GetCardView(0).gameObject);
             }
         }
@@ -429,6 +480,7 @@ namespace Game.Daifugo
         public void Advance()
         {
             if (busy || navigating || match == null || !match.Advance()) return;
+            HideStatus();
             nextButton.gameObject.SetActive(false);
             if (match.Phase == DaifugoPhase.Playing || match.Phase == DaifugoPhase.Exchanging) StartCoroutine(Deal());
             else ShowResult();
@@ -439,17 +491,19 @@ namespace Game.Daifugo
             UpdateButtons();
             int[] order = Enumerable.Range(0, seats.Length).OrderByDescending(i => match.Seats[i].Points).ToArray();
             var entries = new MatchResultEntry[order.Length];
-            int rank = 1;
+            int rank = 1, humanRank = 1;
             for (int i = 0; i < order.Length; i++)
             {
                 int seat = order[i];
                 if (i > 0 && match.Seats[seat].Points != match.Seats[order[i - 1]].Points) rank = i + 1;
+                if (IsHumanSeat(seat)) humanRank = rank;
                 var style = identities[seat] != null ? identities[seat].Appearance : null;
                 entries[i] = new MatchResultEntry(rank, Name(seat), match.Seats[seat].Points,
-                    style != null ? (rank == 1 && style.HappyIcon != null ? style.HappyIcon : style.NormalIcon) : null, style, seat == 0);
+                    style != null ? (rank == 1 && style.HappyIcon != null ? style.HappyIcon : style.NormalIcon) : null, style, IsHumanSeat(seat));
             }
+            SettleDaifugoReward(humanRank);
             if (result == null) result = MatchResultPanel.Create(transform, roundText.font);
-            result.Show(entries, match.Round, match.MaxRounds, 0, 0, false, "通常対戦・報酬は今後追加予定",
+            result.Show(entries, match.Round, match.MaxRounds, resultCoins, resultBalance, resultSaved, rewardMessage,
                 Replay, ReturnToTitle, () => ReturnToSetup(true), () => ReturnToSetup(false));
         }
 
@@ -477,7 +531,7 @@ namespace Game.Daifugo
                 DaifugoRankLock = settings != null && settings.RankLock, DaifugoElevenBack = settings != null && settings.ElevenBack,
                 DaifugoSevenGive = settings != null && settings.SevenGive, DaifugoTenDiscard = settings != null && settings.TenDiscard,
                 DaifugoExchange = settings != null && settings.Exchange, DaifugoFall = settings != null && settings.Fall,
-                DaifugoAbilities = settings != null && settings.Abilities };
+                DaifugoAbilities = settings != null && settings.Abilities, DaifugoBonds = settings != null && settings.Bonds, Spectator = spectatorMode };
             string path = string.IsNullOrEmpty(setup.SetupScenePath) ? setupScenePath : setup.SetupScenePath;
             if (!Application.CanStreamedLevelBeLoaded(path))
             { Debug.LogWarning("MatchSetupシーンを確認してください: " + path, this); return; }

@@ -71,7 +71,7 @@ MonoBehaviour:
   - tubaoshu
   - kingin
   InitialCharactersFirst: 1
-  DebugUnlockAll: 1
+  DebugUnlockAll: 0
   DebugCoinGrant: 2000
   AllowLockedCpu: 1
   Gacha:

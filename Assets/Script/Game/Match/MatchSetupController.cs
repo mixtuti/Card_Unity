@@ -2,6 +2,9 @@ using System;
 using System.Collections.Generic;
 using Game.Characters;
 using Game.Daifugo;
+using Game.Seven;
+using Game.Blackjack;
+using Game.SevenBridge;
 using Game.Progression;
 using Framework.Match;
 using Framework.SceneManagement;
@@ -34,9 +37,34 @@ namespace Game.Match
         [SerializeField] private bool daifugoDefaultExchange = true;
         [SerializeField] private bool daifugoDefaultFall = true;
         [SerializeField] private bool daifugoDefaultAbilities = false;
+        [SerializeField] private bool daifugoDefaultBonds = true;
+        [SerializeField] private bool daifugoDefaultSpectator = false;
 
         [SerializeField] private int[] daifugoRoundChoices = { 4, 8, 12, 16, 24 };
-        private int SeatCount => draft.Game == MatchGameKind.Daifugo ? DaifugoMatch.SeatCount : 4;
+        [Header("7並べの共通準備設定")]
+        [SerializeField] private string sevenScenePath = "Assets/Scenes/Seven.unity";
+        [SerializeField, Min(1)] private int sevenDefaultRounds = 8;
+        [SerializeField, Min(0)] private int sevenDefaultPassLimit = 3;
+        [SerializeField] private bool sevenDefaultJoker, sevenDefaultTunnel, sevenDefaultSpectator;
+        [SerializeField] private bool sevenDefaultAbilities = true, sevenDefaultBonds = true;
+        [SerializeField] private int[] sevenRoundChoices = { 4, 8, 12, 16, 24 };
+        [Header("ブラックジャックの共通準備設定")]
+        [SerializeField] private string blackjackScenePath = "Assets/Scenes/Blackjack.unity";
+        [SerializeField, Min(1)] private int blackjackDefaultRounds = 8;
+        [SerializeField, Min(3)] private int blackjackDefaultPoints = 60;
+        [SerializeField, Range(-1, 4)] private int blackjackFirstDealer = 4;
+        [SerializeField] private bool blackjackRandomDealer,blackjackDefaultDouble=true,blackjackDefaultSplit=true,
+            blackjackDefaultSurrender=true,blackjackDefaultInsurance=true,blackjackDefaultAbilities=true;
+        [SerializeField] private bool blackjackDefaultSpectator;
+        [SerializeField] private int[] blackjackRoundChoices = { 4, 8, 12, 16, 24 };
+        [Header("セブンブリッジの共通準備設定")]
+        [SerializeField] private string sevenBridgeScenePath = "Assets/Scenes/SevenBridge.unity";
+        [SerializeField, Min(1)] private int sevenBridgeDefaultRounds = 8;
+        [SerializeField] private bool sevenBridgeDefaultJoker = true, sevenBridgeDefaultSpectator;
+        [SerializeField] private int[] sevenBridgeRoundChoices = { 4, 8, 12, 16, 24 };
+        private int SeatCount => draft.Game == MatchGameKind.SevenBridge ? SevenBridgeMatch.SeatCount : draft.Game == MatchGameKind.Blackjack ? BlackjackMatch.SeatCount :
+            draft.Game == MatchGameKind.Seven ? SevenMatch.SeatCount :
+            draft.Game == MatchGameKind.Daifugo ? DaifugoMatch.SeatCount : 4;
         [SerializeField] private GameObject rulesPanel;
         [SerializeField] private GameObject charactersPanel;
         [SerializeField] private GameObject confirmationPanel;
@@ -74,7 +102,8 @@ namespace Game.Match
             MatchSetupData.RequestedSetupPath = null;
             if (draft.Game == MatchGameKind.Daifugo)
             {
-                draft.Abilities = draft.Bonds = draft.Spectator = false;
+                draft.Abilities = draft.Bonds = false;
+                draft.Spectator = daifugoDefaultSpectator;
                 // v0.1.1の既定値がSceneに保存済みの場合もポーカーと統一する。
                 if (daifugoRoundChoices != null && daifugoRoundChoices.Length == 4 &&
                     daifugoRoundChoices[0] == 1 && daifugoRoundChoices[1] == 3 &&
@@ -94,11 +123,51 @@ namespace Game.Match
                 draft.DaifugoExchange = daifugoDefaultExchange;
                 draft.DaifugoFall = daifugoDefaultFall;
                 draft.DaifugoAbilities = daifugoDefaultAbilities;
+                draft.DaifugoBonds = daifugoDefaultBonds;
 
+            }
+            if (draft.Game == MatchGameKind.Seven)
+            {
+                draft.Abilities = draft.Bonds = false;
+                draft.Spectator = sevenDefaultSpectator;
+                draft.Rounds = Mathf.Clamp(sevenDefaultRounds, 1, 100);
+                draft.SevenPassLimit = Mathf.Clamp(sevenDefaultPassLimit, 0, 20);
+                draft.Joker = sevenDefaultJoker;
+                draft.SevenTunnel = sevenDefaultTunnel;
+                draft.SevenAbilities = sevenDefaultAbilities; draft.SevenBonds = sevenDefaultBonds;
+            }
+            if (draft.Game == MatchGameKind.Blackjack)
+            {
+                draft.Abilities = draft.Bonds = false;
+                draft.Joker = false;
+                draft.Spectator = blackjackDefaultSpectator;
+                draft.Rounds = Mathf.Clamp(blackjackDefaultRounds, 1, 100);
+                draft.BlackjackInitialPoints = Mathf.Clamp(blackjackDefaultPoints, 3, 100000);
+                draft.BlackjackFirstDealer = Mathf.Clamp(blackjackFirstDealer, -1, 4);
+                draft.BlackjackRandomDealer=blackjackRandomDealer;
+                draft.BlackjackDouble=blackjackDefaultDouble;draft.BlackjackSplit=blackjackDefaultSplit;
+                draft.BlackjackSurrender=blackjackDefaultSurrender;draft.BlackjackInsurance=blackjackDefaultInsurance;
+                draft.BlackjackAbilities=blackjackDefaultAbilities;
+            }
+            if (draft.Game == MatchGameKind.SevenBridge)
+            {
+                draft.Abilities = draft.Bonds = false;
+                draft.Joker = sevenBridgeDefaultJoker;
+                draft.Spectator = sevenBridgeDefaultSpectator;
+                draft.Rounds = Mathf.Clamp(sevenBridgeDefaultRounds, 1, 100);
             }
             if (previous != null)
             {
-                draft.Spectator = draft.Game == MatchGameKind.Poker && previous.Spectator;
+                draft.BlackjackInitialPoints = previous.BlackjackInitialPoints;
+                draft.BlackjackFirstDealer = previous.BlackjackFirstDealer;
+                draft.BlackjackRandomDealer=previous.BlackjackRandomDealer;
+                draft.BlackjackDouble=previous.BlackjackDouble;draft.BlackjackSplit=previous.BlackjackSplit;
+                draft.BlackjackSurrender=previous.BlackjackSurrender;draft.BlackjackInsurance=previous.BlackjackInsurance;
+                draft.BlackjackAbilities=previous.BlackjackAbilities;
+                draft.SevenPassLimit = previous.SevenPassLimit;
+                draft.SevenTunnel = previous.SevenTunnel;
+                draft.SevenAbilities = previous.SevenAbilities; draft.SevenBonds = previous.SevenBonds;
+                draft.Spectator = previous.Spectator;
                 draft.Abilities = draft.Game == MatchGameKind.Poker && previous.Abilities;
                 draft.Bonds = draft.Game == MatchGameKind.Poker && previous.Bonds;
                 draft.Joker = previous.Joker;
@@ -118,13 +187,14 @@ namespace Game.Match
                 draft.DaifugoExchange = previous.DaifugoExchange;
                 draft.DaifugoFall = previous.DaifugoFall;
                 draft.DaifugoAbilities = previous.DaifugoAbilities;
+                draft.DaifugoBonds = previous.DaifugoBonds;
 
             }
 
             RefreshProgress();
             if (catalog != null)
                 foreach (var character in catalog.GetOrderedCharacters())
-                    if (character != null && (draft.Game == MatchGameKind.Daifugo || character.PokerAbility != null) &&
+                    if (character != null && (draft.Game != MatchGameKind.Poker || character.PokerAbility != null) &&
                         !choices.Exists(c => c.CharacterId == character.CharacterId)) choices.Add(character);
             PrepareSeats();
             var labels = new List<string> { "ランダム" };
@@ -146,6 +216,24 @@ namespace Game.Match
                 rulesPanel = DaifugoSetupRulesView.Create(original, draft, daifugoRoundChoices, ShowCharacters, BackToGameSelection);
                 original.SetActive(false);
             }
+            else if (draft.Game == MatchGameKind.Seven)
+            {
+                GameObject original = rulesPanel;
+                rulesPanel = DaifugoSetupRulesView.CreateSeven(original, draft, sevenRoundChoices, ShowCharacters, BackToGameSelection);
+                original.SetActive(false);
+            }
+            else if (draft.Game == MatchGameKind.Blackjack)
+            {
+                GameObject original = rulesPanel;
+                rulesPanel = DaifugoSetupRulesView.CreateBlackjack(original, draft, blackjackRoundChoices, ShowCharacters, BackToGameSelection);
+                original.SetActive(false);
+            }
+            else if (draft.Game == MatchGameKind.SevenBridge)
+            {
+                GameObject original = rulesPanel;
+                rulesPanel = DaifugoSetupRulesView.CreateBridge(original, draft, sevenBridgeRoundChoices, ShowCharacters, BackToGameSelection);
+                original.SetActive(false);
+            }
             else if (previous != null) RestoreRuleControls();
             if (previous != null && seatDropdowns != null && previous.SelectedIds != null)
                 for (int i = 0; i < seatDropdowns.Length && i < previous.SelectedIds.Length; i++)
@@ -158,7 +246,7 @@ namespace Game.Match
         private void PrepareSeats()
         {
             if (seatDropdowns == null || seatDropdowns.Length < 4 || !Array.TrueForAll(seatDropdowns, d => d != null)) return;
-            if (draft.Game != MatchGameKind.Daifugo) return;
+            if (SeatCount == 4) return;
             if (seatDropdowns.Length == 4)
             {
                 var template = seatDropdowns[3];
@@ -237,14 +325,14 @@ namespace Game.Match
         {
             rulesPanel.SetActive(page == 0); charactersPanel.SetActive(page == 1); confirmationPanel.SetActive(page == 2);
             if (errorText != null) errorText.text = "";
-            if (draft.Game == MatchGameKind.Daifugo)
+            if (draft.Game != MatchGameKind.Poker)
                 FocusPage(page == 0 ? rulesPanel : page == 1 ? charactersPanel : confirmationPanel);
         }
 
         // EventSystemの初期化順に依存せず、新しいルール画面にコントローラーの選択を移す。
         private void Start()
         {
-            if (draft.Game != MatchGameKind.Daifugo) return;
+            if (draft.Game == MatchGameKind.Poker) return;
             FocusPage(rulesPanel.activeSelf ? rulesPanel : charactersPanel.activeSelf ? charactersPanel : confirmationPanel);
         }
 
@@ -314,13 +402,26 @@ namespace Game.Match
                 draft.SelectedIds[i] = seatDropdowns[i].value == 0 ? null : selected[i].CharacterId;
             draft.Characters = selected;
             Show(2);
-            confirmationText.text = draft.Game == MatchGameKind.Daifugo ?
-                "大富豪 / 通常対戦 / " + draft.Rounds + "局\n" +
+            confirmationText.text = draft.Game == MatchGameKind.SevenBridge ?
+                "セブンブリッジ / " + (draft.Spectator ? "CPU観戦" : "通常対戦") + " / " + draft.Rounds + "局\n" +
+                "ジョーカー " + OnOff(draft.Joker) + " / 固有能力なし\n" :
+                draft.Game == MatchGameKind.Blackjack ?
+                "ブラックジャック / " + (draft.Spectator ? "CPU観戦" : "通常対戦") + " / " + draft.Rounds + "局\n" +
+                "初期点 " + draft.BlackjackInitialPoints + "点 / ディーラー " +
+                (draft.BlackjackRandomDealer ? "毎局ランダム" : draft.BlackjackFirstDealer < 0 ? "初回ランダム" : "初回：席 " + (draft.BlackjackFirstDealer + 1)) + "\n" +
+                "ダブル " + OnOff(draft.BlackjackDouble) + "　スプリット " + OnOff(draft.BlackjackSplit) +
+                "　サレンダー " + OnOff(draft.BlackjackSurrender) + "　保険 " + OnOff(draft.BlackjackInsurance) +
+                "　能力 " + OnOff(draft.BlackjackAbilities) + "\n" :
+                draft.Game == MatchGameKind.Seven ?
+                "7並べ / " + (draft.Spectator ? "CPU観戦" : "通常対戦") + " / " + draft.Rounds + "局\n" +
+                "パス " + draft.SevenPassLimit + "回　ジョーカー " + OnOff(draft.Joker) + "　A↔K " + OnOff(draft.SevenTunnel) + "\n固有能力 " + OnOff(draft.SevenAbilities) + "　連携 " + OnOff(draft.SevenAbilities && draft.SevenBonds) + "\n" :
+                draft.Game == MatchGameKind.Daifugo ?
+                "大富豪 / " + (draft.Spectator ? "CPU観戦" : "通常対戦") + " / " + draft.Rounds + "局\n" +
                 "革命 " + OnOff(draft.DaifugoRevolution) + "　8切り " + OnOff(draft.DaifugoEightCut) +
                 "　スペ3返し " + OnOff(draft.DaifugoSpadeThree) + "　ジョーカー " + OnOff(draft.Joker) + "\n" +
                 "階段出し " + OnOff(draft.DaifugoRun) + "　" + "マーク縛り " + OnOff(draft.DaifugoSuitLock) + "　" + "数字縛り " + OnOff(draft.DaifugoRankLock) + "\n" +
                 "11バック " + OnOff(draft.DaifugoElevenBack) + "　" + "7渡し " + OnOff(draft.DaifugoSevenGive) + "　" + "10捨て " + OnOff(draft.DaifugoTenDiscard) + "\n" +
-                "階級交換 " + OnOff(draft.DaifugoExchange) + "　都落ち " + OnOff(draft.DaifugoFall) + "　固有能力（試験） " + OnOff(draft.DaifugoAbilities) + "\n" :
+                "階級交換 " + OnOff(draft.DaifugoExchange) + "　都落ち " + OnOff(draft.DaifugoFall) + "　固有能力 " + OnOff(draft.DaifugoAbilities) + "　連携 " + OnOff(draft.DaifugoAbilities && draft.DaifugoBonds) + "\n" :
                 (draft.Spectator ? "CPU観戦" : "通常対戦") + " / " + (draft.Abilities ? "神獣バトル" : "ノーマル") + " / " + draft.Rounds + "局\n";
             for (int i = 0; i < SeatCount; i++) confirmationText.text += (i == 0 && !draft.Spectator ? "PLAYER" : "CPU") + " : " + selected[i].DisplayName + "\n";
         }
@@ -334,7 +435,7 @@ namespace Game.Match
             if (!RefreshProgress()) { Error("解放データを読み込めませんでした。"); return; }
             for (int i = 0; i < draft.Characters.Length; i++)
                 if (!CanSelect(i, draft.Characters[i])) { Error("参加者の解放状態が変わりました。選び直してください。"); return; }
-            string scenePath = draft.Game == MatchGameKind.Daifugo ? daifugoScenePath : pokerScenePath;
+            string scenePath = draft.Game == MatchGameKind.SevenBridge ? sevenBridgeScenePath : draft.Game == MatchGameKind.Blackjack ? blackjackScenePath : draft.Game == MatchGameKind.Seven ? sevenScenePath : draft.Game == MatchGameKind.Daifugo ? daifugoScenePath : pokerScenePath;
             if (string.IsNullOrWhiteSpace(scenePath) || !Application.CanStreamedLevelBeLoaded(scenePath))
             { Error("Scene Listに遷移先を登録してください: " + scenePath); return; }
             var loader = SceneLoader.Instance;

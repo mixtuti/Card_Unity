@@ -21,6 +21,8 @@ namespace Framework.Match.UI
         private RectTransform content;
         private GameObject previousFocus;
         private Action finishCount;
+        private CoinRewardMotionSettings coinMotionSettings;
+        private Action clearCoinMotion;
 
         /// <summary>既存Canvasの上に共通リザルトを生成する。</summary>
         public static MatchResultPanel Create(Transform parent, TMP_FontAsset font)
@@ -34,6 +36,12 @@ namespace Framework.Match.UI
             Stretch((RectTransform)root.transform, Vector2.zero, Vector2.one);
             root.SetActive(false);
             return view;
+        }
+
+        /// <summary>このリザルトだけにコイン演出を設定する。未指定のゲームは従来の数字演出のまま。</summary>
+        public void ConfigureCoinMotion(CoinRewardMotionSettings settings)
+        {
+            coinMotionSettings = settings;
         }
 
         /// <summary>確定済みの報酬をアニメーション表示する。再生中に保存は行わない。</summary>
@@ -94,9 +102,21 @@ namespace Framework.Match.UI
             if (saved && coins > 0)
             {
                 sequence.AppendCallback(() => AudioManager.Instance?.PlaySe("se.reward.coins"));
-                sequence.Append(DOTween.To(() => 0, value => { reward.text = "獲得コイン +" + value.ToString("N0"); wallet.text = "所持コイン " + (before + value).ToString("N0"); },coins,countSeconds).SetEase(Ease.OutCubic));
+                Action<int> display = value =>
+                {
+                    reward.text = "獲得コイン +" + value.ToString("N0");
+                    wallet.text = "所持コイン " + (before + value).ToString("N0");
+                };
+                if (coinMotionSettings != null && coinMotionSettings.Enabled)
+                {
+                    // 描画だけを担当。CoinWalletへのアクセスは行わない。
+                    Canvas.ForceUpdateCanvases();
+                    sequence.Append(CoinRewardMotion.Build(content, reward.rectTransform, wallet.rectTransform,
+                        coins, coinMotionSettings, display, out clearCoinMotion));
+                }
+                else sequence.Append(DOTween.To(() => 0, value => display(value), coins, countSeconds).SetEase(Ease.OutCubic));
             }
-            sequence.OnComplete(() => finishCount?.Invoke());
+            sequence.OnComplete(() => { ResetCoinMotion(); finishCount?.Invoke(); });
             animation = sequence;
         }
 
@@ -105,7 +125,8 @@ namespace Framework.Match.UI
         {
             animation?.Kill();
             animation = null;
-            group.alpha = 1;
+            if (group != null) group.alpha = 1;
+            ResetCoinMotion();
             finishCount?.Invoke();
         }
 
@@ -115,6 +136,7 @@ namespace Framework.Match.UI
             animation?.Kill();
             animation = null;
             finishCount = null;
+            ResetCoinMotion();
             if (content != null) { content.gameObject.SetActive(false); Destroy(content.gameObject); content = null; }
             gameObject.SetActive(false);
             if (EventSystem.current != null && previousFocus != null && previousFocus.activeInHierarchy)
@@ -122,7 +144,18 @@ namespace Framework.Match.UI
             previousFocus = null;
         }
 
-        private void OnDestroy() => animation?.Kill();
+        /// <summary>スキップ・画面終了・通常完了のいずれでも飛行中の表示を残さない。</summary>
+        private void ResetCoinMotion()
+        {
+            clearCoinMotion?.Invoke();
+            clearCoinMotion = null;
+        }
+
+        private void OnDestroy()
+        {
+            animation?.Kill();
+            ResetCoinMotion();
+        }
 
         private static void Stretch(RectTransform rect, Vector2 min, Vector2 max)
         {

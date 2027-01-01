@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Game.Cards;
 using Framework.Abilities;
+using Framework.Match;
 using Game.Poker.Abilities;
 
 namespace Game.Poker
@@ -84,7 +85,7 @@ namespace Game.Poker
         /// <param name="abilitySets">席順の能力設定。未指定ならノーマルルール</param>
         /// <param name="bondRules">試合で有効な連携設定。nullなら連携なし</param>
         public PokerMatch(int initialPoints = 20, int maxRounds = 8, bool includeJoker = true,
-            bool allowRaise = true, bool useMultiplier = true, Random random = null, PokerAbilitySetData[] abilitySets = null, PokerBondRule[] bondRules = null, bool allCpu = false)
+            bool allowRaise = true, bool useMultiplier = true, Random random = null, PokerAbilitySetData[] abilitySets = null, PokerBondRule[] bondRules = null, bool allCpu = false, MatchUseScaling useScaling = null)
         {
             if (initialPoints < 1 || initialPoints > 1000) throw new ArgumentOutOfRangeException(nameof(initialPoints));
             if (maxRounds < 1 || maxRounds > 100) throw new ArgumentOutOfRangeException(nameof(maxRounds));
@@ -94,6 +95,11 @@ namespace Game.Poker
             this.useMultiplier = useMultiplier;
             MaxRounds = maxRounds;
             AllCpu = allCpu;
+            if (useScaling != null)
+            {
+                abilitySets = ScaleAbilitySets(abilitySets, useScaling, maxRounds);
+                bondRules = ScaleBondRules(bondRules, useScaling, maxRounds);
+            }
             Abilities = new PokerAbilitySession(abilitySets, Activations);
             Bonds = new PokerBondSession(abilitySets, bondRules, Abilities, Activations);
 
@@ -101,6 +107,44 @@ namespace Game.Poker
 
             Round = 1;
             DealRound();
+        }
+
+        /// <summary>元アセット・他試合を変更せず、試合中の有限能力だけを補正する。</summary>
+        private static PokerAbilitySetData[] ScaleAbilitySets(PokerAbilitySetData[] sets, MatchUseScaling scaling, int rounds)
+        {
+            if (sets == null) return null;
+            var result = new PokerAbilitySetData[sets.Length];
+            for (int i = 0; i < sets.Length; i++)
+            {
+                var set = sets[i];
+                if (set == null) continue;
+                var rules = new PokerAbilityRule[set.Rules.Length];
+                for (int j = 0; j < rules.Length; j++)
+                {
+                    if (set.Rules[j] == null) continue;
+                    var rule = set.Rules[j].Copy();
+                    if (rule.RechargeRounds <= 0) rule.MaxUses = scaling.Resolve(rule.MaxUses, rounds);
+                    rules[j] = rule;
+                }
+                result[i] = new PokerAbilitySetData(set.CharacterId, set.DisplayName, rules);
+            }
+            return result;
+        }
+
+        /// <summary>開始時の連携補正は一度だけ。それ以外の試合回数を補正する。</summary>
+        private static PokerBondRule[] ScaleBondRules(PokerBondRule[] rules, MatchUseScaling scaling, int rounds)
+        {
+            if (rules == null) return null;
+            var result = new PokerBondRule[rules.Length];
+            for (int i = 0; i < rules.Length; i++)
+            {
+                if (rules[i] == null) continue;
+                var rule = rules[i].Copy();
+                if (rule.Condition != PokerBondCondition.StartModifier)
+                    rule.MaxUses = scaling.Resolve(rule.MaxUses, rounds);
+                result[i] = rule;
+            }
+            return result;
         }
 
         /// <summary>全員の共通参加料を確定する。</summary>

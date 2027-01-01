@@ -56,10 +56,125 @@ namespace Game.Match
             Check(root, "TenDiscard", "10捨て", 1, 4, titleStyle, () => draft.DaifugoTenDiscard, v => draft.DaifugoTenDiscard = v);
             Check(root, "Exchange", "階級交換", 0, 5, titleStyle, () => draft.DaifugoExchange, v => draft.DaifugoExchange = v);
             Check(root, "Fall", "都落ち", 1, 5, titleStyle, () => draft.DaifugoFall, v => draft.DaifugoFall = v);
-            Check(root, "Abilities", "固有能力（試験）", 0, 6, titleStyle, () => draft.DaifugoAbilities, v => draft.DaifugoAbilities = v);
-            Label(Rect("Mode", root, new Vector2(.04f,.12f),new Vector2(.96f,.17f)), "5人対戦　/　プレイヤー1人・CPU4人", 26, titleStyle, MutedText);
+            Check(root, "Abilities", "固有能力", 0, 6, titleStyle, () => draft.DaifugoAbilities, v => draft.DaifugoAbilities = v);
+            Check(root, "Bonds", "連携（能力ON時）", 1, 6, titleStyle, () => draft.DaifugoBonds, v => draft.DaifugoBonds = v);
+            Check(root, "Spectator", "CPU5人観戦", 0, 7, titleStyle, () => draft.Spectator, v => draft.Spectator = v);
+            Label(Rect("Mode", root, new Vector2(.52f,.126f),new Vector2(.93f,.183f)), "OFF：自分＋CPU4人", 26, titleStyle, MutedText);
             MakeButton(Rect("Back",root,new Vector2(.05f,.035f),new Vector2(.35f,.115f)), "戻る", buttonStyle, back, false);
             MakeButton(Rect("Next",root,new Vector2(.55f,.035f),new Vector2(.95f,.115f)), "キャラクター選択へ", buttonStyle, next, true);
+            return root.gameObject;
+        }
+
+        /// <summary>7並べ専用ルールページ。同じフォントと操作部品を流用する。</summary>
+        public static GameObject CreateSeven(GameObject template, MatchSetupData draft, int[] rounds, UnityAction next, UnityAction back)
+        {
+            var source = (RectTransform)template.transform;
+            var root = Rect("SevenRulesPanel", source.parent, source.anchorMin, source.anchorMax);
+            root.pivot = source.pivot; root.offsetMin = source.offsetMin; root.offsetMax = source.offsetMax;
+            root.localScale = source.localScale; root.localRotation = source.localRotation;
+            root.SetSiblingIndex(source.GetSiblingIndex() + 1);
+            var oldImage = template.GetComponent<Image>();
+            if (oldImage != null)
+            {
+                var image = root.gameObject.AddComponent<Image>();
+                image.sprite = oldImage.sprite; image.color = oldImage.color; image.type = oldImage.type;
+            }
+            var style = template.GetComponentInChildren<TMP_Text>(true);
+            Label(Rect("Title", root, new Vector2(.05f,.89f),new Vector2(.95f,.99f)), "ルール設定 / 7並べ",44,style,Gold);
+            CreateRoundChoices(root, draft, rounds, style, style);
+            var passRect = Rect("PassLimit",root,new Vector2(.21f,.62f),new Vector2(.79f,.71f));
+            TMP_Text pass = null;
+            pass = MakeButton(passRect, "パス上限 " + draft.SevenPassLimit + "回", style, () =>
+            {
+                draft.SevenPassLimit = draft.SevenPassLimit == 1 ? 3 : draft.SevenPassLimit == 3 ? 5 : 1;
+                pass.text = "パス上限 " + draft.SevenPassLimit + "回";
+            }, true);
+            Check(root,"Joker","ジョーカー",0,2,style,()=>draft.Joker,v=>draft.Joker=v);
+            Check(root,"Tunnel","A↔Kトンネル",1,2,style,()=>draft.SevenTunnel,v=>draft.SevenTunnel=v);
+            Check(root,"Abilities","固有能力",0,3,style,()=>draft.SevenAbilities,v=>draft.SevenAbilities=v);
+            Check(root,"Bonds","連携（能力ON時）",1,3,style,()=>draft.SevenBonds,v=>draft.SevenBonds=v);
+            Check(root,"Spectator","CPU5人観戦",0,4,style,()=>draft.Spectator,v=>draft.Spectator=v);
+            Label(Rect("Mode",root,new Vector2(.52f,.34f),new Vector2(.94f,.43f)),"OFF：自分＋CPU4人",26,style,MutedText);
+            Label(Rect("Note",root,new Vector2(.08f,.18f),new Vector2(.92f,.30f)),"上限を超えてパスすると脱落。残り札を場に公開します。",27,style,LightText);
+            MakeButton(Rect("Back",root,new Vector2(.05f,.035f),new Vector2(.35f,.115f)),"戻る",style,back,false);
+            MakeButton(Rect("Next",root,new Vector2(.55f,.035f),new Vector2(.95f,.115f)),"キャラクター選択へ",style,next,true);
+            return root.gameObject;
+        }
+
+        /// <summary>BJ専用の通常ルール設定。既存の共通ページを元に生成し、別のゲームの値は変更しない。</summary>
+        public static GameObject CreateBlackjack(GameObject template, MatchSetupData draft, int[] rounds, UnityAction next, UnityAction back)
+        {
+            var source = (RectTransform)template.transform;
+            var root = Rect("BlackjackRulesPanel", source.parent, source.anchorMin, source.anchorMax);
+            root.pivot = source.pivot; root.offsetMin = source.offsetMin; root.offsetMax = source.offsetMax;
+            root.localScale = source.localScale; root.localRotation = source.localRotation;
+            root.SetSiblingIndex(source.GetSiblingIndex() + 1);
+            var oldImage = template.GetComponent<Image>();
+            if (oldImage != null)
+            {
+                var image = root.gameObject.AddComponent<Image>();
+                image.sprite = oldImage.sprite; image.color = oldImage.color; image.type = oldImage.type;
+            }
+            var style = template.GetComponentInChildren<TMP_Text>(true);
+            Label(Rect("Title", root, new Vector2(.05f,.89f),new Vector2(.95f,.99f)), "ルール設定 / ブラックジャック",44,style,Gold);
+            CreateRoundChoices(root, draft, rounds, style, style);
+            // 初期点はHTML版の60点を既定にする。クリックで用意した候補を循環する。
+            TMP_Text initial = null;
+            initial = MakeButton(Rect("InitialPoints",root,new Vector2(.07f,.61f),new Vector2(.48f,.71f)),
+                "初期点 " + draft.BlackjackInitialPoints + "点",style, () =>
+                {
+                    draft.BlackjackInitialPoints = draft.BlackjackInitialPoints < 30 ? 30 : draft.BlackjackInitialPoints < 60 ? 60 :
+                        draft.BlackjackInitialPoints < 100 ? 100 : 30;
+                    initial.text = "初期点 " + draft.BlackjackInitialPoints + "点";
+                },true);
+            TMP_Text dealer = null;
+            string DealerLabel()=>draft.BlackjackRandomDealer?"毎局ランダム":draft.BlackjackFirstDealer<0?"初回ランダム":"初回ディーラー：席 "+(draft.BlackjackFirstDealer+1);
+            dealer = MakeButton(Rect("FirstDealer",root,new Vector2(.52f,.61f),new Vector2(.93f,.71f)),
+                DealerLabel(),style, () =>
+                {
+                    // 席1〜5 → 初回ランダム → 毎局ランダム → 席1
+                    if(draft.BlackjackRandomDealer){draft.BlackjackRandomDealer=false;draft.BlackjackFirstDealer=0;}
+                    else if(draft.BlackjackFirstDealer==4)draft.BlackjackFirstDealer=-1;
+                    else if(draft.BlackjackFirstDealer<0)draft.BlackjackRandomDealer=true;
+                    else draft.BlackjackFirstDealer++;
+                    dealer.text=DealerLabel();
+                },true);
+            Check(root,"Double","ダブルダウン",0,2,style,()=>draft.BlackjackDouble,v=>draft.BlackjackDouble=v);
+            Check(root,"Split","スプリット",1,2,style,()=>draft.BlackjackSplit,v=>draft.BlackjackSplit=v);
+            Check(root,"Surrender","サレンダー",0,3,style,()=>draft.BlackjackSurrender,v=>draft.BlackjackSurrender=v);
+            Check(root,"Insurance","インシュランス",1,3,style,()=>draft.BlackjackInsurance,v=>draft.BlackjackInsurance=v);
+            Check(root,"Abilities","固有能力",0,4,style,()=>draft.BlackjackAbilities,v=>draft.BlackjackAbilities=v);
+            Check(root,"Spectator","CPU5人観戦",1,4,style,()=>draft.Spectator,v=>draft.Spectator=v);
+            Label(Rect("Note",root,new Vector2(.08f,.16f),new Vector2(.92f,.32f)),
+                "5人でディーラーを交代。\n通常札52枚・ディーラーは17以上でスタンド。\n2枚で21なら勝利利益1.5倍。",29,style,LightText);
+            MakeButton(Rect("Back",root,new Vector2(.05f,.035f),new Vector2(.35f,.115f)),"戻る",style,back,false);
+            MakeButton(Rect("Next",root,new Vector2(.55f,.035f),new Vector2(.95f,.115f)),"キャラクター選択へ",style,next,true);
+            return root.gameObject;
+        }
+
+        /// <summary>セブンブリッジの通常対戦用。既存ルールパネルの書体・背景を引き継ぐ。</summary>
+        public static GameObject CreateBridge(GameObject template, MatchSetupData draft, int[] rounds, UnityAction next, UnityAction back)
+        {
+            var source = (RectTransform)template.transform;
+            var root = Rect("SevenBridgeRulesPanel", source.parent, source.anchorMin, source.anchorMax);
+            root.pivot = source.pivot; root.offsetMin = source.offsetMin; root.offsetMax = source.offsetMax;
+            root.localScale = source.localScale; root.localRotation = source.localRotation;
+            root.SetSiblingIndex(source.GetSiblingIndex() + 1);
+            var oldImage = template.GetComponent<Image>();
+            if (oldImage != null)
+            {
+                var image = root.gameObject.AddComponent<Image>();
+                image.sprite = oldImage.sprite; image.color = oldImage.color; image.type = oldImage.type;
+            }
+            var style = template.GetComponentInChildren<TMP_Text>(true);
+            Label(Rect("Title",root,new Vector2(.05f,.89f),new Vector2(.95f,.99f)), "ルール設定 / セブンブリッジ",44,style,Gold);
+            CreateRoundChoices(root,draft,rounds,style,style);
+            Check(root,"Joker","ジョーカー",0,1,style,()=>draft.Joker,v=>draft.Joker=v);
+            Check(root,"Spectator","CPU4人観戦",1,1,style,()=>draft.Spectator,v=>draft.Spectator=v);
+            Label(Rect("Note",root,new Vector2(.08f,.23f),new Vector2(.92f,.52f)),
+                "4人対戦 / 手札7枚\n同数字・同マーク連番は3枚以上、7は単独公開可能。\n公開後は自分・相手の組へ付け札可能。\n手札が0枚になると上がり。",30,style,LightText);
+            MakeButton(Rect("Back",root,new Vector2(.05f,.035f),new Vector2(.35f,.115f)),"戻る",style,back,false);
+            MakeButton(Rect("Next",root,new Vector2(.55f,.035f),new Vector2(.95f,.115f)),"キャラクター選択へ",style,next,true);
             return root.gameObject;
         }
 

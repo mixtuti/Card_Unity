@@ -27,8 +27,10 @@ namespace Game.Daifugo
         public bool Exchange;
         /// <summary>前局大富豪が先に上がれなければ最下位に確定。</summary>
         public bool Fall;
-        /// <summary>固有能力の有効化。初期実装は対応キャラのみ。</summary>
+        /// <summary>固有能力の有効化。</summary>
         public bool Abilities;
+        /// <summary>成立したペアの連携能力を有効にする。</summary>
+        public bool Bonds;
         /// <summary>大富豪・富豪の交換枚数。</summary>
         public int RichExchangeCount = 2;
         public int NobleExchangeCount = 1;
@@ -40,7 +42,7 @@ namespace Game.Daifugo
         /// <summary>試合中に外部から設定が変更されないようにコピーする。</summary>
         public DaifugoRules Copy() => new DaifugoRules
         {
-            Joker = Joker, Revolution = Revolution, EightCut = EightCut, Exchange = Exchange, Fall = Fall, Abilities = Abilities,
+            Joker = Joker, Revolution = Revolution, EightCut = EightCut, Exchange = Exchange, Fall = Fall, Abilities = Abilities, Bonds = Bonds,
             RichExchangeCount = Math.Max(0, Math.Min(5, RichExchangeCount)), NobleExchangeCount = Math.Max(0, Math.Min(5, NobleExchangeCount)),
             SpadeThree = SpadeThree, Run = Run, SuitLock = SuitLock, RankLock = RankLock,
             ElevenBack = ElevenBack, SevenGive = SevenGive, TenDiscard = TenDiscard, Rounds = Math.Max(1, Math.Min(100, Rounds)),
@@ -51,5 +53,5 @@ namespace Game.Daifugo
 
     /// <summary>大富豪の局面。</summary>
     public enum DaifugoExtraAction { None, Give, Discard }
-    public enum DaifugoPhase { Playing, RoundResult, Finished, Choosing, Exchanging }
+    public enum DaifugoPhase { Playing, RoundResult, Finished, Choosing, Exchanging, Reaction }
 }

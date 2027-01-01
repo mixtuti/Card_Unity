@@ -345,6 +345,134 @@ MonoBehaviour:
     Pitch: {x: 1, y: 1}
     Cooldown: 0.08
     Loop: 0
+  - Id: bgm.seven
+    Bus: 0
+    Clips:
+    - {fileID: 8300000, guid: 18a600a2a748f3b41bb5c6119e62d1b3, type: 3}
+    Volume: 1
+    Pitch: {x: 1, y: 1}
+    Cooldown: 0
+    Loop: 1
+  - Id: se.seven.place
+    Bus: 1
+    Clips: []
+    Volume: 1
+    Pitch: {x: 1, y: 1}
+    Cooldown: 0.08
+    Loop: 0
+  - Id: se.seven.pass
+    Bus: 1
+    Clips: []
+    Volume: 1
+    Pitch: {x: 1, y: 1}
+    Cooldown: 0.08
+    Loop: 0
+  - Id: se.seven.joker
+    Bus: 1
+    Clips: []
+    Volume: 1
+    Pitch: {x: 1, y: 1}
+    Cooldown: 0.08
+    Loop: 0
+  - Id: se.seven.joker.return
+    Bus: 1
+    Clips: []
+    Volume: 1
+    Pitch: {x: 1, y: 1}
+    Cooldown: 0.08
+    Loop: 0
+  - Id: se.seven.pass.recover
+    Bus: 1
+    Clips: []
+    Volume: 1
+    Pitch: {x: 1, y: 1}
+    Cooldown: 0.08
+    Loop: 0
+  - Id: se.seven.finish
+    Bus: 1
+    Clips: []
+    Volume: 1
+    Pitch: {x: 1, y: 1}
+    Cooldown: 0.08
+    Loop: 0
+  - Id: se.seven.eliminate
+    Bus: 1
+    Clips: []
+    Volume: 1
+    Pitch: {x: 1, y: 1}
+    Cooldown: 0.08
+    Loop: 0
+  - Id: se.seven.round.end
+    Bus: 1
+    Clips: []
+    Volume: 1
+    Pitch: {x: 1, y: 1}
+    Cooldown: 0.08
+    Loop: 0
+  - Id: bgm.blackjack
+    Bus: 0
+    Clips:
+    - {fileID: 8300000, guid: f1da533aa1c101e4da30ff47e2f1b8e4, type: 3}
+    Volume: 1
+    Pitch: {x: 1, y: 1}
+    Cooldown: 0
+    Loop: 1
+  - Id: se.blackjack.deal
+    Bus: 1
+    Clips: []
+    Volume: 1
+    Pitch: {x: 1, y: 1}
+    Cooldown: 0.08
+    Loop: 0
+  - Id: se.blackjack.hit
+    Bus: 1
+    Clips: []
+    Volume: 1
+    Pitch: {x: 1, y: 1}
+    Cooldown: 0.08
+    Loop: 0
+  - Id: se.blackjack.stand
+    Bus: 1
+    Clips: []
+    Volume: 1
+    Pitch: {x: 1, y: 1}
+    Cooldown: 0.08
+    Loop: 0
+  - Id: se.blackjack.bet
+    Bus: 1
+    Clips: []
+    Volume: 1
+    Pitch: {x: 1, y: 1}
+    Cooldown: 0.08
+    Loop: 0
+  - Id: se.blackjack.reveal
+    Bus: 1
+    Clips: []
+    Volume: 1
+    Pitch: {x: 1, y: 1}
+    Cooldown: 0.08
+    Loop: 0
+  - Id: se.blackjack.natural
+    Bus: 1
+    Clips: []
+    Volume: 1
+    Pitch: {x: 1, y: 1}
+    Cooldown: 0.08
+    Loop: 0
+  - Id: se.blackjack.bust
+    Bus: 1
+    Clips: []
+    Volume: 1
+    Pitch: {x: 1, y: 1}
+    Cooldown: 0.08
+    Loop: 0
+  - Id: se.blackjack.round.end
+    Bus: 1
+    Clips: []
+    Volume: 1
+    Pitch: {x: 1, y: 1}
+    Cooldown: 0.08
+    Loop: 0
   Scenes:
   - Scene:
       scenePath: 
@@ -358,6 +486,14 @@ MonoBehaviour:
       scenePath: 
     SceneName: Poker
     SoundId: bgm.poker
+  - Scene:
+      scenePath: 
+    SceneName: Seven
+    SoundId: bgm.seven
+  - Scene:
+      scenePath: 
+    SceneName: Blackjack
+    SoundId: bgm.blackjack
   FadeSeconds: 0.65
   SePoolSize: 12
   VoicePoolSize: 2

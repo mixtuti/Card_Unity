@@ -4,6 +4,7 @@ using System.Linq;
 using DG.Tweening;
 using Framework.Abilities;
 using Framework.Abilities.UI;
+using Framework.Match;
 using Game.Cards.UI;
 using Game.Statistics;
 using UnityEngine;
@@ -15,26 +16,57 @@ namespace Game.Daifugo
         [Header("階級交換・都落ち")]
         [SerializeField, Min(0f)] private float rankExchangeSeconds = .28f;
         [SerializeField, Min(0f)] private float rankFallHoldSeconds = .9f;
-        [Header("自動発動能力（試験）")]
+        [Header("大富豪固有能力")]
         [SerializeField] private DaifugoAbilityRule[] abilityRules = DaifugoAbilityRule.Defaults();
+        [Header("長期戦の能力回数補正")]
+        [SerializeField] private MatchUseScaling matchUseScaling = new MatchUseScaling();
+        [Header("大富豪連携能力")]
+        [SerializeField] private DaifugoBondRule[] bondRules = DaifugoBondRule.Defaults();
+
+        /// <summary>Inspectorの既存調整を保持しつつ不足した定義を補完。</summary>
+        [ContextMenu("Sync Daifugo Bond Rules")]
+        private void SyncBondRules()
+        {
+#if UNITY_EDITOR
+            if (!Application.isPlaying) UnityEditor.Undo.RecordObject(this, "Sync Daifugo Bond Rules");
+#endif
+            bondRules = DaifugoBondRule.MergeDefaults(bondRules);
+#if UNITY_EDITOR
+            if (!Application.isPlaying)
+            {
+                UnityEditor.EditorUtility.SetDirty(this);
+                if (gameObject.scene.IsValid()) UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(gameObject.scene);
+            }
+#endif
+        }
         [SerializeField] private AbilityCutinPlayer cutinPlayer;
         [SerializeField, Min(0f)] private float abilityFallbackSeconds = .65f;
         [SerializeField] private bool saveAbilityStatistics = true;
         [SerializeField] private string abilityStatisticsFile = AbilityStatisticsStore.DefaultFilePath;
-        [SerializeField] private string abilityBalanceVersion = "df-0.3.0a";
+        [SerializeField] private string abilityBalanceVersion = "df-0.4.1";
         private AbilityStatisticsStore statistics;
         private int recordedRound;
 
         private bool IsInteractivePhase => match != null &&
-            (match.Phase == DaifugoPhase.Playing || match.Phase == DaifugoPhase.Choosing || match.Phase == DaifugoPhase.Exchanging);
+            (match.Phase == DaifugoPhase.Playing || match.Phase == DaifugoPhase.Choosing || match.Phase == DaifugoPhase.Exchanging || match.Phase == DaifugoPhase.Reaction);
 
         /// <summary>再戦も同じキャラクターとInspector設定から新規試合を構成。</summary>
         private void CreateMatch()
         {
+            SyncAbilityRules();
+            SyncBondRules();
+            if (abilityBalanceVersion == "df-0.3.0a" || abilityBalanceVersion == "df-0.3.1" || abilityBalanceVersion == "df-0.4.0") abilityBalanceVersion = "df-0.4.1";
             var definitions = identities.Select(c => c == null || abilityRules == null ? null :
                 Array.Find(abilityRules, rule => rule != null && rule.CharacterId == c.CharacterId)).ToArray();
-            match = new DaifugoMatch(settings, abilityRules: definitions);
+            match = new DaifugoMatch(settings, abilityRules: definitions, bondRules: bondRules,
+                characterIds: identities.Select(c => c != null ? c.CharacterId : null).ToArray(),
+                useScaling: matchUseScaling);
+            ResetDaifugoReward();
+            InitializePlayback();
+            ApplyPerspectiveIdentities();
+            BuildStatusInterface();
             recordedRound = 0;
+            BuildAbilityInterface();
             if (settings.Abilities && saveAbilityStatistics && statistics == null)
                 statistics = new AbilityStatisticsStore(abilityStatisticsFile);
             if (cutinPlayer == null)
@@ -48,7 +80,7 @@ namespace Game.Daifugo
         {
             messageText.text = match.Phase == DaifugoPhase.Exchanging ?
                 Name(match.ExchangeHigh) + " ↔ " + Name(match.ExchangeLow) + "：階級交換 " + match.ExchangeCount + "枚" +
-                (match.ExchangeHigh == 0 ? " を選択" : match.ExchangeLow == 0 ? "（強い札を自動供出）" : "") :
+                (IsHumanSeat(match.ExchangeHigh) ? " を選択" : IsHumanSeat(match.ExchangeLow) ? "（強い札を自動供出）" : "") :
                 Name(match.Turn) + " から開始";
         }
 
@@ -77,44 +109,66 @@ namespace Game.Daifugo
 
         private void AnimateOutgoing(int from, int to, int[] ids)
         {
-            CardHandView hand = from == 0 ? humanHand : seats[from].Preview;
+            CardHandView hand = HandView(from);
             if (hand == null) return;
-            Vector3 position = seats[to].transform.position;
+            Vector3 position = SeatView(to).transform.position;
             for (int i = 0; i < hand.Count; i++)
-                if (from == 0 ? ids.Contains(hand.GetCardView(i).Card.Id) : i < ids.Length)
+                if (IsHandRevealed(from) ? ids.Contains(hand.GetCardView(i).Card.Id) : i < ids.Length)
                     hand.SlideExchangeOut(i, position, rankExchangeSeconds, Ease.InCubic);
         }
 
         private void AnimateIncoming(int to, int from, int[] ids)
         {
-            CardHandView hand = to == 0 ? humanHand : seats[to].Preview;
+            CardHandView hand = HandView(to);
             if (hand == null) return;
-            Vector3 position = seats[from].transform.position;
+            Vector3 position = SeatView(from).transform.position;
             for (int i = 0; i < hand.Count; i++)
-                if (to == 0 ? ids.Contains(hand.GetCardView(i).Card.Id) : i < ids.Length)
+                if (IsHandRevealed(to) ? ids.Contains(hand.GetCardView(i).Card.Id) : i < ids.Length)
                     hand.SlideDealCard(i, position, rankExchangeSeconds, Ease.OutCubic);
         }
 
         /// <summary>既存の共通カットインを使用し、未設定時もメッセージで効果を確認可能。</summary>
+        [Header("ローカルルール演出")]
+        [SerializeField] private bool showLocalRuleCutins = true;
+        [SerializeField] private bool showRunCutin = true;
+        [SerializeField, Min(0f)] private float localRuleHoldSeconds = .45f;
+
         private IEnumerator PresentAbilityNotices()
         {
+            // 固有能力・連携（防御等）を優先し、確定したローカルルールを続けて表示する。
             while (match.Activations.TryTake(out AbilityActivation notice))
+                yield return PresentNotice(notice, false);
+            while (match.RuleActivations.TryTake(out AbilityActivation rule))
+                if (showLocalRuleCutins && (showRunCutin || rule.AbilityId != "rule:run"))
+                    yield return PresentNotice(rule, true);
+        }
+
+        private IEnumerator PresentNotice(AbilityActivation notice, bool localRule)
+        {
+            int seat = notice.ActorSeat;
+            var identity = identities[seat];
+            var style = identity != null ? identity.Appearance : null;
+            if (cutinPlayer != null && cutinPlayer.CanPlay)
             {
-                int seat = notice.ActorSeat;
-                var identity = identities[seat];
-                var style = identity != null ? identity.Appearance : null;
-                if (cutinPlayer != null && cutinPlayer.CanPlay)
-                {
-                    cutinPlayer.Enqueue(new AbilityCutinRequest(notice, Name(seat), style != null ? style.NormalIcon : null,
-                        actorId: identity != null ? identity.CharacterId : "", actorAppearance: style));
-                    while (cutinPlayer.IsPlaying) yield return null;
-                }
-                else
-                {
-                    messageText.text = Name(seat) + "：" + notice.DisplayName + " / " + notice.Detail;
-                    Sound(revolutionSound, selectSound);
-                    if (abilityFallbackSeconds > 0) yield return new WaitForSecondsRealtime(abilityFallbackSeconds);
-                }
+                int partner = notice.PartnerSeat;
+                var partnerIdentity = notice.IsBond ? identities[partner] : null;
+                var partnerStyle = partnerIdentity != null ? partnerIdentity.Appearance : null;
+                cutinPlayer.Enqueue(new AbilityCutinRequest(notice, Name(seat), style != null ? style.NormalIcon : null,
+                    partnerName: notice.IsBond ? Name(partner) : "", partnerSprite: partnerStyle != null ? partnerStyle.NormalIcon : null,
+                    actorId: identity != null ? identity.CharacterId : "", partnerId: partnerIdentity != null ? partnerIdentity.CharacterId : "",
+                    actorAppearance: style, partnerAppearance: partnerStyle,
+                    actorBlackened: match.IsDarkened(seat), partnerBlackened: notice.IsBond && match.IsDarkened(partner),
+                    categoryOverride: localRule ? "ルール発動" : notice.Kind == AbilityNotificationKind.ResourceGain ? "リソース獲得" :
+                        notice.Kind == AbilityNotificationKind.Recovery ? "能力回復" : null,
+                    holdOverride: localRule ? (float?)localRuleHoldSeconds : null));
+                while (cutinPlayer.IsPlaying) yield return null;
+            }
+            else
+            {
+                messageText.text = Name(seat) + (notice.IsBond ? " × " + Name(notice.PartnerSeat) : "") + "：" + notice.DisplayName + " / " + notice.Detail;
+                Sound(revolutionSound, selectSound);
+                float seconds = localRule ? localRuleHoldSeconds : abilityFallbackSeconds;
+                if (seconds > 0) yield return new WaitForSecondsRealtime(seconds);
             }
         }
 
@@ -126,13 +180,21 @@ namespace Game.Daifugo
             for (int seat = 0; seat < seats.Length; seat++)
             {
                 var rule = match.AbilityRule(seat);
-                if (rule == null) continue;
-                int count = match.AbilityActivationCount(seat);
-                int eligible = match.AbilityEligibleCount(seat), blocked = match.AbilityBlockedCount(seat);
-                statistics.Record("daifugo", rule.CharacterId, "df:" + rule.Effect, seat == 0,
-                    match.Seats[seat].Rank == 1, eligible > 0, blocked > 0, count > 0,
-                    match.Seats[seat].BonusPoints, 0, abilityBalanceVersion,
-                    activationCount: count, eligibleCount: eligible, blockedCount: blocked);
+                if (rule != null)
+                {
+                    int count = match.AbilityActivationCount(seat);
+                    int eligible = match.AbilityEligibleCount(seat), blocked = match.AbilityBlockedCount(seat);
+                    statistics.Record("daifugo", rule.CharacterId, "df:" + rule.Effect, IsHumanSeat(seat),
+                        match.Seats[seat].Rank == 1, eligible > 0, blocked > 0, count > 0,
+                        match.Seats[seat].BonusPoints - match.BondPoints(seat), 0, abilityBalanceVersion,
+                        resourceGained: match.AbilityGained(seat), resourceSpent: match.AbilityResourceSpent(seat),
+                        recovered: match.AbilityRecovered(seat), activationCount: count, eligibleCount: eligible, blockedCount: blocked);
+                }
+                foreach (var bond in match.BondStatus(seat))
+                    statistics.Record("daifugo", identities[seat].CharacterId, "bond:" + bond.Id, IsHumanSeat(seat),
+                        match.Seats[seat].Rank == 1, bond.Eligible > 0, bond.Blocked > 0, bond.Activations > 0,
+                        bond.Points, 0, abilityBalanceVersion, activationCount: bond.Activations,
+                        eligibleCount: bond.Eligible, blockedCount: bond.Blocked);
             }
             statistics.Save();
         }

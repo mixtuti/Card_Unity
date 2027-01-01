@@ -47,7 +47,8 @@ namespace Game.Daifugo
         private void NextExchange()
         {
             Phase = exchanges.Count > 0 ? DaifugoPhase.Exchanging : DaifugoPhase.Playing;
-            Turn = exchanges.Count > 0 ? ExchangeHigh : startAfterExchange;
+            if (exchanges.Count > 0) Turn = ExchangeHigh;
+            else EnterTurn(startAfterExchange);
         }
 
         /// <summary>上位側だけが指定枚数を選択する。カードの所有と重複を検査。</summary>
@@ -100,6 +101,7 @@ namespace Game.Daifugo
             if (previous < 0 || previous == winner || seats[previous].Rank != 0) return;
             if (ProtectFall(previous)) return;
             FallenSeat = LastFallenSeat = previous;
+            PublishRule(previous, "fall", "都落ち", "大貧民が確定");
             seats[previous].Fallen = true;
             seats[previous].Rank = SeatCount;
             spent.AddRange(seats[previous].Cards);

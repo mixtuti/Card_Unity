@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using Game.Cards;
 using Framework.Abilities;
 using Framework.Abilities.UI;
+using Framework.Match;
 using Game.Poker.Abilities;
 using Game.Statistics;
 using Game.Cards.UI;
@@ -128,6 +129,8 @@ namespace Game.Poker
 
         /// <summary>能力を再調整した場合は変更する統計用のバージョン。</summary>
         [SerializeField] private string balanceVersion = "v2";
+        [Header("長期戦の能力回数補正")]
+        [SerializeField] private MatchUseScaling matchUseScaling = new MatchUseScaling();
 
         /// <summary>試合開始時のバランスバージョン。試合中に変更しない。</summary>
         private string matchBalanceVersion;
@@ -196,7 +199,7 @@ namespace Game.Poker
         private void OnEnable()
         {
             if (!configured) return;
-            seats[0].HandView.CardClicked += ToggleSelection;
+            if (!spectatorMode) seats[0].HandView.CardClicked += ToggleSelection;
             amountButtons[0].onClick.AddListener(ChooseOne);
             amountButtons[1].onClick.AddListener(ChooseTwo);
             amountButtons[2].onClick.AddListener(ChooseThree);
@@ -245,7 +248,7 @@ namespace Game.Poker
             ResetStatusVisuals();
             if (cutinPlayer != null) cutinPlayer.CancelAll();
             if (saveAbilityStatistics) abilityStatistics?.Save();
-            if (seats[0] != null && seats[0].HandView != null)
+            if (!spectatorMode && seats[0] != null && seats[0].HandView != null)
                 seats[0].HandView.CardClicked -= ToggleSelection;
             if (amountButtons[0] != null) amountButtons[0].onClick.RemoveListener(ChooseOne);
             if (amountButtons[1] != null) amountButtons[1].onClick.RemoveListener(ChooseTwo);
@@ -291,6 +294,7 @@ namespace Game.Poker
         private void StartMatch()
         {
             ResetMatchReward();
+            InitializePokerPerspective();
             ResetPokerAudio();
             animatedDealRound = -1;
             twinSwitchRound = -1;
@@ -299,7 +303,7 @@ namespace Game.Poker
             confirmingFold = false;
             presentedResultRound = -1;
             recordedAbilityRound = -1;
-            matchBalanceVersion = balanceVersion;
+            matchBalanceVersion = balanceVersion + (matchUseScaling != null && matchUseScaling.Enabled ? "-roundscale" : "");
             PokerAbilitySetData[] sets = null;
             Array.Clear(matchCharacterIds, 0, matchCharacterIds.Length);
             for (int i = 0; i < matchCharacterIds.Length; i++)
@@ -326,16 +330,28 @@ namespace Game.Poker
             PokerBondRule[] bonds = enableAbilities && enableBonds
                 ? (bondCatalog != null ? bondCatalog.CreateSnapshot() : PokerBondPresets.Create()) : null;
             match = new PokerMatch(initialPoints, maxRounds, includeJoker, allowRaise, useMultiplier,
-                abilitySets: sets, bondRules: bonds, allCpu: spectatorMode);
+                abilitySets: sets, bondRules: bonds, allCpu: spectatorMode, useScaling: matchUseScaling);
             playback.ResetClock(Time.unscaledTime);
             Refresh();
         }
 
         /// <summary>参加料またはレイズの1点を選択する。</summary>
-        private void ChooseOne() => ChooseAmount(1);
+        private void ChooseOne()
+        {
+            if (spectatorMode)
+            {
+                if (sortButton == null) CyclePokerPerspective(); else TogglePokerHands();
+                return;
+            }
+            ChooseAmount(1);
+        }
 
         /// <summary>参加料またはレイズの2点を選択する。</summary>
-        private void ChooseTwo() => ChooseAmount(2);
+        private void ChooseTwo()
+        {
+            if (spectatorMode) { TogglePokerHands(); return; }
+            ChooseAmount(2);
+        }
 
         /// <summary>参加料またはレイズの3点を選択する。</summary>
         private void ChooseThree() => ChooseAmount(3);
@@ -485,7 +501,7 @@ namespace Game.Poker
                 CardHandView hand = seats[i].HandView;
                 string detail;
                 PokerHandValue value = default(PokerHandValue);
-                bool showFace = seat.Active && !seat.Folded && (revealed || (spectatorMode ? spectatorRevealHands : i == 0));
+                bool showFace = seat.Active && !seat.Folded && (revealed || (spectatorMode ? IsPokerSpectatorHandVisible(i) : i == 0));
 
                 if (showFace)
                 {
@@ -863,6 +879,7 @@ namespace Game.Poker
         /// <summary>現在の表示順から次の表示順に切り替える。</summary>
         public void CycleSortMode()
         {
+            if (spectatorMode) { CyclePokerPerspective(); return; }
             if (AudioSettingsPanel.IsOpen) return;
             if (IsCutinPlaying || match == null || confirmingFold || !isActiveAndEnabled) return;
             switch (sortMode)
@@ -879,7 +896,7 @@ namespace Game.Poker
             for (int i = 0; i < seats.Length; i++)
             {
                 PokerSeat seat = match.Seats[i];
-                if (seat.Active && !seat.Folded && (revealed || (spectatorMode ? spectatorRevealHands : i == 0)))
+                if (seat.Active && !seat.Folded && (revealed || (spectatorMode ? IsPokerSpectatorHandVisible(i) : i == 0)))
                     seats[i].HandView.ReorderCards(PokerHandOrder.Sort(seat.CopyHand(), sortMode));
             }
 

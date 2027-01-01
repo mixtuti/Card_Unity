@@ -1,6 +1,7 @@
 using Framework.Audio;
 using Framework.Match;
 using TMPro;
+using Game.Table.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -12,7 +13,13 @@ namespace Game.Poker
         [SerializeField]
         private bool spectatorMode;
         [SerializeField]
-        private bool spectatorRevealHands = true;
+        [Tooltip("ONで開始すると全員の手札を公開。OFFなら選択中のCPUだけ")]
+        private bool spectatorStartAllHands;
+        private bool spectatorRevealHands;
+        private readonly SpectatorPerspective pokerPerspective = new SpectatorPerspective(PokerMatch.SeatCount);
+        private PlayerSeatView[] pokerViewSlots;
+        private string[] pokerViewNames;
+        private Sprite[] pokerViewIcons;
         [SerializeField]
         private bool spectatorAutoReplay;
         [SerializeField]
@@ -29,6 +36,62 @@ namespace Game.Poker
         private readonly MatchPlaybackController playback = new MatchPlaybackController();
         private bool waitingForCutin;
 
+        /// <summary>最初の実キャラと表示枠を保存。再戦・視点移動によって席順や能力を入れ替えない。</summary>
+        private void InitializePokerPerspective()
+        {
+            if (!spectatorMode || pokerViewSlots != null) return;
+            pokerViewSlots = (PlayerSeatView[])seats.Clone();
+            pokerViewNames = new string[seats.Length];
+            pokerViewIcons = new Sprite[seats.Length];
+            for (int i = 0; i < seats.Length; i++)
+            {
+                pokerViewNames[i] = seats[i].PlayerName;
+                pokerViewIcons[i] = seats[i].PlayerIcon;
+            }
+            pokerPerspective.Reset();
+            spectatorRevealHands = spectatorStartAllHands;
+        }
+
+        private bool IsPokerSpectatorHandVisible(int seat) =>
+            spectatorRevealHands || seat == pokerPerspective.FocusSeat;
+
+        private bool CanChangePokerView => spectatorMode && configured && match != null &&
+            !IsCutinPlaying && !resultNavigating && !AudioSettingsPanel.IsOpen &&
+            match.Phase != PokerPhase.Finished &&
+            (currentStatusPanel == null || !currentStatusPanel.gameObject.activeSelf);
+
+        /// <summary>実際の席と画面の表示枠を対応付け直し、視点のCPUを元の人間席へ描画する。</summary>
+        private void CyclePokerPerspective()
+        {
+            if (!CanChangePokerView || pokerViewSlots == null) return;
+            pokerPerspective.Next();
+            foreach (var view in pokerViewSlots)
+            {
+                view.ClearEffects(); view.ClearStatusAppearance();
+            }
+            for (int seat = 0; seat < seats.Length; seat++)
+            {
+                seats[seat] = pokerViewSlots[pokerPerspective.SlotOf(seat)];
+                seats[seat].SetIdentity(pokerViewNames[seat], pokerViewIcons[seat]);
+            }
+            RedrawPokerPerspective();
+        }
+
+        private void TogglePokerHands()
+        {
+            if (!CanChangePokerView) return;
+            spectatorRevealHands = !spectatorRevealHands;
+            RedrawPokerPerspective();
+        }
+
+        private void RedrawPokerPerspective()
+        {
+            // 札を変更したのではないので交換演出を開始しない。
+            ClearExchangeSnapshot();
+            RefreshImmediate();
+            DelaySpectator();
+        }
+
         /// <summary>観戦の自動進行。演出中はゲームを進めない。</summary>
         private void Update()
         {
@@ -36,6 +99,7 @@ namespace Game.Poker
             if (AudioSettingsPanel.IsOpen) return;
             if (configured && match != null && match.Phase == PokerPhase.Finished && !resultShown && !IsCutinPlaying) PresentMatchReward();
             if (!spectatorMode || match == null || !configured) return;
+            if (currentStatusPanel != null && currentStatusPanel.gameObject.activeSelf) return;
             if (IsCutinPlaying)
             {
                 waitingForCutin = true;
@@ -62,7 +126,7 @@ namespace Game.Poker
         /// <summary>一時停止して一局面進める。</summary>
         private void StepSpectator()
         {
-            if (IsCutinPlaying || match == null) return;
+            if (IsCutinPlaying || match == null || (currentStatusPanel != null && currentStatusPanel.gameObject.activeSelf)) return;
             playback.Paused = true;
             StepSpectatorInternal();
         }
@@ -116,9 +180,20 @@ namespace Game.Poker
             if (sortButton != null)
             {
                 sortButton.gameObject.SetActive(true);
-                SetSpectatorLabel(sortButton, "並び替え：" + SortLabel());
+                SetSpectatorLabel(sortButton, "視点：" + seats[pokerPerspective.FocusSeat].PlayerName);
             }
-            titleText.text = $"CPU観戦 {match.Round}/{match.MaxRounds} | 場 {match.Pot}";
+            // 並び替えボタンのないカスタム卓でも既存の参加料ボタンで視点を切り替えられる。
+            if (sortButton == null)
+            {
+                amountButtons[0].gameObject.SetActive(true);
+                amountButtons[0].interactable = true;
+                SetSpectatorLabel(amountButtons[0], "視点切替");
+            }
+            Button allHands = amountButtons[sortButton == null ? 1 : 0];
+            allHands.gameObject.SetActive(true);
+            allHands.interactable = true;
+            SetSpectatorLabel(allHands, spectatorRevealHands ? "全員手札 ON" : "全員手札 OFF");
+            titleText.text = $"CPU観戦 {match.Round}/{match.MaxRounds} | 場 {match.Pot} | 視点：{seats[pokerPerspective.FocusSeat].PlayerName}";
             AppendReversalTitle();
             switch (match.Phase)
             {
@@ -140,7 +215,14 @@ namespace Game.Poker
         private static void SetSpectatorLabel(Button button, string value)
         {
             TMP_Text label = button.GetComponentInChildren<TMP_Text>(true);
-            if (label != null) label.text = value;
+            if (label == null) return;
+            if (!label.enableAutoSizing)
+            {
+                label.fontSizeMax = label.fontSize;
+                label.fontSizeMin = Mathf.Min(12f, label.fontSize);
+                label.enableAutoSizing = true;
+            }
+            label.text = value;
         }
     }
 }

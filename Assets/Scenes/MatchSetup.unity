@@ -2378,7 +2378,44 @@ MonoBehaviour:
   daifugoDefaultRevolution: 1
   daifugoDefaultEightCut: 1
   daifugoDefaultSpadeThree: 1
+  daifugoDefaultRun: 0
+  daifugoDefaultSuitLock: 1
+  daifugoDefaultRankLock: 0
+  daifugoDefaultElevenBack: 1
+  daifugoDefaultSevenGive: 1
+  daifugoDefaultTenDiscard: 1
+  daifugoDefaultExchange: 1
+  daifugoDefaultFall: 1
+  daifugoDefaultAbilities: 0
+  daifugoDefaultBonds: 1
+  daifugoDefaultSpectator: 0
   daifugoRoundChoices: 01000000030000000500000008000000
+  sevenScenePath: Assets/Scenes/Seven.unity
+  sevenDefaultRounds: 8
+  sevenDefaultPassLimit: 3
+  sevenDefaultJoker: 0
+  sevenDefaultTunnel: 0
+  sevenDefaultSpectator: 0
+  sevenDefaultAbilities: 1
+  sevenDefaultBonds: 1
+  sevenRoundChoices: 04000000080000000c0000001000000018000000
+  blackjackScenePath: Assets/Scenes/Blackjack.unity
+  blackjackDefaultRounds: 8
+  blackjackDefaultPoints: 60
+  blackjackFirstDealer: 4
+  blackjackRandomDealer: 0
+  blackjackDefaultDouble: 1
+  blackjackDefaultSplit: 1
+  blackjackDefaultSurrender: 1
+  blackjackDefaultInsurance: 1
+  blackjackDefaultAbilities: 1
+  blackjackDefaultSpectator: 0
+  blackjackRoundChoices: 04000000080000000c0000001000000018000000
+  sevenBridgeScenePath: Assets/Scenes/SevenBridge.unity
+  sevenBridgeDefaultRounds: 8
+  sevenBridgeDefaultJoker: 1
+  sevenBridgeDefaultSpectator: 0
+  sevenBridgeRoundChoices: 04000000080000000c0000001000000018000000
   rulesPanel: {fileID: 1035779762}
   charactersPanel: {fileID: 1741734410}
   confirmationPanel: {fileID: 1672301341}

@@ -12,6 +12,14 @@ namespace Game.Match
         public static string RequestedSetupPath;
         /// <summary>既存のポーカー準備と大富豪準備を区別する。</summary>
         public MatchGameKind Game;
+        // BJ固有の設定。他のゲームの初期点には影響しない。
+        public int BlackjackInitialPoints = 60;
+        public int BlackjackFirstDealer = 4;
+        public bool BlackjackRandomDealer, BlackjackDouble = true, BlackjackSplit = true,
+            BlackjackSurrender = true, BlackjackInsurance = true, BlackjackAbilities = true;
+        public int SevenPassLimit = 3;
+        public bool SevenTunnel;
+        public bool SevenAbilities = true, SevenBonds = true;
         public bool DaifugoRevolution = true;
         public bool DaifugoEightCut = true;
         public bool DaifugoSpadeThree = true;
@@ -24,6 +32,7 @@ namespace Game.Match
         public bool DaifugoExchange = true;
         public bool DaifugoFall = true;
         public bool DaifugoAbilities;
+        public bool DaifugoBonds = true;
 
         public string[] SelectedIds;
         public string SetupScenePath;
