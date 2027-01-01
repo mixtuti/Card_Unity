@@ -23,6 +23,7 @@ namespace Game.Poker.Abilities
         public bool OwnerWon { get; internal set; }
         /// <summary>この局で獲得した蓄積リソース数。</summary>
         public int ResourceGained { get; internal set; }
+        public bool ResourceAtCapacity { get; internal set; }
         /// <summary>この局で消費した蓄積リソース数。</summary>
         public int ResourceSpent { get; internal set; }
         /// <summary>この局で回復した発動回数。</summary>

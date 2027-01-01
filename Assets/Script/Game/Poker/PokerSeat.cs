@@ -32,6 +32,14 @@ namespace Game.Poker
 
         /// <summary>交換した枚数。</summary>
         public int ExchangeCount { get; internal set; }
+        /// <summary>通常交換時点の許容枚数と交換前後の素の役。</summary>
+        public int ExchangeLimitAtAction { get; internal set; }
+        public PokerHandRank BeforeExchangeRank { get; internal set; }
+        public PokerHandRank AfterExchangeRank { get; internal set; }
+        public int TotalDrawn { get; internal set; }
+        public bool ExtraDrawImproved { get; internal set; }
+        public int RaiseAmount { get; internal set; }
+        public int RaiseLimitAtAction { get; internal set; }
 
         /// <summary>局勝利したか。</summary>
         public bool Won { get; internal set; }

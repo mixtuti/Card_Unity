@@ -1,3 +1,5 @@
+using System.Linq;
+using Framework.Achievements;
 using Framework.Audio;
 using System;
 using System.Collections.Generic;
@@ -306,6 +308,9 @@ namespace Game.Poker
             matchBalanceVersion = balanceVersion + (matchUseScaling != null && matchUseScaling.Enabled ? "-roundscale" : "");
             PokerAbilitySetData[] sets = null;
             Array.Clear(matchCharacterIds, 0, matchCharacterIds.Length);
+            if(activeSetup?.Characters!=null)
+                for(int i=0;i<Math.Min(matchCharacterIds.Length,activeSetup.Characters.Length);i++)
+                    if(activeSetup.Characters[i]!=null)matchCharacterIds[i]=activeSetup.Characters[i].CharacterId;
             for (int i = 0; i < matchCharacterIds.Length; i++)
                 if (seatAbilities != null && i < seatAbilities.Length && seatAbilities[i] != null)
                     matchCharacterIds[i] = seatAbilities[i].CreateSnapshot().CharacterId;
@@ -489,7 +494,15 @@ namespace Game.Poker
             bool revealed = match.Phase == PokerPhase.Result || match.Phase == PokerPhase.Finished;
             HashSet<int> leaders = match.Phase == PokerPhase.Finished ? new HashSet<int>(match.GetLeaders()) : null;
             bool playResultEffects = match.Phase == PokerPhase.Result && presentedResultRound != match.Round;
-            if (playResultEffects) presentedResultRound = match.Round;
+            if (playResultEffects)
+            {
+                presentedResultRound = match.Round;
+                // 公開決着時に成立した実プレイヤーの役だけを記録。降り・観戦・フォールド決着は対象外。
+                var human = match.Seats[PokerMatch.HumanSeat];
+                if (!spectatorMode && enableCoinRewards && !match.FoldWin && human.Active && !human.Folded)
+                    AchievementService.Record(rewardMatchId + ":hand:" + match.Round, AchievementGame.Poker,
+                        AchievementEvent.PokerHand, matchCharacterIds[PokerMatch.HumanSeat], human.FinalRank.ToString());
+            }
             RecordAbilityRound();
             RefreshAbilityLog();
             RefreshReversalAppearance();
@@ -628,6 +641,65 @@ namespace Game.Poker
         private void RecordAbilityRound()
         {
             if (match.Phase != PokerPhase.Result || recordedAbilityRound == match.Round) return;
+            if(spectatorMode)
+            {
+                AchievementMatchFacts.RecordSpectatedRound(rewardMatchId,AchievementGame.Poker,match.Round,
+                    !match.FoldWin&&match.Seats.Any(s=>s.Active&&!s.Folded&&s.FinalRank==PokerHandRank.RoyalFlush)?"royal":null,
+                    !match.FoldWin&&match.Seats.Any(s=>s.Active&&!s.Folded&&s.FinalRank==PokerHandRank.FiveOfAKind)?"five":null);
+            }
+            if(!spectatorMode&&enableCoinRewards)
+            {
+                var h=match.Seats[PokerMatch.HumanSeat]; bool won=h.Won;
+                var batch=new AchievementRoundBatch(rewardMatchId,AchievementGame.Poker,matchCharacterIds[PokerMatch.HumanSeat],match.Round,match.MaxRounds,won);
+                batch.BeforeScores=match.Seats.Select(s=>s.RoundStartPoints).ToArray();
+                batch.Lost=!won&&match.Seats.Any(s=>s.Won);
+                bool shown=h.Active&&!h.Folded&&!match.FoldWin&&match.Abilities.CanWin(PokerMatch.HumanSeat,h.CopyHand());
+                bool defeated=shown&&!won&&batch.Lost;
+                batch.Feature("maxDrawWin",won&&h.ExchangeLimitAtAction>0&&h.ExchangeCount==h.ExchangeLimitAtAction);
+                batch.Feature("oneDrawMiracle",h.ExchangeCount==1&&(h.AfterExchangeRank==PokerHandRank.Straight||h.AfterExchangeRank==PokerHandRank.Flush));
+                batch.Feature("highToFull",h.ExchangeCount>0&&h.BeforeExchangeRank==PokerHandRank.HighCard&&h.AfterExchangeRank>=PokerHandRank.FullHouse);
+                batch.Feature("closeHandWin",won&&shown&&match.Seats.Any(s=>s!=h&&s.Active&&!s.Folded&&!s.Won&&s.FinalRank==h.FinalRank));
+                batch.Feature("raisedWin",won&&h.RaiseAmount>0);
+                batch.Feature("maxRaiseLoss",batch.Lost&&h.RaiseAmount>0&&h.RaiseAmount==h.RaiseLimitAtAction);
+                batch.Feature("highCard",shown&&h.FinalRank==PokerHandRank.HighCard);
+                batch.Feature("fullLoss",defeated&&h.FinalRank==PokerHandRank.FullHouse);
+                batch.Feature("fourLoss",defeated&&h.FinalRank==PokerHandRank.FourOfAKind);
+                batch.Feature("royalLoss",defeated&&h.FinalRank==PokerHandRank.RoyalFlush);
+                batch.Feature("weakerDrawLoss",batch.Lost&&h.ExchangeCount>0&&h.AfterExchangeRank<h.BeforeExchangeRank);
+                batch.Feature("broke",h.RoundStartPoints>0&&h.Points==0);
+                batch.Feature("lastPlace",match.Seats.All(s=>s==h||s.Points>h.Points));
+                batch.Feature("lowBalance",h.RoundStartPoints>0&&h.RoundStartPoints<=Math.Max(1,initialPoints*AchievementService.Catalog.ComebackLowPointsPercent/100));
+                batch.Feature("noDrawStrictWin",won&&shown&&h.TotalDrawn==0);
+                batch.Feature("highWin",won&&!match.FoldWin&&h.FinalRank==PokerHandRank.HighCard);
+                batch.Feature("foldWin",won&&match.FoldWin);
+                batch.Feature("noDrawWin",won&&!match.FoldWin&&h.ExchangeCount==0);
+                batch.Feature("noDrawFullHouse",h.Active&&!h.Folded&&!match.FoldWin&&h.ExchangeCount==0&&h.FinalRank>=PokerHandRank.FullHouse);
+                batch.Feature("fiveDraw",h.TotalDrawn>=5);
+                batch.Feature("abilityImprovedWin",won&&h.ExtraDrawImproved);
+                batch.Feature("onePointWin",won&&h.RoundStartPoints==1);
+                batch.Feature("reverseNumberWin",won&&match.ReverseNumbers);
+                batch.Feature("reverseRoleWin",won&&match.ReverseRoles);
+                batch.Feature("doubleReverseWin",won&&match.ReverseNumbers&&match.ReverseRoles);
+                batch.Feature("tieWin",won&&System.Linq.Enumerable.Count(match.Seats,p=>p.Won)>1);
+                batch.Feature("royalNoJoker",h.Active&&!h.Folded&&!match.FoldWin&&h.FinalRank==PokerHandRank.RoyalFlush&&!System.Linq.Enumerable.Any(h.CopyHand(),c=>c.IsJoker));
+                batch.Feature("winFlush",won&&!match.FoldWin&&h.FinalRank==PokerHandRank.Flush);
+                batch.Feature("winWithJoker",won&&!match.FoldWin&&System.Linq.Enumerable.Any(h.CopyHand(),c=>c.IsJoker));
+                foreach(var record in match.Abilities.Records)
+                    if(record.SeatIndex==PokerMatch.HumanSeat)
+                    {
+                        batch.Ability(record.AbilityId,record.Activated?1:0,record.ResourceGained,record.ResourceSpent,record.Recovered);
+                        if(record.Activated)
+                        {
+                            batch.Add(AchievementEvent.CharacterAbilityEffect,record.AbilityId);
+                            batch.Add(AchievementEvent.CharacterAbilityPoints,record.AbilityId,Math.Max(0,record.SelfDelta));
+                            batch.Add(AchievementEvent.CharacterOpponentLoss,record.AbilityId,Math.Max(0,-record.OtherDelta));
+                        }
+                        if(record.ResourceAtCapacity)batch.Add(AchievementEvent.CharacterResourcePeak,"full");
+                    }
+                foreach(var bond in match.Bonds.Records)
+                    if(bond.Activated&&(bond.FirstSeat==PokerMatch.HumanSeat||bond.SecondSeat==PokerMatch.HumanSeat))batch.Bond(bond.BondId,1);
+                batch.Commit();
+            }
             recordedAbilityRound = match.Round;
             foreach (PokerAbilityRoundRecord record in match.Abilities.Records)
             {

@@ -1,3 +1,4 @@
+using Framework.Achievements;
 using System;
 using System.Collections.Generic;
 using Framework.Match;
@@ -78,8 +79,25 @@ namespace Game.Progression
         {
             var localResults = new List<GachaDrawResult>();
             string localMessage = "";
+            var notices = new List<AchievementService.Notice>();
             bool success = CoinWallet.TryUpdate(state =>
-                TryResolveDraw(catalog, state.Progress, ref state.Balance, count, DrawRandom, localResults, out localMessage));
+            {
+                if (!TryResolveDraw(catalog, state.Progress, ref state.Balance, count, DrawRandom, localResults, out localMessage)) return false;
+                var ledger = state.Progress.Achievements;
+                AchievementService.SetCounter(ledger, AchievementEvent.GachaDraw, AchievementGame.Any, "", state.Progress.Draws);
+                AchievementService.SetCounter(ledger, AchievementEvent.CoinsSpent, AchievementGame.Any, "", state.Progress.CoinsSpent);
+                int newCount = 0;
+                foreach (var result in localResults)
+                    if (result.IsNew && result.Prize != null && result.Prize.Kind == PrizeKind.Character)
+                    {
+                        newCount++;
+                        AchievementService.AddEvent(ledger, "encounter:" + result.Prize.Id, AchievementGame.Any, AchievementEvent.Encounter, result.Prize.Id, "");
+                    }
+                if (count == 10 && newCount >= 3) AchievementService.AddEvent(ledger, "gacha.triple:" + state.Progress.Draws, AchievementGame.Any, AchievementEvent.GachaTriple, "", "");
+                AchievementService.Evaluate(state, AchievementService.Catalog, notices);
+                return true;
+            });
+            if (success) AchievementService.Publish(notices);
             results = success ? localResults : new List<GachaDrawResult>();
             message = localMessage;
             return success;
@@ -142,7 +160,18 @@ namespace Game.Progression
         /// <summary>未所有キャラクターだけ選択権で入手する。所持数・IDを保存直前に再検証する。</summary>
         public static bool TryRedeem(CharacterCatalog catalog, string id)
         {
-            return CoinWallet.TryUpdate(state => ResolveRedeem(catalog,state.Progress,id));
+            var notices = new List<AchievementService.Notice>();
+            bool saved = CoinWallet.TryUpdate(state =>
+            {
+                if (!ResolveRedeem(catalog, state.Progress, id)) return false;
+                var ledger = state.Progress.Achievements;
+                AchievementService.SetCounter(ledger, AchievementEvent.TicketUsed, AchievementGame.Any, "", state.Progress.TicketsUsed);
+                AchievementService.AddEvent(ledger, "encounter:" + id, AchievementGame.Any, AchievementEvent.Encounter, id, "");
+                AchievementService.Evaluate(state, AchievementService.Catalog, notices);
+                return true;
+            });
+            if (saved) AchievementService.Publish(notices);
+            return saved;
         }
 
         /// <summary>抽選と同じ作業用データ上で選択権を処理する。</summary>

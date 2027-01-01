@@ -58,6 +58,17 @@ namespace Game.Seven
         public bool LastReplacedJoker { get; private set; }
         public bool LastEliminated { get; private set; }
         public bool LastCleared { get; private set; }
+        public int HumanPassActions { get; private set; }
+        public int[] RoundStartScores { get; private set; }
+        public int HumanPlacements { get; private set; }
+        public int HumanEdgePlacements { get; private set; }
+        public int HumanLastPlacementRank { get; private set; }
+        public int HumanRemainingAtElimination { get; private set; }
+        public bool HumanGateAtElimination { get; private set; }
+        public bool HumanJokerAtElimination { get; private set; }
+        public int HumanJokerPlacements { get; private set; }
+        public int HumanJokerReplacements { get; private set; }
+        public int HumanTunnelPlacements { get; private set; }
         public int PlacedCount => board.Count(x => x >= 0);
         public SevenMatch(SevenRules settings = null, Random rng = null, string[] characterIds = null,
             SevenAbilityRule[] abilityRules = null, SevenBondRule[] bondRules = null)
@@ -70,6 +81,10 @@ namespace Game.Seven
         private void BeginRound()
         {
             Round++; Phase = SevenPhase.Playing; Tunnel = rules.Tunnel;
+            HumanPassActions=HumanJokerPlacements=HumanJokerReplacements=HumanTunnelPlacements=0;
+            HumanPlacements=HumanEdgePlacements=HumanLastPlacementRank=HumanRemainingAtElimination=0;
+            HumanGateAtElimination=HumanJokerAtElimination=false;
+            RoundStartScores=seats.Select(x=>x.Points).ToArray();
             finish.Clear(); eliminated.Clear(); discarded.Clear(); ResetAction(-1);
             for (int i = 0; i < board.Length; i++) board[i] = -1;
             foreach (var seat in seats)
@@ -131,6 +146,14 @@ namespace Game.Seven
         {
             int slot=id==52?target:id;
             bool selfTunnel=SelfTunnel(seat,id)&&!IsAdjacent(id);
+            if(seat==0)
+            {
+                HumanPlacements++;HumanLastPlacementRank=id==52?0:Number(id);
+                if(HumanLastPlacementRank==1||HumanLastPlacementRank==13)HumanEdgePlacements++;
+                if(id==52)HumanJokerPlacements++;
+                if(board[slot]==52)HumanJokerReplacements++;
+                if(TunnelPlacement(slot)||selfTunnel)HumanTunnelPlacements++;
+            }
             if(board[slot]==52) discarded.Add(52);
             board[slot]=id; seats[seat].Cards.RemoveAll(c=>c.Id==id);
             TrackPlacement(seat,id,slot);
@@ -157,6 +180,7 @@ namespace Game.Seven
         public bool Pass(int seat)
         {
             if(!CanPass(seat)) return false;
+            if(seat==0)HumanPassActions++;
             ResetAction(seat);
             var player=seats[seat];
             if(TryAvoidPass(seat)){AdvanceFrom(seat);return true;}
@@ -164,6 +188,12 @@ namespace Game.Seven
             { player.Passes++; skillState[seat].Passed=true; skillState[seat].LastPass=true; OnNormalPass(seat); }
             else if(!TryPreventElimination(seat))
             {
+                if(seat==0)
+                {
+                    HumanRemainingAtElimination=player.CardCount;
+                    HumanGateAtElimination=player.Cards.Any(c=>!c.IsJoker&&(c.Rank==CardRank.Six||c.Rank==CardRank.Eight));
+                    HumanJokerAtElimination=player.Cards.Any(c=>c.IsJoker);
+                }
                 player.Eliminated=true; eliminated.Add(seat); player.Rank=SeatCount-eliminated.Count+1; LastEliminated=true;
                 ReleaseLocks(seat); InvalidateIntel(seat);
                 foreach(var c in player.Cards)

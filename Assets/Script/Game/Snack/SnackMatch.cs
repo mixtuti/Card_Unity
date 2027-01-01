@@ -18,6 +18,12 @@ namespace Game.Snack
         public int Target => targets[Round-1];
         public int Pot {get; private set;}
         public int Carry {get; private set;}
+        public int RoundCarryIn {get; private set;}
+        public int[] RoundStartScores {get; private set;}
+        public bool HumanResourceFull {get; private set;}
+        public int HumanCollisionRounds {get; private set;}
+        public int NoWinnerStreak {get; private set;}
+        public int PreviousNoWinnerStreak {get; private set;}
         public int Winner {get; private set;} = -1;
         public int Award {get; private set;}
         public bool Revealed {get; private set;}
@@ -48,7 +54,7 @@ namespace Game.Snack
             Advance();
         }
         private void Shuffle(int[] a) { for(int i=a.Length-1;i>0;i--){int j=rng.Next(i+1);int t=a[i];a[i]=a[j];a[j]=t;} }
-        public bool Advance(){if(Round>=Rounds || (Round>0&&!Revealed))return false; Round++; Pot=rewards[Round-1]+Carry; Winner=-1; Award=0; Revealed=false; for(int i=0;i<4;i++)choices[i]=-1;BeginAbilityRound();return true;}
+        public bool Advance(){if(Round>=Rounds || (Round>0&&!Revealed))return false; RoundStartScores=(int[])points.Clone();HumanResourceFull=false;Round++; RoundCarryIn=Carry; Pot=rewards[Round-1]+Carry; Winner=-1; Award=0; Revealed=false; for(int i=0;i<4;i++)choices[i]=-1;BeginAbilityRound();return true;}
         public bool Choose(int seat,int card){if(seat<0||seat>=4||Revealed||Selected(seat)||!LegalCards(seat).Contains(card))return false;choices[seat]=card;if(choices.All(c=>c>=0))Resolve();return true;}
         private void Resolve(){
             // 同数字は全員失格。距離、同マーク、高い数字の順で判定する。
@@ -59,6 +65,9 @@ namespace Game.Snack
             Award=Winner<0?0:Pot+(Suit(choices[Winner])==Suit(Target)?1:0);
             Carry=Winner<0?Pot:0;if(Winner>=0)points[Winner]+=Award;
             ResolveAbilitiesAfter();
+            if(Collision(0))HumanCollisionRounds++;
+            PreviousNoWinnerStreak=NoWinnerStreak;
+            NoWinnerStreak=Winner<0?NoWinnerStreak+1:0;
             for(int i=0;i<4;i++){ hands[i].Remove(choices[i]); used.Add(choices[i]); }
         }
         /// <summary>公開された4枚と目標札から勝者を判定する。全員失格の場合は-1。</summary>

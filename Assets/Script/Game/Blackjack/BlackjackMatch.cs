@@ -64,6 +64,9 @@ namespace Game.Blackjack
         public string Interference { get; internal set; } = "";
         public BlackjackValue Value => BlackjackValue.Evaluate(Cards, Overrides);
         public int Total => Value.Total + Bonus;
+        public bool StoodBelow17 { get; internal set; }
+        public bool HitFrom18Safely { get; internal set; }
+        public bool RecoveredFromBust { get; internal set; }
         public bool Natural => !Split && !Modified && Cards.Count == 2 && Value.Total == 21;
         internal bool FirstAction => !Modified && !Doubled && Cards.Count == 2 && RiskGoal == 0;
         internal bool Normal => !Natural && !Split && !Doubled && Multiplier == 1;
@@ -138,6 +141,7 @@ namespace Game.Blackjack
         public IReadOnlyList<CardData> Discard => discard.AsReadOnly();
         public BlackjackPhase Phase { get; private set; }
         public int Round { get; private set; }
+        public int[] RoundStartScores { get; private set; }
         public int MaxRounds { get; }
         public int Dealer { get; private set; }
         public int Turn { get; private set; } = -1;
@@ -195,6 +199,7 @@ namespace Game.Blackjack
         private bool StartRound()
         {
             int next = FindDealer();if(next<0)return false;
+            RoundStartScores=seats.Select(x=>x.Points).ToArray();
             Round++;Dealer=next;DealerRevealed=false;dealIndex=0;forcedDealerMin=0;insuranceClosed=false;dealerInitialNatural=false;
             deck.Reset();discard.Clear();participants.Clear();
             int capacity=seats[Dealer].Points/MinimumLiability;
@@ -332,12 +337,16 @@ namespace Game.Blackjack
         {
             if(!CanHit(actor))return false;ClearActionNotices();
             if(IsDealerTurn(actor)&&MustDealerHit)forcedDealerMin=0;
-            seats[actor].Current.Cards.Add(deck.Draw());AfterDraw(actor,false);return true;
+            var hand=seats[actor].Current;
+            bool risky=IsPlayerTurn(actor)&&hand.Total>=18;
+            hand.Cards.Add(deck.Draw());
+            if(risky&&hand.Total<=21)hand.HitFrom18Safely=true;
+            AfterDraw(actor,false);return true;
         }
         private void AfterDraw(int actor,bool forceStand)
         {
             var h=seats[actor].Current;
-            if(h.Total>21)TryRecoverBust(actor,ref forceStand);
+            if(h.Total>21){TryRecoverBust(actor,ref forceStand);if(h.Total<=21)h.RecoveredFromBust=true;}
             if(h.Total>21)h.State=BlackjackHandState.Bust;
             else if(forceStand||h.Total==21||h.RiskGoal>0&&(h.Total>=h.RiskGoal||deck.IsEmpty))h.State=BlackjackHandState.Stand;
             if(IsDealerTurn(actor))
@@ -358,7 +367,9 @@ namespace Game.Blackjack
         }
         public bool Stand(int actor)
         {
-            if(!CanStand(actor))return false;ClearActionNotices();FinishHand(actor);return true;
+            if(!CanStand(actor))return false;ClearActionNotices();
+            if(IsPlayerTurn(actor)&&seats[actor].Current.Total<17)seats[actor].Current.StoodBelow17=true;
+            FinishHand(actor);return true;
         }
 
         public static int ResolveDelta(int bet,int playerTotal,bool playerNatural,int dealerTotal,bool dealerNatural)

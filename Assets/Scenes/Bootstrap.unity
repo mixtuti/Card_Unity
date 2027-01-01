@@ -119,6 +119,174 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
+--- !u!1 &121651233
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 121651236}
+  - component: {fileID: 121651235}
+  - component: {fileID: 121651234}
+  m_Layer: 0
+  m_Name: Easy Save 3 Manager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &121651234
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 121651233}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9107aee0ced90422da95f0b31680501f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp-firstpass::ES3AutoSaveMgr
+  key: f2a9daa8-ff0a-4eb0-961f-56709b6a481b
+  immediatelyCommitToFile: 1
+  saveEvent: 1
+  loadEvent: 2
+  settings:
+    _location: 4
+    path: SaveFile.es3
+    encryptionType: 0
+    compressionType: 0
+    encryptionPassword: password
+    directory: 0
+    format: 0
+    prettyPrint: 1
+    bufferSize: 2048
+    saveChildren: 1
+    postprocessRawCachedData: 0
+    storeCacheAtEndOfEveryFrame: 1
+    storeCacheOnApplicationQuit: 1
+    storeCacheOnApplicationPause: 1
+    autoCacheDefaultFile: 1
+    autoCacheFileOnLoad: 1
+    typeChecking: 1
+    safeReflection: 1
+    memberReferenceMode: 0
+    referenceMode: 2
+    serializationDepthLimit: 64
+    assemblyNames:
+    - Assembly-CSharp-firstpass
+    - Assembly-CSharp
+    showAdvancedSettings: 0
+--- !u!114 &121651235
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 121651233}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a83408fcc9044c4fbc7e5d09a369ab6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp-firstpass::ES3ReferenceMgr
+  excludeObjects: []
+  openPrefabs: 0
+  prefabs: []
+  idRef:
+    _Keys: 7beeba738e354322c6e83095dd7dfc0dd7011b513bf9c14b853337839d3eee79328361cc3d8b24326e21447c2361b64b410b48f8177acc7551fa12a4013f7a788cc0243458514d31e059f63c4b1b0f72f99645096466595007499da5e4d02f61dab240a3c1c291248414bd6e0a099d484913e2c86236cb519cbc826dfe5c2f11c655e19bc6d64c1274c8de127df3920354aaa32f129900107d9207053f24261f44cfa8b4280281720c344f866a4a8d52c7d03d2b15ddcf57d680e7ac4600015ea90ee7a722adae50a2be564d9b462c562c15f6e2d62b255b9ea12440f42c9943cf4a5e36e92894747f8ecdd3331cf31c53c126a4081cca7e1874bb3b2e11ba31589a1be6a4624055aa6b6064f8f98f7f51f86c49adc2b31516dc1f756d59456cd49b2ccd38d9c00f7f2f066244997911043a8c267e04df69e605fb8181b5c303b0cd3893265db72a4883372337eaa57b9cf28ecc33e11130bdc2b43dd4429133f4091212d20d3761f2b7dffaccbc312e56891b70d908303045f8af16ed0a0104f3032f2ed792a955d70f42143ff302006e7917b4d9dfa5154666cce00ea1a320271d3126a2df8c190e442f50dd0840384925f73773fca93dc1d54f9db9df21704d7da5e1758bbd307105a9bdfddfd42a7aced04c76e99c14bce2caa5124b8e6e585394c35543f774034b2a214060aa3e485e18b4c5240064a2c6eb4ba5bc10773402a276eddad95bfccd0f07e79cad0fa76baf9407e9b9094d3dfd593320b943e0c69ac9c61bf15009507a98dd4a212e56baaa0a3b2f084a63a4a19b14c68c72d0d9949f796fdc43f27de3ad9b0bc400fd361f46ad61fd0f
+    _Values:
+    - {fileID: 519420028}
+    - {fileID: 519420031}
+    - {fileID: 519420029}
+    - {fileID: 519420030}
+    - {fileID: 519420032}
+    - {fileID: 619394800}
+    - {fileID: 619394802}
+    - {fileID: 619394801}
+    - {fileID: 4800000, guid: 68e6db2ebdc24f95958faec2be5558d6, type: 3}
+    - {fileID: 4800000, guid: fe393ace9b354375a9cb14cdbbc28be4, type: 3}
+    - {fileID: -2665398762360362846, guid: e53b4fe814341db46bda74d653ffedf5, type: 2}
+    - {fileID: 1834403491}
+    - {fileID: 1152528599}
+    - {fileID: 1028859229}
+    - {fileID: 811163225}
+    - {fileID: 1584725391}
+    - {fileID: 1152528601}
+    - {fileID: 1532758331}
+    - {fileID: 1708794542}
+    - {fileID: 1055093429}
+    - {fileID: 1028859225}
+    - {fileID: 2602598088506221427, guid: e53b4fe814341db46bda74d653ffedf5, type: 2}
+    - {fileID: 1834403490}
+    - {fileID: 1834403489}
+    - {fileID: 1484183224}
+    - {fileID: 811163224}
+    - {fileID: 1708794538}
+    - {fileID: 1028859226}
+    - {fileID: 1834403488}
+    - {fileID: 1484183222}
+    - {fileID: 1834403487}
+    - {fileID: 1152528602}
+    - {fileID: 811163223}
+    - {fileID: 811163222}
+    - {fileID: 1584725389}
+    - {fileID: 1532758333}
+    - {fileID: 1708794540}
+    - {fileID: 1028859227}
+    - {fileID: 1532758332}
+    - {fileID: 1708794537}
+    - {fileID: 1584725392}
+    - {fileID: 1484183223}
+    - {fileID: 1055093430}
+    - {fileID: 1708794541}
+    - {fileID: 1532758335}
+    - {fileID: 1584725390}
+    - {fileID: 1152528600}
+    - {fileID: 1708794539}
+    - {fileID: 1028859228}
+    - {fileID: 1028859230}
+    - {fileID: 1532758334}
+    - {fileID: 2800000, guid: ee148e281f3c41c5b4ff5f8a5afe5a6c, type: 3}
+    - {fileID: 1055093427}
+    - {fileID: 11400000, guid: e53b4fe814341db46bda74d653ffedf5, type: 2}
+    - {fileID: 1055093428}
+    - {fileID: 2800000, guid: 2fd6421f253b4ef1a19526541f9ffc0c, type: 3}
+    - {fileID: -4090225696740746782, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
+    - {fileID: -1654692200621890270, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
+    - {fileID: -944628639613478452, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
+    - {fileID: 2800000, guid: 3028dc075ba8c584d9bc7d1e0255e038, type: 3}
+    - {fileID: -8784545083839296357, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
+    - {fileID: 392368643174621059, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
+    - {fileID: 3001919216989983466, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
+    - {fileID: 6240969308177333660, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
+    - {fileID: 7727032971491509709, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
+    - {fileID: 6564999863303420839, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
+    - {fileID: -2185481485913320682, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
+    - {fileID: 7970375526676320489, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
+    - {fileID: 180558182}
+    - {fileID: 180558180}
+    - {fileID: 180558181}
+    - {fileID: 180558179}
+    - {fileID: 1689256724}
+    - {fileID: 1689256725}
+    - {fileID: 1689256723}
+--- !u!4 &121651236
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 121651233}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &180558179
 GameObject:
   m_ObjectHideFlags: 0
@@ -1540,3 +1708,4 @@ SceneRoots:
   - {fileID: 1484183224}
   - {fileID: 180558182}
   - {fileID: 1689256725}
+  - {fileID: 121651236}

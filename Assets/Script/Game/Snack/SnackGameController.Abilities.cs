@@ -1,3 +1,4 @@
+using Framework.Achievements;
 using System;
 using System.Collections;
 using System.Linq;
@@ -44,6 +45,43 @@ namespace Game.Snack
         /// <summary>局終了時だけ保存し、観戦も人間操作と別の統計にする。</summary>
         private void RecordAbilityRound()
         {
+            if(setup.Spectator&&match.Revealed)
+                AchievementMatchFacts.RecordSpectatedRound(rewardId,AchievementGame.Snack,match.Round,
+                   match.Winner>=0&&match.Award>=15?"megaPot":null,
+                   match.Winner<0&&Enumerable.Range(0,SnackMatch.SeatCount).Select(i=>SnackMatch.Rank(match.RevealedCard(i))).Distinct().Count()==1?"allCollision":null);
+            if(!setup.Spectator&&enableCoinRewards&&match.Revealed)
+            {
+                bool won=match.Winner==0;int card=match.RevealedCard(0),target=match.Target;
+                int distance=Math.Abs(SnackMatch.Rank(card)-SnackMatch.Rank(target));
+                var batch=new AchievementRoundBatch(rewardId,AchievementGame.Snack,setup.Characters[0].CharacterId,match.Round,match.Rounds,won);
+                batch.BeforeScores=match.RoundStartScores;batch.Lost=match.Winner>=0&&!won;
+                batch.Feature("aceWin",won&&SnackMatch.Rank(card)==1);
+                batch.Feature("kingWin",won&&SnackMatch.Rank(card)==13);
+                batch.Feature("allCollision",Enumerable.Range(0,SnackMatch.SeatCount).Select(i=>SnackMatch.Rank(match.RevealedCard(i))).Distinct().Count()==1);
+                batch.Feature("exactCollisionLoss",card==target&&match.Collision(0)&&!won);
+                batch.Feature("collisionRound",match.Collision(0));
+                batch.Feature("lastPlace",Enumerable.Range(1,SnackMatch.SeatCount-1).All(i=>match.Points(0)<match.Points(i)));
+                if(match.HumanResourceFull)batch.Add(AchievementEvent.CharacterResourcePeak,"full");
+                if(match.Rule(0)!=null)batch.Add(AchievementEvent.CharacterAbilityEffect,match.Rule(0).CharacterId,match.ActivationCount(0));
+                batch.Add(AchievementEvent.CharacterAbilityPoints,"snack",Math.Max(0,match.AbilityDelta(0)));
+                batch.Feature("exactRank",won&&distance==0);
+                batch.Feature("exactCard",won&&card==target);
+                batch.Feature("nearWin",won&&distance==1);
+                batch.Feature("farWin",won&&distance>=4);
+                batch.Feature("sameSuitWin",won&&SnackMatch.Suit(card)==SnackMatch.Suit(target));
+                batch.Feature("collision",match.Collision(0));
+                batch.Feature("collisionWin",won&&match.Collision(0));
+                batch.Feature("noWinner",match.Winner<0);
+                batch.Feature("threeNoWinner",match.NoWinnerStreak==3);
+                batch.Feature("carryWin",won&&match.RoundCarryIn>0);
+                batch.Feature("bigPot",won&&match.Award>=10);
+                batch.Feature("megaPot",won&&match.Award>=15);
+                batch.Feature("carryThreeWin",won&&match.PreviousNoWinnerStreak>=3);
+                batch.Feature("clean13",match.Finished&&match.Rounds==13&&match.HumanCollisionRounds==0);
+                batch.Ability("snack",match.ActivationCount(0),match.ResourceGained(0),match.ResourceSpent(0),match.RecoveryCount(0));
+                foreach(var b in match.Bonds(0))batch.Bond(b.Rule.Id,0==b.A?b.CountA:b.CountB);
+                batch.Commit();
+            }
             if(statistics==null||!match.Revealed||recordedRound==match.Round)return;
             recordedRound=match.Round;
             try

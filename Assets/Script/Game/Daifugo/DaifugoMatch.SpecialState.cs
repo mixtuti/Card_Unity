@@ -236,6 +236,7 @@ namespace Game.Daifugo
                 ResetAction(seat); Phase = DaifugoPhase.Playing; ClearField(leader); return true;
             }
             if (!CanReact(seat, ids) || !TryOwned(seat, ids, out var cards)) return false;
+            if(seat==0)CountHumanRule("fourStop");
             UseAbility(seat, "4止め！ 8切りを阻止");
             passed.Clear(); SuitLockMask = 0; RankLocked = globalDemand = false; demandSeat = mixedSeat = -1;
             reactionLeader = -1; Phase = DaifugoPhase.Playing;

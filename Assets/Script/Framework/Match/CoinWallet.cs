@@ -1,3 +1,4 @@
+using Framework.Achievements;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -52,15 +53,22 @@ namespace Framework.Match
 
         /// <summary>報酬と操作キャラクターの試合記録を同じ保存で確定する。</summary>
         public static long Claim(string matchId, int amount, string characterId, int rank, int rounds, int points)
+            => Claim(matchId, amount, characterId, rank, rounds, points, AchievementGame.Any);
+
+        /// <summary>通常の報酬と実績報酬を同じ保存で確定する。gameがAnyなら旧APIと同じ動作。</summary>
+        public static long Claim(string matchId, int amount, string characterId, int rank, int rounds, int points, AchievementGame game, AchievementMatchFacts facts = null)
         {
             if (string.IsNullOrEmpty(matchId) || amount < 0) throw new ArgumentException("報酬が不正です。");
             long balance = 0;
-            TryUpdate(state =>
+            var notices = new List<AchievementService.Notice>();
+            bool saved = TryUpdate(state =>
             {
                 balance = state.Balance;
                 if (state.Claims.Contains(matchId)) return false;
                 balance = state.Balance = checked(state.Balance + amount);
                 state.Claims.Add(matchId);
+                if (game != AchievementGame.Any && rank > 0 && rounds > 0)
+                    AchievementService.SetCounter(state.Progress.Achievements, AchievementEvent.CoinsEarned, AchievementGame.Any, "", checked(AchievementService.ReadCounter(state.Progress.Achievements, AchievementEvent.CoinsEarned, AchievementGame.Any, "") + amount));
                 if (!string.IsNullOrEmpty(characterId) && rank > 0 && rounds > 0)
                 {
                     var stat = state.Progress.CharacterStats.Find(item => item != null && item.CharacterId == characterId);
@@ -71,8 +79,13 @@ namespace Framework.Match
                     }
                     checked { stat.Matches++; if (rank == 1) stat.Wins++; stat.Rounds += rounds; stat.Points += points; }
                 }
+                if (rank > 0 && rounds > 0)
+                    AchievementService.ApplyMatch(state, matchId, game, characterId, rank, notices, facts);
+                AchievementService.Evaluate(state, AchievementService.Catalog, notices);
+                balance = state.Balance;
                 return true;
             });
+            if (saved) AchievementService.Publish(notices);
             return balance;
         }
 

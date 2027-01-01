@@ -1,3 +1,4 @@
+using Framework.Achievements;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -256,8 +257,12 @@ namespace Game.SevenBridge
                 entries[i] = new MatchResultEntry(rank, character.DisplayName+" / 残"+match.Seats[actor].RemainingTotal+"枚", match.Seats[actor].Points,
                     style != null ? style.NormalIcon : null, style, !Spectator && actor == 0);
             }
+            var facts=AchievementMatchFacts.Create(match.Round,match.MaxRounds,match.Seats.Select(s=>s.Points).ToArray(),
+                setup.Characters.Select(c=>c.CharacterId).ToArray(),!setup.BridgeAbilities&&!setup.BridgeBonds,setup.Joker,
+                winners:order.Where((actor,index)=>entries[index].Rank==1).ToArray());
+            if(Spectator)AchievementMatchFacts.RecordSpectated(rewardId,AchievementGame.SevenBridge,match.Round,facts.Scores,facts.Characters,facts.Winners);
             int coins = 0; long balance = 0; bool saved = false;
-            string message = Spectator ? "CPU観戦・コイン報酬なし" : "コイン報酬なし";
+            string message = Spectator ? "観戦実績のみ / 通常報酬なし" : "コイン報酬なし";
             if (!Spectator && enableCoinRewards)
             {
                 var policy = rewardPolicy; bool temporary = policy == null;
@@ -265,7 +270,7 @@ namespace Game.SevenBridge
                 try
                 {
                     coins = policy.Calculate(humanRank, SevenBridgeMatch.SeatCount, match.Round);
-                    balance = CoinWallet.Claim(rewardId, coins, setup.Characters[0].CharacterId, humanRank, match.Round, match.Seats[0].Points);
+                    balance = CoinWallet.Claim(rewardId, coins, setup.Characters[0].CharacterId, humanRank, match.Round, match.Seats[0].Points, AchievementGame.SevenBridge, facts);
                     saved = true;
                 }
                 catch (Exception e) { coins = 0; message = "報酬保存失敗"; Debug.LogException(e, this); }

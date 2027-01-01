@@ -1,3 +1,4 @@
+using Framework.Achievements;
 using System;
 using System.Collections;
 using System.Linq;
@@ -102,6 +103,55 @@ namespace Game.Blackjack
         }
         private void RecordRound()
         {
+            if(spectator&&match.Phase==BlackjackPhase.RoundResult)
+                AchievementMatchFacts.RecordSpectatedRound(rewardId,AchievementGame.Blackjack,match.Round,
+                    match.Seats.Any(s=>s.Hands.Count>1&&s.Hands.All(h=>h.Total==21))?"split21":null,
+                    match.Seats.Any(s=>s.Hands.Any(h=>h.Hand.Count>=5&&h.Total==21))?"five21":null);
+            if(!spectator&&enableCoinRewards&&match.Phase==BlackjackPhase.RoundResult&&(match.Dealer==0||match.Participants.Contains(0)))
+            {
+                var h=match.Seats[0]; bool dealer=match.Dealer==0;
+                var batch=new AchievementRoundBatch(rewardId,AchievementGame.Blackjack,setup.Characters[0].CharacterId,match.Round,match.MaxRounds,h.Delta>0);
+                batch.BeforeScores=match.RoundStartScores;batch.Lost=h.Delta<0;
+                batch.Feature("lowStandWin",!dealer&&h.Hands.Any(x=>x.StoodBelow17&&x.Outcome==BlackjackOutcome.Win));
+                batch.Feature("bustRescue",h.Hands.Any(x=>x.RecoveredFromBust));
+                batch.Feature("bustRescueWin",h.Hands.Any(x=>x.RecoveredFromBust&&x.Outcome==BlackjackOutcome.Win));
+                batch.Feature("riskyHit",!dealer&&h.Hands.Any(x=>x.HitFrom18Safely));
+                batch.Feature("three21",h.Hands.Any(x=>x.Hand.Count>=3&&x.Total==21));
+                batch.Feature("dealerBustWin",!dealer&&match.Seats[match.Dealer].State==BlackjackHandState.Bust&&h.Hands.Any(x=>x.Outcome==BlackjackOutcome.Win));
+                batch.Feature("bust22",h.Hands.Any(x=>x.State==BlackjackHandState.Bust&&x.Total==22));
+                batch.Feature("splitBust",!dealer&&h.Hands.Count>1&&h.Hands.All(x=>x.State==BlackjackHandState.Bust));
+                batch.Feature("doubleLoss",!dealer&&h.Hands.Any(x=>x.Doubled&&x.Outcome==BlackjackOutcome.Lose));
+                batch.Feature("insuranceLoss",!dealer&&h.InsuranceDelta<0);
+                batch.Feature("dealerAllLose",dealer&&match.Participants.Count>0&&match.Participants.All(i=>match.Seats[i].Delta>0));
+                batch.Feature("lastPlace",match.Seats.All(s=>s==h||s.Points>h.Points));
+                batch.Feature("lowBalance",match.RoundStartScores[0]>0&&match.RoundStartScores[0]<=Math.Max(1,setup.BlackjackInitialPoints*AchievementService.Catalog.ComebackLowPointsPercent/100));
+                var currentRule=match.AbilityRule(0);
+                if(currentRule!=null&&currentRule.Implemented)
+                {
+                    batch.Add(AchievementEvent.CharacterAbilityEffect,currentRule.CharacterId+(dealer?":dealer":":player"),match.AbilityActivations(0));
+                    int resource=currentRule.CharacterId=="liuxing"&&dealer?h.Stars:currentRule.CharacterId=="mu"&&!dealer?h.Offerings:currentRule.CharacterId=="huangwu"&&!dealer?h.Training:0;
+                    if(match.ResourceGain(0)>0&&currentRule.ResourceMax>0&&resource>=currentRule.ResourceMax)
+                        batch.Add(AchievementEvent.CharacterResourcePeak,"full");
+                }
+                batch.Feature("naturalWin",h.Hands.Any(x=>x.Natural)&&h.Delta>0);
+                batch.Feature("exact21",h.Hands.Any(x=>x.Total==21&&!x.Natural));
+                batch.Feature("five21",h.Hands.Any(x=>x.Hand.Count>=5&&x.Total==21));
+                batch.Feature("fiveSafe",h.Hands.Any(x=>x.Hand.Count>=5&&x.Total<=21));
+                batch.Feature("doubleWin",!dealer&&h.Hands.Any(x=>x.Doubled&&x.Outcome==BlackjackOutcome.Win));
+                batch.Feature("split",!dealer&&h.Hands.Count>1);
+                batch.Feature("splitBoth",!dealer&&h.Hands.Count>1&&h.Hands.All(x=>x.Outcome==BlackjackOutcome.Win));
+                batch.Feature("split21",!dealer&&h.Hands.Count>1&&h.Hands.All(x=>x.Total==21));
+                batch.Feature("insuranceWin",!dealer&&h.InsuranceDelta>0);
+                batch.Feature("surrender",!dealer&&h.Hands.Any(x=>x.State==BlackjackHandState.Surrender));
+                batch.Feature("dealerNatural",dealer&&h.Natural);
+                batch.Feature("dealerWin",dealer&&h.Delta>0);
+                batch.Feature("dealerSweep",dealer&&match.Participants.Count>0&&match.Participants.All(i=>match.Seats[i].Delta<0));
+                batch.Feature("lowWin",!dealer&&h.Hands.Any(x=>x.Outcome==BlackjackOutcome.Win&&x.Total<=12));
+                batch.Feature("push21",!dealer&&h.Hands.Any(x=>x.Outcome==BlackjackOutcome.Push&&x.Total==21));
+                batch.Feature("bust",h.Hands.Any(x=>x.State==BlackjackHandState.Bust));
+                batch.Ability("blackjack",match.AbilityActivations(0),match.ResourceGain(0),match.ResourceSpend(0));
+                batch.Commit();
+            }
             if(statistics==null||recordedRound==match.Round||match.Phase!=BlackjackPhase.RoundResult)return;
             recordedRound=match.Round;
             try

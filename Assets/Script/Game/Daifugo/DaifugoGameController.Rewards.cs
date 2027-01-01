@@ -1,3 +1,5 @@
+using System.Linq;
+using Framework.Achievements;
 using System;
 using Framework.Match;
 using UnityEngine;
@@ -29,9 +31,13 @@ namespace Game.Daifugo
         {
             if (rewardSettled || match == null || match.Phase != DaifugoPhase.Finished) return;
             rewardSettled = true;
+            var facts=AchievementMatchFacts.Create(match.Round,match.MaxRounds,match.Seats.Select(s=>s.Points).ToArray(),
+                identities.Select(c=>c!=null?c.CharacterId:"").ToArray(),!settings.Abilities&&!settings.Bonds,
+                settings.Joker&&settings.Revolution&&settings.EightCut&&settings.SpadeThree&&settings.Run&&settings.SuitLock&&settings.RankLock&&settings.ElevenBack&&settings.SevenGive&&settings.TenDiscard&&settings.Exchange&&settings.Fall);
+            if(spectatorMode)AchievementMatchFacts.RecordSpectated(rewardMatchId,AchievementGame.Daifugo,match.Round,facts.Scores,facts.Characters,facts.Winners);
             if (spectatorMode || !enableCoinRewards)
             {
-                rewardMessage = spectatorMode ? "CPU観戦・コイン報酬なし" : "コイン報酬なし";
+                rewardMessage = spectatorMode ? "観戦実績のみ / 通常報酬なし" : "コイン報酬なし";
                 return;
             }
             var policy = rewardPolicy;
@@ -41,7 +47,7 @@ namespace Game.Daifugo
             {
                 int coins = policy.Calculate(humanRank, DaifugoMatch.SeatCount, match.Round);
                 long balance = CoinWallet.Claim(rewardMatchId, coins, identities[0] != null ? identities[0].CharacterId : null,
-                    humanRank, match.Round, match.Seats[0].Points);
+                    humanRank, match.Round, match.Seats[0].Points, AchievementGame.Daifugo, facts);
                 resultCoins = coins; resultBalance = balance; resultSaved = true;
                 rewardMessage = "";
             }

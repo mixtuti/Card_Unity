@@ -1,3 +1,4 @@
+using Framework.Achievements;
 using System;
 using System.Collections;
 using System.Linq;
@@ -234,8 +235,12 @@ namespace Game.Snack
                 var c=setup.Characters[i];var a=c.Appearance;
                 return new MatchResultEntry(match.Placement(i),c.DisplayName,match.Points(i),a!=null?a.NormalIcon:null,a,!setup.Spectator&&i==0);
             }).ToArray();
+            var facts=AchievementMatchFacts.Create(match.Round,match.Rounds,Enumerable.Range(0,SnackMatch.SeatCount).Select(match.Points).ToArray(),
+                setup.Characters.Select(c=>c.CharacterId).ToArray(),!setup.Abilities&&!setup.Bonds,false)
+                .Feature("lastSnackComeback",match.Placement(0)==1&&match.Winner==0&&match.RoundStartScores[0]<match.RoundStartScores.Max()&&match.Points(0)>Enumerable.Range(1,SnackMatch.SeatCount-1).Max(match.Points));
+            if(setup.Spectator)AchievementMatchFacts.RecordSpectated(rewardId,AchievementGame.Snack,match.Round,facts.Scores,facts.Characters,facts.Winners);
             int coins=0;long balance=0;bool saved=false;
-            string message=setup.Spectator?"CPU観戦・コイン報酬なし":"コイン報酬なし";
+            string message=setup.Spectator?"観戦実績のみ / 通常報酬なし":"コイン報酬なし";
             if(!setup.Spectator&&enableCoinRewards)
             {
                 var policy=rewardPolicy!=null?Instantiate(rewardPolicy):ScriptableObject.CreateInstance<MatchRewardPolicy>();
@@ -243,7 +248,7 @@ namespace Game.Snack
                 {
                     policy.ReferenceRounds=SnackMatch.ReferenceRounds;
                     coins=policy.Calculate(match.Placement(0),4,match.Round);
-                    balance=CoinWallet.Claim(rewardId,coins,setup.Characters[0].CharacterId,match.Placement(0),match.Round,match.Points(0));
+                    balance=CoinWallet.Claim(rewardId,coins,setup.Characters[0].CharacterId,match.Placement(0),match.Round,match.Points(0), AchievementGame.Snack, facts);
                     saved=true;
                 }
                 catch(Exception e){coins=0;message="報酬保存失敗";Debug.LogException(e,this);}

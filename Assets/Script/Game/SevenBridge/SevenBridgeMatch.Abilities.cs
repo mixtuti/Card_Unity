@@ -378,6 +378,15 @@ namespace Game.SevenBridge
         private void Publish(int actor,CardData[] c,BridgeMeld m,bool special)
         {
             var s=skills[actor]; var p=seats[actor]; var r=s.Rule;
+            TrackHumanPublic(actor,c,m);
+            if(actor==0)
+            {
+                if(m.Kind==BridgeMeldKind.Set)HumanSetCount++;
+                if(m.Kind==BridgeMeldKind.Run){HumanRunCount++;if(c.Length>=5)HumanLongRunCount++;}
+                if(m.Kind==BridgeMeldKind.Seven)HumanSevenCount++;
+                if(c.Any(x=>x.IsJoker))HumanJokerMeldCount++;
+                if(special)HumanSpecialMeldCount++;
+            }
             p.melds.Add(m); p.hand.RemoveAll(x=>c.Contains(x)); s.Progress=true; s.MeldCount++; ClearIntel(actor);
             Message="組を公開："+string.Join(" ",m.Cards);
             if(!special&&r?.Effect=="risk"&&c.Length==2) Use(actor,"実物2枚組を公開");

@@ -1,3 +1,4 @@
+using Framework.Achievements;
 using System;
 using System.Collections.Generic;
 
@@ -27,6 +28,8 @@ namespace Framework.Match
         public string BoardId = "";
         /// <summary>プレイヤーが完了した試合の累積統計。</summary>
         public List<CharacterPlayStatistics> CharacterStats = new List<CharacterPlayStatistics>();
+        /// <summary>実績の進捗・解除済み報酬。旧セーブは空の台帳から開始。</summary>
+        public AchievementLedger Achievements = new AchievementLedger();
 
         /// <summary>古いJSONの未定義フィールドを補完する。</summary>
         internal void Normalize()
@@ -34,6 +37,8 @@ namespace Framework.Match
             if (CharacterIds == null) CharacterIds = new List<string>();
             if (DesignIds == null) DesignIds = new List<string>();
             if (CharacterStats == null) CharacterStats = new List<CharacterPlayStatistics>();
+            if (Achievements == null) Achievements = new AchievementLedger();
+            Achievements.Normalize();
             if (MissProgress < 0 || SelectionTickets < 0 || Draws < 0 || Misses < 0 ||
                 NewCharacters < 0 || NewDesigns < 0 || TicketsEarned < 0 || TicketsUsed < 0 || CoinsSpent < 0)
                 throw new InvalidOperationException("進行データが不正です。");

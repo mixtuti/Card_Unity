@@ -111,6 +111,29 @@ namespace Game.SevenBridge
         public int Turn { get; private set; }
         public int Winner { get; private set; } = -1;
         public int Moves { get; private set; }
+        public int HumanDropCount { get; private set; }
+        public int[] RoundStartScores { get; private set; }
+        private readonly HashSet<int> humanPublicSevens=new HashSet<int>();
+        public int HumanPublicSevens=>humanPublicSevens.Count;
+        public int HumanLongestRun { get; private set; }
+        public int HumanFirstPublicMove { get; private set; }
+        public bool HumanWinOnDrop { get; private set; }
+        public bool HitMoveLimit { get; private set; }
+        private void TrackHumanPublic(int actor,IEnumerable<CardData> cards,BridgeMeld meld)
+        {
+            if(actor!=0)return;
+            if(HumanFirstPublicMove<0)HumanFirstPublicMove=Moves;
+            foreach(var c in cards)if(!c.IsJoker&&c.Rank==CardRank.Seven)humanPublicSevens.Add(c.Id);
+            if(meld.Kind==BridgeMeldKind.Run)HumanLongestRun=Math.Max(HumanLongestRun,meld.Cards.Count);
+        }
+        public int HumanAttachCount { get; private set; }
+        public int HumanOtherAttachCount { get; private set; }
+        public int HumanSetCount { get; private set; }
+        public int HumanRunCount { get; private set; }
+        public int HumanSevenCount { get; private set; }
+        public int HumanJokerMeldCount { get; private set; }
+        public int HumanLongRunCount { get; private set; }
+        public int HumanSpecialMeldCount { get; private set; }
         public BridgePhase Phase { get; private set; }
         public string Message { get; private set; }
         public bool IsLastRound => Round >= MaxRounds;
@@ -126,6 +149,8 @@ namespace Game.SevenBridge
         private void BeginRound()
         {
             Round++; Turn = (Round - 1) % SeatCount; Winner = -1; Moves = 0;
+            HumanDropCount=HumanAttachCount=HumanOtherAttachCount=HumanSetCount=HumanRunCount=HumanSevenCount=HumanJokerMeldCount=HumanLongRunCount=HumanSpecialMeldCount=0;
+            RoundStartScores=seats.Select(x=>x.Points).ToArray();humanPublicSevens.Clear();HumanLongestRun=0;HumanFirstPublicMove=-1;HumanWinOnDrop=HitMoveLimit=false;
             deck.Reset(); deck.Shuffle(); discard.Clear();
             var dealt = deck.Deal(SeatCount, InitialHandSize);
             for (int i = 0; i < SeatCount; i++)
@@ -180,20 +205,23 @@ namespace Game.SevenBridge
         public bool Attach(int actor, int id, int owner, int index)
         {
             if (!CanAttach(actor, id, owner, index)) return false;
+            if(actor==0){HumanAttachCount++;if(owner!=actor)HumanOtherAttachCount++;}
             var c = seats[actor].hand.First(x => x.Id == id);
             bool early=seats[actor].melds.Count==0;
             seats[owner].melds[index] = seats[owner].melds[index].Attach(c); seats[actor].hand.Remove(c);
+            TrackHumanPublic(actor,new[]{c},seats[owner].melds[index]);
             Message = c + " を付け札しました。"; AfterAttach(actor,owner,index,early,c); CheckWin(actor); return true;
         }
         public bool CanDrop(int actor, int id) => Acting(actor, BridgePhase.Play) && seats[actor].hand.Any(c => c.Id == id && DropAllowed(actor,c));
         public bool Drop(int actor, int id)
         {
             if (!CanDrop(actor, id)) return false;
+            if(actor==0)HumanDropCount++;
             var c = seats[actor].hand.First(x => x.Id == id);
             seats[actor].hand.Remove(c); discard.Add(c); Moves++; AfterDrop(actor,c);
             Message = c + " を捨てました。";
-            if (CheckWin(actor)) return true;
-            if (Moves >= maxMoves) End(-1);
+            if (CheckWin(actor)) {if(actor==0)HumanWinOnDrop=true;return true;}
+            if (Moves >= maxMoves) {HitMoveLimit=true;End(-1);}
             else { Turn = NextSeat; Phase = BridgePhase.Draw; BeginAbilityTurn(Turn); }
             return true;
         }

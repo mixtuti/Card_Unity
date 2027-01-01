@@ -319,6 +319,7 @@ namespace Game.Poker.Abilities
                     int before = state.Counters;
                     state.Counters = Math.Min(rule.CounterLimit, state.Counters + Math.Max(0, rule.CounterGain));
                     record.ResourceGained = state.Counters - before;
+                    record.ResourceAtCapacity=state.Counters>=rule.CounterLimit&&record.ResourceGained>0;
                     // 上限に達して変化しなかった場合は演出しない。
                     if (record.ResourceGained > 0)
                         activations?.Publish(new AbilityActivation(round, rule.AbilityId, rule.DisplayName, state.Seat,

@@ -97,6 +97,7 @@ namespace Game.Daifugo
             state.Resource = Math.Min(Math.Max(0, state.Rule.ResourceLimit), before + Math.Max(0, count));
             if (state.Resource == before) return;
             state.Gained += state.Resource - before;
+            if(seat==0&&state.Rule.ResourceLimit>0&&state.Resource>=state.Rule.ResourceLimit)HumanResourceFull=true;
             Notify(seat, AbilityResourceLabel(seat) + "獲得", AbilityRemaining(seat), before, AbilityNotificationKind.ResourceGain);
         }
 

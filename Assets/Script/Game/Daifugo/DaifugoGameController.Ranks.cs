@@ -1,3 +1,4 @@
+using Framework.Achievements;
 using System;
 using System.Collections;
 using System.Linq;
@@ -175,6 +176,35 @@ namespace Game.Daifugo
         /// <summary>局完了時に各能力を1局として保存し、複数発動の回数も正確に記録。</summary>
         private void SaveRoundAbilityStatistics()
         {
+            if(spectatorMode&&match.Phase==DaifugoPhase.RoundResult)
+                AchievementMatchFacts.RecordSpectatedRound(rewardMatchId,AchievementGame.Daifugo,match.Round,
+                    match.RevolutionCounts.Any(n=>n>=2)?"twoRevolutions":null);
+            if(!spectatorMode && enableCoinRewards && match.Phase==DaifugoPhase.RoundResult)
+            {
+                var h=match.Seats[0]; var batch=new AchievementRoundBatch(rewardMatchId,AchievementGame.Daifugo,
+                    identities[0]!=null?identities[0].CharacterId:"",match.Round,match.MaxRounds,h.Rank==1);
+                batch.BeforeScores=match.RoundStartScores;
+                batch.Feature("lastPlace",h.Rank==DaifugoMatch.SeatCount);
+                batch.Feature("anyRevolution",match.RevolutionCounts.Sum()>0);
+                batch.Feature("jokerFinish",match.HumanJokerFinish&&h.Rank>0&&h.CardCount==0&&!h.Fallen);
+                batch.Feature("revolutionLast",h.Rank==DaifugoMatch.SeatCount&&match.RevolutionCounts[0]>0);
+                batch.Feature("returnedLast",h.Rank==DaifugoMatch.SeatCount&&match.HumanRevolutionReturned);
+                batch.Feature("noPlayLoss",h.Rank!=1&&match.HumanPlayCount==0);
+                batch.Feature("jokerLeftLast",h.Rank==DaifugoMatch.SeatCount&&h.Cards.Any(c=>c.IsJoker));
+                if(match.HumanResourceFull)batch.Add(AchievementEvent.CharacterResourcePeak,"full");
+                var currentRule=match.AbilityRule(0);
+                if(currentRule!=null)batch.Add(AchievementEvent.CharacterAbilityEffect,currentRule.CharacterId,match.AbilityActivationCount(0));
+                foreach(var rule in match.HumanRuleCounts)batch.FeatureCount(rule.Key,rule.Value);
+                batch.Feature("twoRevolutions",match.HumanRuleCounts.TryGetValue("revolution",out int rev)&&rev>=2);
+                batch.Feature("threeEights",match.HumanRuleCounts.TryGetValue("eight",out int eight)&&eight>=3);
+                batch.Feature("fromBottom",h.PreviousRank==DaifugoMatch.SeatCount&&h.Rank==1);
+                batch.Feature("defendCrown",h.PreviousRank==1&&h.Rank==1);
+                batch.Feature("winReversed",h.Rank==1&&match.RevolutionActive);
+                batch.Feature("fallen",h.Fallen);
+                batch.Ability("daifugo",match.AbilityActivationCount(0),match.AbilityGained(0),match.AbilityResourceSpent(0),match.AbilityRecovered(0));
+                foreach(var bond in match.BondStatus(0))batch.Bond(bond.Id,bond.Activations);
+                batch.Commit();
+            }
             if (statistics == null || !saveAbilityStatistics || !settings.Abilities || recordedRound == match.Round) return;
             recordedRound = match.Round;
             for (int seat = 0; seat < seats.Length; seat++)

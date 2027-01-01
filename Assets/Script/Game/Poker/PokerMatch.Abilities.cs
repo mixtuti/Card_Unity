@@ -254,14 +254,14 @@ namespace Game.Poker
                         int index = discards.FindIndex(c => c.Id == target);
                         if (index < 0) return false;
                         CardData card = discards[index]; discards.RemoveAt(index);
-                        discards.Add(owner.Cards[indices[0]]); owner.Cards[indices[0]] = card;
+                        discards.Add(owner.Cards[indices[0]]); owner.Cards[indices[0]] = card; owner.TotalDrawn++;
                     }
                     else
                     {
                         if (target < 0) return false;
                         int j = random.Next(seats[target].Cards.Length);
                         CardData card = owner.Cards[indices[0]];
-                        owner.Cards[indices[0]] = seats[target].Cards[j]; seats[target].Cards[j] = card;
+                        owner.Cards[indices[0]] = seats[target].Cards[j]; seats[target].Cards[j] = card; owner.TotalDrawn++;
                     }
                     break;
                 case PokerAbilityAction.ShuffleOthers:
@@ -291,7 +291,11 @@ namespace Game.Poker
                 { pool.Add(s.Cards[order[i]]); positions.Add(new KeyValuePair<PokerSeat,int>(s,order[i])); }
             }
             deck.ReturnAndShuffle(pool);
-            foreach (var position in positions) position.Key.Cards[position.Value] = deck.Draw();
+            foreach (var position in positions)
+            {
+                position.Key.Cards[position.Value] = deck.Draw();
+                if(position.Key==seats[owner])position.Key.TotalDrawn++;
+            }
         }
 
         /// <summary>有効なカードID集合を配札添字に変換する。</summary>

@@ -999,6 +999,7 @@ GameObject:
   - component: {fileID: 848383349}
   - component: {fileID: 848383348}
   - component: {fileID: 848383347}
+  - component: {fileID: 848383350}
   m_Layer: 5
   m_Name: Achievements
   m_TagString: Untagged
@@ -1065,7 +1066,7 @@ MonoBehaviour:
     m_PressedTrigger: Pressed
     m_SelectedTrigger: Selected
     m_DisabledTrigger: Disabled
-  m_Interactable: 0
+  m_Interactable: 1
   m_TargetGraphic: {fileID: 848383348}
   m_OnClick:
     m_PersistentCalls:
@@ -1108,6 +1109,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 848383345}
   m_CullTransparentMesh: 1
+--- !u!114 &848383350
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 848383345}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c9f48d6bc889428409de2910d7bc8ae8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Framework.Achievements.UI.AchievementMenuLauncher
+  fallbackFont: {fileID: 11400000, guid: e53b4fe814341db46bda74d653ffedf5, type: 2}
 --- !u!1 &978076936
 GameObject:
   m_ObjectHideFlags: 0
@@ -1302,7 +1316,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u5B9F\u7E3E / COMING SOON"
+  m_text: "\u5B9F\u7E3E"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e53b4fe814341db46bda74d653ffedf5, type: 2}
   m_sharedMaterial: {fileID: 2602598088506221427, guid: e53b4fe814341db46bda74d653ffedf5, type: 2}

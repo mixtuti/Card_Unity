@@ -1,3 +1,4 @@
+using Framework.Achievements;
 using System;
 using System.Collections;
 using System.Linq;
@@ -65,6 +66,40 @@ namespace Game.SevenBridge
         }
         private void RecordRound()
         {
+            if(Spectator&&match.Phase==BridgePhase.RoundResult)
+                AchievementMatchFacts.RecordSpectatedRound(rewardId,AchievementGame.SevenBridge,match.Round,
+                    match.Seats.Any(s=>s.Melds.Any(m=>m.Kind==BridgeMeldKind.Run&&m.Cards.Count>=6))?"longRun6":null);
+            if(!Spectator&&enableCoinRewards&&match.Phase==BridgePhase.RoundResult)
+            {
+                bool won=match.Winner==0;
+                var batch=new AchievementRoundBatch(rewardId,AchievementGame.SevenBridge,setup.Characters[0].CharacterId,match.Round,match.MaxRounds,won);
+                batch.BeforeScores=match.RoundStartScores;batch.Lost=match.Winner>=0&&!won;
+                var h=match.Seats[0];
+                batch.Feature("oneTurnMeldWin",won&&match.HumanFirstPublicMove>=0&&match.HumanFirstPublicMove==match.Moves-(match.HumanWinOnDrop?1:0));
+                batch.Feature("allSevens",match.HumanPublicSevens>=4);
+                batch.Feature("longRun6",match.HumanLongestRun>=6);
+                batch.Feature("noPublicLoss",batch.Lost&&match.HumanFirstPublicMove<0);
+                batch.Feature("oneLeftLoss",batch.Lost&&h.Hand.Count==1);
+                batch.Feature("fourSevensLoss",batch.Lost&&h.Hand.Count(c=>!c.IsJoker&&(int)c.Rank==7)==4);
+                batch.Feature("moveLimit",match.HitMoveLimit);
+                batch.Feature("zeroRemaining",h.Hand.Count==0);
+                var currentRule=match.Rule(0);
+                if(currentRule!=null)batch.Add(AchievementEvent.CharacterAbilityEffect,currentRule.CharacterId,match.ActivationCount(0));
+                batch.FeatureCount("set",match.HumanSetCount);batch.FeatureCount("run",match.HumanRunCount);
+                batch.FeatureCount("seven",match.HumanSevenCount);batch.FeatureCount("attach",match.HumanAttachCount);
+                batch.FeatureCount("otherAttach",match.HumanOtherAttachCount);batch.FeatureCount("jokerMeld",match.HumanJokerMeldCount);
+                batch.FeatureCount("longRun",match.HumanLongRunCount);batch.FeatureCount("specialMeld",match.HumanSpecialMeldCount);
+                batch.Feature("noDropWin",won&&match.HumanDropCount==0);
+                batch.Feature("bothKindsWin",won&&match.HumanSetCount>0&&match.HumanRunCount>0);
+                batch.Feature("threeSevens",match.HumanSevenCount>=3);
+                batch.Feature("fourSevens",match.HumanSevenCount>=4);
+                batch.Feature("attachWin",won&&match.HumanOtherAttachCount>=3);
+                batch.Feature("firstTurnWin",won&&match.Moves==0);
+                batch.Feature("drawRound",match.Winner<0);
+                batch.Ability("bridge",match.ActivationCount(0),match.ResourceGained(0),match.ResourceSpent(0),match.RecoveryCount(0));
+                foreach(var b in match.Bonds(0))batch.Bond(b.Rule.Id,b.Count);
+                batch.Commit();
+            }
             if(statistics==null||match.Phase!=BridgePhase.RoundResult||recordedRound==match.Round)return;
             recordedRound=match.Round;
             for(int i=0;i<SevenBridgeMatch.SeatCount;i++)

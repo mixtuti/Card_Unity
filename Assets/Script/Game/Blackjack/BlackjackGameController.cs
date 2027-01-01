@@ -1,3 +1,4 @@
+using Framework.Achievements;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -197,7 +198,14 @@ namespace Game.Blackjack
             Refresh();
             yield return PresentAbilityNotices();
             yield return PresentHandStates(previousNatural,previousBust);
-            if(match.Phase==BlackjackPhase.RoundResult){Sound(roundSoundId);RecordRound();}
+            if(match.Phase==BlackjackPhase.RoundResult)
+            {
+                // 配札途中・スプリット後の21ではなく、確定したナチュラルBJを記録する。
+                if (!spectator && enableCoinRewards && match.Seats[0].Hands.Any(h => h.Natural))
+                    AchievementService.Record(rewardId + ":natural:" + match.Round, AchievementGame.Blackjack,
+                        AchievementEvent.BlackjackNatural, setup.Characters[0].CharacterId);
+                Sound(roundSoundId);RecordRound();
+            }
             busy=false;Refresh();Delay();FocusAction();
             if(!spectator&&actor==0&&!string.IsNullOrEmpty(match.PrivateReport(0)))OpenAbility(0);
         }
@@ -311,8 +319,12 @@ namespace Game.Blackjack
                 entries[i] = new MatchResultEntry(rank, character.DisplayName, match.Seats[actor].Points,
                     style != null ? style.NormalIcon : null, style, !spectator && actor == 0);
             }
+            var facts=AchievementMatchFacts.Create(match.Round,match.MaxRounds,match.Seats.Select(s=>s.Points).ToArray(),
+                setup.Characters.Select(c=>c.CharacterId).ToArray(),!match.AbilitiesEnabled,
+                match.DoubleEnabled&&match.SplitEnabled&&match.SurrenderEnabled&&match.InsuranceEnabled,setup.BlackjackInitialPoints);
+            if(spectator)AchievementMatchFacts.RecordSpectated(rewardId,AchievementGame.Blackjack,match.Round,facts.Scores,facts.Characters,facts.Winners);
             int coins = 0; long balance = 0; bool saved = false;
-            string message = spectator ? "CPU観戦・コイン報酬なし" : "コイン報酬なし";
+            string message = spectator ? "観戦実績のみ / 通常報酬なし" : "コイン報酬なし";
             if (!spectator && enableCoinRewards)
             {
                 var policy = rewardPolicy; bool temporary = policy == null;
@@ -320,7 +332,7 @@ namespace Game.Blackjack
                 try
                 {
                     coins = policy.Calculate(humanRank, BlackjackMatch.SeatCount, match.Round);
-                    balance = CoinWallet.Claim(rewardId, coins, setup.Characters[0].CharacterId, humanRank, match.Round, match.Seats[0].Points);
+                    balance = CoinWallet.Claim(rewardId, coins, setup.Characters[0].CharacterId, humanRank, match.Round, match.Seats[0].Points, AchievementGame.Blackjack, facts);
                     saved = true;
                 }
                 catch (Exception e) { coins = 0; message = "報酬保存失敗"; Debug.LogException(e, this); }

@@ -1,3 +1,4 @@
+using Framework.Achievements;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -431,6 +432,11 @@ namespace Game.Daifugo
             yield return PresentAbilityNotices();
             if (match.LastFallenSeat >= 0)
             {
+                // 都落ちを起こした最初の上がりが実プレイヤーのときだけ記録。
+                if (!spectatorMode && enableCoinRewards && match.LastFallenSeat != 0 &&
+                    match.FinishOrder.Count > 0 && match.FinishOrder[0] == 0)
+                    AchievementService.Record(rewardMatchId + ":fall:" + match.Round, AchievementGame.Daifugo,
+                        AchievementEvent.OpponentEliminated, identities[0] != null ? identities[0].CharacterId : "", "fall");
                 messageText.text = Name(match.LastFallenSeat) + "：都落ち！ 大貧民確定";
                 if (!showLocalRuleCutins)
                 {

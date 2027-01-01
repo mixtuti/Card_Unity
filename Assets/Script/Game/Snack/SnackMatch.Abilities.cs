@@ -125,6 +125,7 @@ namespace Game.Snack
             var s=skills[i];int old=s.Resource;
             s.Resource=Math.Min(Math.Max(1,cap),s.Resource+1);
             if(s.Resource==old)return;s.Gained++;
+            if(i==0&&s.Resource>=Math.Max(1,cap))HumanResourceFull=true;
             Notify(i,ResourceName(i)+"を獲得",new AbilityUsageChange(null,null,old,s.Resource,ResourceName(i)),AbilityNotificationKind.ResourceGain);
         }
 

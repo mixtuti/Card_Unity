@@ -1,3 +1,5 @@
+using System.Linq;
+using Framework.Achievements;
 using Framework.Audio;
 using System;
 using System.Text;
@@ -65,7 +67,11 @@ namespace Game.Poker
                     if (order[i] == PokerMatch.HumanSeat) humanRank = rank;
                     text.AppendLine(rank + "位  " + seats[order[i]].PlayerName + "  " + match.Seats[order[i]].Points + "点");
                 }
-                if (spectatorMode || !enableCoinRewards) text.Append("コイン報酬なし");
+                var facts=AchievementMatchFacts.Create(match.Round,match.MaxRounds,match.Seats.Select(s=>s.Points).ToArray(),
+                    matchCharacterIds,!enableAbilities&&!enableBonds,includeJoker&&allowRaise&&useMultiplier,initialPoints,match.GetLeaders())
+                    .Feature("soleSurvivor",humanRank==1&&match.Seats.Skip(1).All(s=>s.Points==0)&&match.Seats[0].Points>0);
+                if(spectatorMode)AchievementMatchFacts.RecordSpectated(rewardMatchId,AchievementGame.Poker,match.Round,facts.Scores,facts.Characters,facts.Winners);
+                if (spectatorMode || !enableCoinRewards) text.Append(spectatorMode?"観戦実績のみ / 通常報酬なし":"コイン報酬なし");
                 else
                 {
                     MatchRewardPolicy policy = rewardPolicy;
@@ -75,7 +81,7 @@ namespace Game.Poker
                     {
                         int coins = policy.Calculate(humanRank, order.Length, match.Round);
                         long balance = CoinWallet.Claim(rewardMatchId, coins, matchCharacterIds[PokerMatch.HumanSeat],
-                            humanRank, match.Round, match.Seats[PokerMatch.HumanSeat].Points);
+                            humanRank, match.Round, match.Seats[PokerMatch.HumanSeat].Points, AchievementGame.Poker, facts);
                         resultCoins = coins;
                         resultBalance = balance;
                         resultSaved = true;

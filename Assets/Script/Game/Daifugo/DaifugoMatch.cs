@@ -27,6 +27,13 @@ namespace Game.Daifugo
         /// <summary>試合状態。場札はspentの一部であり、二重に物理札を持たない。</summary>
         public DaifugoPhase Phase { get; private set; }
         public int Round { get; private set; }
+        public int[] RoundStartScores { get; private set; }
+        public int HumanPlayCount { get; private set; }
+        public bool HumanJokerFinish { get; private set; }
+        public bool HumanResourceFull { get; private set; }
+        public bool HumanRevolutionReturned { get; private set; }
+        private bool humanRaisedRevolution;
+        public int[] RevolutionCounts { get; } = new int[SeatCount];
         public int MaxRounds => rules.Rounds;
         public int Turn { get; private set; }
         public bool RevolutionActive { get; private set; }
@@ -92,6 +99,10 @@ namespace Game.Daifugo
         private void BeginRound()
         {
             Round++;
+            humanRuleCounts.Clear();
+            RoundStartScores=seats.Select(x=>x.Points).ToArray();
+            HumanPlayCount=0;HumanJokerFinish=HumanResourceFull=HumanRevolutionReturned=humanRaisedRevolution=false;
+            Array.Clear(RevolutionCounts,0,RevolutionCounts.Length);
             rules = originalRules.Copy();
             ResetAbilityField(true);
             Phase = DaifugoPhase.Playing;
@@ -198,11 +209,25 @@ namespace Game.Daifugo
                     DaifugoCardEvaluator.Strength(group.Rank, reversedBefore) == DaifugoCardEvaluator.Strength(previous.Rank, reversedBefore) + 1)
                 { RankLocked = true; LastRankLock = true; }
             }
-            if (LastRevolution) RevolutionActive = !RevolutionActive;
+            if (LastRevolution)
+            {
+                RevolutionActive = !RevolutionActive;RevolutionCounts[seat]++;
+                if(seat!=0&&humanRaisedRevolution&&!RevolutionActive)HumanRevolutionReturned=true;
+                if(seat==0&&RevolutionActive)humanRaisedRevolution=true;
+                if(!RevolutionActive)humanRaisedRevolution=false;
+                if(seat==0&&seats[0].PreviousRank==SeatCount)CountHumanRule("revFromBottom");
+            }
             LastElevenBack = rules.ElevenBack && Count(CardRank.Jack) > 0;
             if (LastElevenBack) BackActive = !BackActive;
             // 実際に成立したルールだけを通知。追加操作の確定待ちで再通知しない。
             if (group.IsRun) PublishRule(seat, "run", "階段出し", group.Count + "枚の階段");
+            if(seat==0)
+            {
+                if(group.IsRun&&LastRevolution)CountHumanRule("runRevolution");
+                if(group.Count>=4)CountHumanRule("fourCards");
+                if(group.IsRun&&group.Count>=5)CountHumanRule("longRun");
+                if(LastRevolution&&LastElevenBack)CountHumanRule("doubleReverse");
+            }
             if (LastRevolution) PublishRule(seat, "revolution", RevolutionActive ? "革命" : "革命返し",
                 RevolutionActive ? "数字の強さが反転" : "革命状態が解除");
             if (LastElevenBack) PublishRule(seat, "eleven", "11バック", BackActive ? "場が流れるまで強さを反転" : "11バック解除");
@@ -210,6 +235,11 @@ namespace Game.Daifugo
             if (LastRankLock) PublishRule(seat, "rankLock", "数字縛り", "次に強い数字のみ出せる");
             if (LastEightCut) PublishRule(seat, "eight", "8切り", "場を流す（4止めで阻止される場合あり）");
             if (LastSpadeReturn) PublishRule(seat, "spadeThree", "スペ3返し", "ジョーカーを返して場を流す");
+            if(seat==0)
+            {
+                HumanPlayCount++;
+                if(cards.Length==seats[0].CardCount&&cards.Length==1&&cards[0].IsJoker)HumanJokerFinish=true;
+            }
             foreach (CardData card in cards) { seats[seat].Cards.Remove(card); spent.Add(card); }
             field.Clear(); field.AddRange(cards); fieldGroup = group; fieldOwner = seat;
             RecordBondPlay(seat, cards);

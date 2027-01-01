@@ -177,6 +177,7 @@ namespace Game.Poker
             if (Phase != PokerPhase.Exchange || discardIds == null || discardIds.Count > HumanDrawLimit ||
                 !TryIndices(seats[HumanSeat], discardIds, out int[] indices)) return false;
             if (forcedId >= 0 && (indices.Length == 0 || !deck.Contains(forcedId))) return false;
+            seats[HumanSeat].ExchangeLimitAtAction = HumanDrawLimit;
             Draw(seats[HumanSeat], indices, true, forcedId);
             reordering = false;
             AbilityPrivateInfo = "";
@@ -197,6 +198,7 @@ namespace Game.Poker
             {
                 int actor = AllCpu ? CpuRoundActor : HumanSeat;
                 PokerSeat player = seats[actor];
+                player.RaiseLimitAtAction=MaxRaise;player.RaiseAmount=amount;
                 Pay(player, amount);
                 int callers = 0;
 
@@ -302,7 +304,11 @@ namespace Game.Poker
                 seat.EntryFee = 0;
                 seat.Folded = false;
                 seat.Won = false;
-                seat.ExchangeCount = 0;
+                seat.ExchangeCount = seat.ExchangeLimitAtAction = seat.TotalDrawn = seat.RaiseAmount = seat.RaiseLimitAtAction = 0;
+                seat.ExtraDrawImproved=false;
+                seat.BeforeExchangeRank=seat.AfterExchangeRank=PokerHandRank.HighCard;
+                // 前局の役が特殊上がり条件未達の局に持ち越されないよう初期化。
+                seat.FinalRank = PokerHandRank.HighCard;
                 seat.Cards = seat.Active ? new CardData[5] : Array.Empty<CardData>();
             }
 
@@ -362,6 +368,9 @@ namespace Game.Poker
         /// <summary>指定された位置の札を交換する。追加交換は通常交換枚数を変更しない。</summary>
         private void Draw(PokerSeat seat, int[] indices, bool normal = true, int forcedId = -1)
         {
+            var beforeDraw=PokerHandEvaluator.Evaluate(seat.Cards).Rank;
+            if(normal)seat.BeforeExchangeRank=beforeDraw;
+            seat.TotalDrawn+=indices.Length;
             CardData forced = default(CardData);
             if (forcedId >= 0 && !deck.TryTake(forcedId, out forced)) throw new InvalidOperationException("指定札が山札にありません。");
             CardData[] replacements = deck.DrawCards(indices.Length - (forced.IsValid ? 1 : 0));
@@ -370,7 +379,8 @@ namespace Game.Poker
                 discards.Add(seat.Cards[indices[i]]);
                 seat.Cards[indices[i]] = i < replacements.Length ? replacements[i] : forced;
             }
-            if (normal) seat.ExchangeCount = indices.Length;
+            if (normal) {seat.ExchangeCount = indices.Length;seat.AfterExchangeRank=PokerHandEvaluator.Evaluate(seat.Cards).Rank;}
+            else if(indices.Length>0&&PokerHandEvaluator.Evaluate(seat.Cards).Rank>beforeDraw)seat.ExtraDrawImproved=true;
         }
 
         /// <summary>現在追加できる参加料を計算する。</summary>

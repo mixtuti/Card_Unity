@@ -1,3 +1,4 @@
+using Framework.Achievements;
 using System;
 using System.Collections;
 using System.Linq;
@@ -372,7 +373,14 @@ namespace Game.Seven
             }
             else {Sound(passSound,"se.card.pass","se.poker.fold","se.card.select");messageText.text=Name(actor)+"：パス";}
             yield return PresentAbilityNotices();
-            if(match.LastEliminated) yield return Notice(actor,"脱落","パス上限超過・残り札を公開",false);
+            if(match.LastEliminated)
+            {
+                // 脱落の直接原因までは断定せず、参加中に他の席が脱落した回数を記録する。
+                if (!spectator && enableCoinRewards && actor != 0 && !match.Seats[0].Eliminated && !match.Seats[0].Cleared)
+                    AchievementService.Record(rewardId + ":drop:" + match.Round + ":" + actor, AchievementGame.Seven,
+                        AchievementEvent.OpponentDropped, setup.Characters[0].CharacterId, "pass");
+                yield return Notice(actor,"脱落","パス上限超過・残り札を公開",false);
+            }
             if(match.LastCleared) yield return Notice(actor,match.Seats[actor].Rank+"位・上がり！","手札を出し切りました",true);
             CompleteRoundIfNeeded();
             FinishAnimation();
@@ -442,9 +450,13 @@ namespace Game.Seven
         {
             if(rewardSettled||match==null||match.Phase!=SevenPhase.Finished)return;
             rewardSettled=true;
+            var facts=AchievementMatchFacts.Create(match.Round,match.MaxRounds,match.Seats.Select(s=>s.Points).ToArray(),
+                setup.Characters.Select(c=>c.CharacterId).ToArray(),!setup.SevenAbilities&&!setup.SevenBonds,setup.Joker&&setup.SevenTunnel)
+                .Feature("fewPassWin",humanRank==1&&match.PassLimit<=AchievementService.Catalog.SevenFewPassLimit);
+            if(spectator)AchievementMatchFacts.RecordSpectated(rewardId,AchievementGame.Seven,match.Round,facts.Scores,facts.Characters,facts.Winners);
             if(spectator||!enableCoinRewards)
             {
-                rewardMessage=spectator?"CPU観戦・コイン報酬なし":"コイン報酬なし";
+                rewardMessage=spectator?"観戦実績のみ / 通常報酬なし":"コイン報酬なし";
                 return;
             }
             var policy=rewardPolicy;
@@ -453,7 +465,7 @@ namespace Game.Seven
             try
             {
                 int coins=policy.Calculate(humanRank,SevenMatch.SeatCount,match.Round);
-                long balance=CoinWallet.Claim(rewardId,coins,setup.Characters[0].CharacterId,humanRank,match.Round,match.Seats[0].Points);
+                long balance=CoinWallet.Claim(rewardId,coins,setup.Characters[0].CharacterId,humanRank,match.Round,match.Seats[0].Points, AchievementGame.Seven, facts);
                 // Easy Saveが正常終了してからのみ獲得演出に渡す。
                 resultCoins=coins;resultBalance=balance;resultSaved=true;rewardMessage="";
             }

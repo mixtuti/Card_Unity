@@ -1,3 +1,4 @@
+using Framework.Achievements;
 using System;
 using System.Collections;
 using System.Linq;
@@ -95,6 +96,38 @@ namespace Game.Seven
             if(match.Phase!=SevenPhase.RoundResult)return;
             Sound(roundEndSound,"se.poker.showdown","se.poker.reveal");
             messageText.text="局終了 / "+string.Join("　",Enumerable.Range(0,5).OrderBy(i=>match.Seats[i].Rank).Select(i=>match.Seats[i].Rank+"位 "+Name(i)));
+            if(spectator)
+                AchievementMatchFacts.RecordSpectatedRound(rewardId,AchievementGame.Seven,match.Round,
+                    match.Seats.Count(s=>s.Eliminated)>=4?"allOthersOut":null);
+            if(!spectator&&enableCoinRewards)
+            {
+                var h=match.Seats[0];var batch=new AchievementRoundBatch(rewardId,AchievementGame.Seven,setup.Characters[0].CharacterId,match.Round,match.MaxRounds,h.Rank==1);
+                batch.BeforeScores=match.RoundStartScores;
+                batch.Feature("lastPlace",h.Rank==SevenMatch.SeatCount);
+                batch.Feature("gateWin",h.Rank==1&&h.Cleared&&(match.HumanLastPlacementRank==6||match.HumanLastPlacementRank==8));
+                batch.FeatureCount("edge",match.HumanEdgePlacements);
+                batch.Feature("allOthersOut",!h.Eliminated&&match.Seats.Count(s=>s.Eliminated)==SevenMatch.SeatCount-1);
+                batch.Feature("noPlaceLoss",h.Eliminated&&match.HumanPlacements==0);
+                batch.Feature("oneLeftLoss",h.Eliminated&&match.HumanRemainingAtElimination==1);
+                batch.Feature("gateLoss",h.Eliminated&&match.HumanGateAtElimination);
+                batch.Feature("jokerLoss",h.Eliminated&&match.HumanJokerAtElimination);
+                batch.FeatureCount("pass",match.HumanPassActions);
+                batch.Feature("leftLast",h.Rank==SevenMatch.SeatCount&&match.Seats.Where(s=>s!=h).All(s=>s.Cleared));
+                var currentRule=match.AbilityRule(0);
+                if(currentRule!=null)batch.Add(AchievementEvent.CharacterAbilityEffect,currentRule.CharacterId,match.AbilityActivations(0));
+                batch.FeatureCount("jokerPlace",match.HumanJokerPlacements);
+                batch.FeatureCount("jokerReplace",match.HumanJokerReplacements);
+                batch.FeatureCount("tunnel",match.HumanTunnelPlacements);
+                batch.Feature("noPassWin",h.Rank==1&&match.HumanPassActions==0);
+                batch.Feature("lastPassWin",h.Rank==1&&match.PassLimit>0&&h.Passes==match.PassLimit);
+                batch.Feature("jokerReplaceWin",h.Rank==1&&match.HumanJokerReplacements>0);
+                batch.Feature("tunnelWin",h.Rank==1&&match.HumanTunnelPlacements>0);
+                batch.Feature("threeOut",h.Rank==1&&match.Seats.Count(s=>s.Eliminated)>=3);
+                batch.Feature("selfOut",h.Eliminated);
+                batch.Ability("seven",match.AbilityActivations(0),match.AbilityGained(0),match.AbilitySpent(0),match.AbilityRecovered(0));
+                foreach(var b in match.BondStatuses(0))batch.Bond(b.Rule.Id,b.Activations);
+                batch.Commit();
+            }
             if(statistics==null||recordedRound==match.Round)return;recordedRound=match.Round;
             for(int i=0;i<SevenMatch.SeatCount;i++)
             {
