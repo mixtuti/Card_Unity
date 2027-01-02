@@ -1,4 +1,5 @@
 using Framework.Achievements;
+using Framework.Customization;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -34,6 +35,7 @@ namespace Framework.Match
                 throw new InvalidOperationException("コインデータが不正です。");
             if (state.Progress == null) state.Progress = new PlayerProgress();
             state.Progress.Normalize();
+            CustomizationService.MergeLegacy(state.Progress);
             return state;
         }
 
@@ -45,6 +47,7 @@ namespace Framework.Match
             if (state.Balance < 0) throw new InvalidOperationException("コイン残高が不正です。");
             state.Progress.Normalize();
             ES3.Save(Key, JsonUtility.ToJson(state), FilePath);
+            CustomizationService.Invalidate();
             return true;
         }
 

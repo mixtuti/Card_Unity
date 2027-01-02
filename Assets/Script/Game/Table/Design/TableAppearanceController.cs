@@ -19,6 +19,7 @@ namespace Game.Table.Design
     /// 対象のUI参照はシーンの初期化前に設定すること。
     /// </remarks>
     [DisallowMultipleComponent]
+    [DefaultExecutionOrder(-100)]
     public sealed class TableAppearanceController : MonoBehaviour
     {
         /// <summary>
@@ -214,6 +215,7 @@ namespace Game.Table.Design
         /// </summary>
         private void Awake()
         {
+            if (hands == null || hands.Length == 0) hands = GetComponentsInChildren<CardHandView>(true);
             Initialize();
             ApplySavedDesigns();
             ApplyDesigns();
@@ -222,7 +224,15 @@ namespace Game.Table.Design
         /// <summary>保存済みで、所有が確認できるデザインだけを反映する。</summary>
         private void ApplySavedDesigns()
         {
-            if (progressionCatalog == null) return;
+            // 対戦準備と同じカタログを優先する。古いシーンの参照漏れにも対応する。
+            var setup = Game.Match.MatchSetupData.Pending;
+            if (setup != null && setup.ProgressionCatalog != null)
+                progressionCatalog = setup.ProgressionCatalog;
+            if (progressionCatalog == null)
+            {
+                Debug.LogWarning("デザイン復元: CharacterCatalog が未設定です。", this);
+                return;
+            }
             try
             {
                 var progress = CoinWallet.ReadProgress();

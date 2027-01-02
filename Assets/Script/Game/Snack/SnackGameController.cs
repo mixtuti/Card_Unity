@@ -44,6 +44,7 @@ namespace Game.Snack
         [SerializeField] private string selectSoundId = "se.card.select", revealSoundId = "se.card.reveal", winSoundId = "se.poker.round.end";
         [SerializeField, Min(0.05f)] private float cpuThinkSeconds = .55f, resultSeconds = 2f;
         private MatchResultPanel result;
+        private Framework.Customization.MatchStampPanel stampPanel;
         private SceneLoader loader;
         private bool rewardSettled, navigating;
         private string rewardId;
@@ -64,7 +65,7 @@ namespace Game.Snack
             if(appearance!=null){faceDesign=appearance.FaceDesign;backDesign=appearance.BackDesign;boardDesign=appearance.BoardDesign;}
             while (SceneLoader.Instance != null && SceneLoader.Instance.IsLoading) yield return null;
             var audio = AudioManager.Instance;
-            if(audio != null && !audio.PlayBgm(backgroundMusicId)) audio.PlayBgm(fallbackMusicId);
+            if(audio != null && !audio.PlayEquippedMatchBgm() && !audio.PlayBgm(backgroundMusicId)) audio.PlayBgm(fallbackMusicId);
             Restart();
         }
         /// <summary>同じ参加者で新規対戦を開始し、報酬IDを更新する。</summary>
@@ -128,6 +129,7 @@ namespace Game.Snack
             if(root!=null){root.gameObject.SetActive(false);Destroy(root.gameObject);}
             var canvas=GetComponentInChildren<Canvas>();
             var go=new GameObject("Snack UI",typeof(RectTransform),typeof(VerticalLayoutGroup));root=go.transform;root.SetParent(canvas.transform,false);
+            if(stampPanel!=null)root.SetSiblingIndex(Mathf.Max(0,stampPanel.transform.GetSiblingIndex()));
             var rect=(RectTransform)root;rect.anchorMin=Vector2.zero;rect.anchorMax=Vector2.one;rect.offsetMin=new Vector2(24,20);rect.offsetMax=new Vector2(-24,-20);
             var layout=go.GetComponent<VerticalLayoutGroup>();layout.spacing=6;layout.childForceExpandHeight=false;layout.childForceExpandWidth=true;
             var background = canvas.transform.Find("Background");
@@ -139,7 +141,11 @@ namespace Game.Snack
                 bg.color = boardDesign != null ? boardDesign.BackgroundColor : theme != null ? theme.Background : new Color32(28, 50, 40, 255);
                 bg.preserveAspect = boardDesign != null && boardDesign.BackgroundPreserveAspect;
             }
-            Text(root,$"おやつ取り合い     {match.Round}/{match.Rounds}局     配当 {match.Pot}点",30,42);
+            var header=Text(root,$"おやつ取り合い     {match.Round}/{match.Rounds}局     配当 {match.Pot}点",30,42);
+            if(!setup.Spectator&&stampPanel==null)
+                stampPanel=Framework.Customization.MatchStampPanel.Create(this,header,null,
+                    ()=>setup!=null&&!setup.Spectator&&match!=null&&!match.Finished&&!navigating&&!rewardSettled,
+                    ()=>!abilityBusy&&abilityModal==null,Framework.Customization.MatchStampPanel.Layout.Snack);
             // 目標札と結果を中央に配置する。
             var target=Row(138); target.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth=false;Text(target,"目標カード",23,40).GetComponent<LayoutElement>().preferredWidth=280;Card(target,match.Target,false,null,96,134);Text(target,match.Revealed?(match.Winner<0?"持ち越し "+match.Carry+"点":setup.Characters[match.Winner].DisplayName+" +"+match.Award+"点"):"全員選択後に公開",23,40).GetComponent<LayoutElement>().preferredWidth=280;
             var seats=Row(242);
@@ -147,10 +153,11 @@ namespace Game.Snack
                 var panel=new GameObject("Seat "+i,typeof(RectTransform),typeof(Image),typeof(VerticalLayoutGroup),typeof(LayoutElement));panel.transform.SetParent(seats,false);
                 panel.GetComponent<Image>().color=boardDesign!=null?boardDesign.PanelColor:theme!=null?theme.Panel:new Color32(48,75,60,255);panel.GetComponent<Image>().sprite=boardDesign!=null?boardDesign.PanelSprite:null;
                 var pl=panel.GetComponent<VerticalLayoutGroup>();pl.childAlignment=TextAnchor.MiddleCenter;pl.childForceExpandHeight=false;pl.childForceExpandWidth=false;pl.spacing=2; pl.padding=new RectOffset(6,6,6,6);
-                panel.GetComponent<LayoutElement>().flexibleWidth=1;
+                // 子ラベルのpreferredWidthに影響されず、4席の横幅を均等にする。
+                var seatLayout=panel.GetComponent<LayoutElement>();seatLayout.minWidth=0;seatLayout.preferredWidth=0;seatLayout.flexibleWidth=1;
                 var panelImage=panel.GetComponent<Image>();
                 if(panelImage.sprite!=null && panelImage.sprite.border.sqrMagnitude>0)panelImage.type=Image.Type.Sliced;
-                var character=setup.Characters[i];var appearance=character.Appearance;
+                var character=setup.Characters[i];var appearance=character.EquippedAppearance;
                 // 公開後に取り合いで失格した座席のみ赤色にする。救済された札は除外する。
                 bool collided = match.Revealed && match.Collision(i) && !match.IsEligible(i);
                 if (collided)
@@ -173,6 +180,12 @@ namespace Game.Snack
                 var nameLabel = Text(panel.transform,character.DisplayName+"  "+match.Points(i)+"点",19,25);
                 if (match.Revealed && match.Winner == i) nameLabel.color = new Color32(255, 213, 112, 255);
                 else if (collided) nameLabel.color = collisionAccentColor;
+                // 名前欄を席の横幅まで広げる。高さは変えず他の表示を押し出さない。
+                bool showTitle = !setup.Spectator && i == 0;
+                if(showTitle&&stampPanel!=null)stampPanel.SetAnchor((RectTransform)panel.transform);
+                var nameLayout=nameLabel.GetComponent<LayoutElement>();
+                nameLayout.minWidth=0;nameLayout.preferredWidth=0;nameLayout.flexibleWidth=1;
+                Framework.Customization.CustomizationSeatTitle.Present(nameLabel,showTitle);
                 if(match.Revealed)Card(panel.transform,match.RevealedCard(i),false,null,66,92);else if(match.Selected(i))Card(panel.transform,0,true,null,66,92);else Text(panel.transform,"選択中…",18,92);
                 var statusLabel = Text(panel.transform,match.Revealed?(match.Winner==i?"勝利 / 距離 "+match.JudgedDistance(i):!match.IsEligible(i)?(match.Collision(i)?"取り合い":"条件外"):"距離 "+match.JudgedDistance(i)):match.Selected(i)?"選択済み":"残り "+match.Hand(i).Length+"枚",18,25);
                 if (collided) statusLabel.color = collisionAccentColor;
@@ -232,7 +245,7 @@ namespace Game.Snack
             rewardSettled=true;
             var entries=Enumerable.Range(0,4).OrderBy(i=>match.Placement(i)).Select(i=>
             {
-                var c=setup.Characters[i];var a=c.Appearance;
+                var c=setup.Characters[i];var a=c.EquippedAppearance;
                 return new MatchResultEntry(match.Placement(i),c.DisplayName,match.Points(i),a!=null?a.NormalIcon:null,a,!setup.Spectator&&i==0);
             }).ToArray();
             var facts=AchievementMatchFacts.Create(match.Round,match.Rounds,Enumerable.Range(0,SnackMatch.SeatCount).Select(match.Points).ToArray(),

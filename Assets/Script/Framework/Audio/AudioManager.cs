@@ -299,12 +299,24 @@ namespace Framework.Audio
             if (dirty && Time.unscaledTime >= saveAt) SaveSettings();
         }
 
+        /// <summary>装備中の対戦BGMが有効なら再生。未登録時は呼び出し側の既定曲を維持する。</summary>
+        public bool PlayEquippedMatchBgm()
+        {
+            var item=Framework.Customization.CustomizationService.Resolve(Framework.Customization.CustomizationCategory.Bgm,"match");
+            return item!=null&&PlayBgm(item.SoundId);
+        }
+
         /// <summary>シーンに対応するBGMを再生する。未登録の設定曲では前のシーンの曲を止める。</summary>
         public void PlaySceneMusic(Scene scene)
         {
             if (Catalog == null || !scene.IsValid()) return;
             SceneMusic rule = Catalog.FindScene(scene.path, scene.name);
             if (rule == null) { if (Catalog.StopOnUnmappedScene) StopBgm(); return; }
+            if (!string.IsNullOrWhiteSpace(rule.CustomizationScope))
+            {
+                var equipped = Framework.Customization.CustomizationService.Resolve(Framework.Customization.CustomizationCategory.Bgm, rule.CustomizationScope);
+                if (equipped != null && PlayBgm(equipped.SoundId)) return;
+            }
             if (!PlayBgm(rule.SoundId)) StopBgm();
         }
 

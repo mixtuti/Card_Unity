@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Framework.Match;
+using Framework.Customization;
 using Game.Progression;
 using UnityEngine;
 
@@ -31,6 +32,19 @@ namespace Framework.Achievements
                 }
                 return catalog;
             }
+        }
+
+        /// <summary>初回シーン開始時に旧実績を移行する。既存の実績を再通知せず、移行がある場合のみ保存。</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void MigrateOnStartup()
+        {
+            var definitions = Catalog.ValidDefinitions().ToArray();
+            if (!definitions.Any(d => (d.LegacyIds?.Length ?? 0) > 0)) return;
+            try
+            {
+                CoinWallet.TryUpdate(state => AchievementTitleMigration.Apply(state, definitions, CustomizationService.Catalog));
+            }
+            catch (Exception e) { Debug.LogError("旧実績の統合保存失敗: " + e); }
         }
 
         /// <summary>保存済み進捗を取得する。</summary>
@@ -147,9 +161,11 @@ namespace Framework.Achievements
         internal static bool Evaluate(CoinWallet.State state, AchievementCatalog settings, List<Notice> notices)
         {
             var ledger = state.Progress.Achievements;
-            var unlockedIds = new HashSet<string>(ledger.Unlocks.Where(u=>u!=null).Select(u=>u.Id));
             var definitions=settings.ValidDefinitions().ToArray();
-            bool changed=SyncOwned(state,settings);
+            // 旧IDを統合してから解除数や前提実績を判定する。
+            bool changed=AchievementTitleMigration.Apply(state,definitions,CustomizationService.Catalog);
+            var unlockedIds = new HashSet<string>(ledger.Unlocks.Where(u=>u!=null).Select(u=>u.Id));
+            changed|=SyncOwned(state,settings);
             bool unlocked;
             do
             {
@@ -161,17 +177,27 @@ namespace Framework.Achievements
                 if (IsOnline(d.Event)&&!settings.EnableOnlineAchievements)continue;
                 // 登録ミスの報酬は解除もコイン付与もせず保留。修正後に再評価する。
                 if (!TryRewardText(settings, d, out string reward)) continue;
-                long nextBalance = checked(state.Balance + d.Coins);
+                int coins = EffectiveCoins(settings, d);
+                long nextBalance = checked(state.Balance + coins);
                 switch (d.RewardKind)
                 {
                     case AchievementRewardKind.Character: AddUnique(state.Progress.CharacterIds, d.RewardId); break;
                     case AchievementRewardKind.Face:
                     case AchievementRewardKind.Back:
                     case AchievementRewardKind.Board: AddUnique(state.Progress.DesignIds, d.RewardKind + ":" + d.RewardId); break;
-                    case AchievementRewardKind.Costume: AddUnique(ledger.CostumeIds, d.RewardId); break;
+                    case AchievementRewardKind.Costume:
+                        AddUnique(ledger.CostumeIds, d.RewardId);
+                        if(CustomizationService.Catalog?.Find(d.RewardId)?.Category==CustomizationCategory.Costume)
+                            AddUnique(state.Progress.Customization.Owned,d.RewardId);
+                        break;
+                    case AchievementRewardKind.Title:
+                        foreach (string id in d.TitleRewardIds()) AddUnique(state.Progress.Customization.Owned,id);
+                        break;
+                    case AchievementRewardKind.Bgm:
+                    case AchievementRewardKind.Stamp: AddUnique(state.Progress.Customization.Owned,d.RewardId); break;
                 }
                 state.Balance = nextBalance;
-                var unlock = new AchievementUnlock { Id = d.Id, Coins = d.Coins,
+                var unlock = new AchievementUnlock { Id = d.Id, Coins = coins,
                     UnlockedUtc = DateTime.UtcNow.ToString("o"), RewardText = reward };
                 ledger.Unlocks.Add(unlock);
                 unlockedIds.Add(d.Id);
@@ -204,7 +230,28 @@ namespace Framework.Achievements
             }
             Set(AchievementEvent.OwnedCardDesigns,p.DesignIds.Where(x=>x!=null&&(x.StartsWith("Face:",StringComparison.Ordinal)||x.StartsWith("Back:",StringComparison.Ordinal))).Distinct().Count());
             Set(AchievementEvent.OwnedBoards,p.DesignIds.Where(x=>x!=null&&x.StartsWith("Board:",StringComparison.Ordinal)).Distinct().Count());
-            Set(AchievementEvent.OwnedCostumes,ledger.CostumeIds.Where(x=>!string.IsNullOrEmpty(x)).Distinct().Count());
+            var custom=CustomizationService.Catalog;
+            var items=(custom?.Items??Array.Empty<CustomizationItemData>()).Where(x=>x!=null&&custom.Find(x.Id)==x).ToArray();
+            Set(AchievementEvent.StampUsed,p.Customization.StampUses);
+            Set(AchievementEvent.DistinctStampsUsed,items.Where(x=>x.Category==CustomizationCategory.Stamp&&p.Customization.UsedIds.Contains(x.Id)).Select(x=>x.Id).Distinct().Count());
+            Set(AchievementEvent.OwnedCostumes,ledger.CostumeIds.Concat(items.Where(x=>x.Category==CustomizationCategory.Costume&&CustomizationService.IsOwned(p.Customization,x)).Select(x=>x.Id)).Where(x=>!string.IsNullOrEmpty(x)).Distinct().Count());
+            void SetDetail(AchievementEvent e,string detail,long n)
+            {
+                if(ReadCounter(ledger,e,AchievementGame.Any,detail)==n)return;
+                SetCounter(ledger,e,AchievementGame.Any,detail,n);changed=true;
+            }
+            foreach(string category in new[]{"Face","Back","Board","Costume","Bgm","Title","Stamp"})
+            {
+                var owned=category=="Face"||category=="Back"||category=="Board"
+                    ? p.DesignIds.Where(x=>x!=null&&x.StartsWith(category+":",StringComparison.Ordinal)).Select(x=>x.Substring(category.Length+1))
+                    : items.Where(x=>x.Category.ToString()==category&&CustomizationService.IsOwned(p.Customization,x)).Select(x=>x.Id);
+                if(category=="Costume")owned=owned.Concat(ledger.CostumeIds.Where(x=>!string.IsNullOrEmpty(x)));
+                SetDetail(AchievementEvent.CustomizationOwned,category,owned.Distinct().Count());
+                SetDetail(AchievementEvent.CustomizationDistinctEquipped,category,p.Customization.EquippedKeys.Where(x=>x!=null&&x.StartsWith(category+":",StringComparison.Ordinal)).Distinct().Count());
+            }
+            // 季節に関係なく、登録された排出候補の所有状況を同じセーブへ反映する。
+            if (settings.Characters != null)
+                changed |= GachaCollectionAchievements.Sync(settings.Characters, p);
             return changed;
         }
 
@@ -224,18 +271,47 @@ namespace Framework.Achievements
         private static void AddUnique(List<string> list, string id) { if (!list.Contains(id)) list.Add(id); }
 
         /// <summary>報酬の参照を検証する。既存デザイン一覧に登録済みの実アセットだけを使用する。</summary>
+        /// <summary>称号報酬を優先する場合の実際のコイン報酬を取得する。</summary>
+        public static int EffectiveCoins(AchievementCatalog settings, AchievementDefinition d)
+        {
+            // 統合済みの実績では設定にかかわらず称号のみを新規付与する。
+            if (d.RewardKind == AchievementRewardKind.Title && (d.LegacyIds?.Length ?? 0) > 0) return 0;
+            if (!settings.PreferTitleReward) return d.Coins;
+            if (d.RewardKind == AchievementRewardKind.Title) return 0;
+            if (d.RewardKind != AchievementRewardKind.None) return d.Coins;
+            foreach (var linked in settings.ValidDefinitions())
+            {
+                if (linked.RewardKind != AchievementRewardKind.Title || linked.Event != AchievementEvent.RequiredAchievements ||
+                    linked.RequiredIds == null || linked.RequiredIds.Length != 1 || linked.RequiredIds[0] != d.Id) continue;
+                var item = CustomizationService.Catalog?.Find(linked.RewardId);
+                if (item != null && item.Category == CustomizationCategory.Title) return 0;
+            }
+            return d.Coins;
+        }
+
         public static bool TryRewardText(AchievementCatalog settings, AchievementDefinition d, out string text)
         {
-            text = d.Coins > 0 ? "+" + d.Coins + " コイン" : "";
+            int coins = EffectiveCoins(settings, d);
+            text = coins > 0 ? "+" + coins + " コイン" : "";
             if (d.RewardKind == AchievementRewardKind.None)
             {
-                if (string.IsNullOrEmpty(text)) text = "称号";
+                if (string.IsNullOrEmpty(text)) text = "";
                 return true;
             }
             if (string.IsNullOrWhiteSpace(d.RewardId)) return false;
             string label;
             if (d.RewardKind == AchievementRewardKind.Costume)
                 label = "衣装：" + (string.IsNullOrEmpty(d.RewardLabel) ? d.RewardId : d.RewardLabel);
+            else if (d.RewardKind == AchievementRewardKind.Title)
+            {
+                if (!AchievementTitleMigration.TryTitleText(d, CustomizationService.Catalog, out label)) return false;
+            }
+            else if(d.RewardKind==AchievementRewardKind.Bgm||d.RewardKind==AchievementRewardKind.Stamp)
+            {
+                var item=CustomizationService.Catalog?.Find(d.RewardId);
+                if(item==null||item.Category.ToString()!=d.RewardKind.ToString())return false;
+                label=CustomizationService.CategoryName(item.Category)+"："+item.DisplayName;
+            }
             else
             {
                 if (settings.Characters == null) return false;

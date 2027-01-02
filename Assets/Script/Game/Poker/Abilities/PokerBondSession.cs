@@ -72,6 +72,9 @@ namespace Game.Poker.Abilities
             }
         }
 
+        /// <summary>現在の連携の設定だけを説明用に取得する。</summary>
+        internal PokerBondRule DisplayRule(string id) => states.Find(x=>"bond:"+x.Rule.BondId==id)?.Rule.Copy();
+
         /// <summary>連携の実際の発動を通知する。</summary>
         private void Publish(State state, int round, string detail)
         {

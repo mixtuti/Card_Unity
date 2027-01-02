@@ -153,13 +153,19 @@ namespace Game.SevenBridge
         {
             if(match==null||busy||navigating||ModalOpen||AudioSettingsPanel.IsOpen)return;
             var r=match.Rule(actor);
-            string body=r==null?"固有能力なし":r.Name+"\n"+match.AbilityStatus(actor)+"\n"+r.Description;
+            string body="<b>【固有能力】</b>\n"+(r==null?"固有能力なし":r.Name+"\n"+match.AbilityStatus(actor)+"\n"+r.Description)+"\n\n<b>【連携能力】</b>";
+            if(match.Bonds(actor).Count==0)body+="\n有効な連携なし";
             foreach(var b in match.Bonds(actor))
                 body+="\n\n"+b.Rule.Name+" / "+Name(b.Partner)+" / 残り "+b.Remaining+"回\n"+b.Rule.Description;
             // 視点を切り替えてもCPUの非公開情報は開示しない。
             if(!Spectator&&actor==0&&!string.IsNullOrEmpty(match.PrivateIntel(actor)))
                 body+="\n\n自分だけの確認情報：\n"+match.PrivateIntel(actor);
-            OpenModal(Name(actor)+" / 能力情報",body,Array.Empty<BridgeAbilityOption>(),null,true);
+            var overlay=AbilityDetailLayout.Modal(transform,"BridgeAbilityInfo",out var panel);
+            abilityModal=overlay.gameObject;
+            AbilityDetailLayout.Heading(panel,roundText.font,Name(actor)+" / 能力情報");
+            AbilityDetailLayout.ScrollText(panel,roundText.font,body,28,new Vector2(.035f,.145f),new Vector2(.965f,.865f),out _);
+            var close=AbilityDetailLayout.Button(panel,roundText.font,"閉じる",new Vector2(.65f,.025f),new Vector2(.95f,.115f),()=>CloseModal(true));
+            RefreshSelection();Canvas.ForceUpdateCanvases();AbilityDetailLayout.Focus(overlay,close);
         }
         private static RectTransform AbilityRect(string name,Transform parent,Vector2 min,Vector2 max)
         {
@@ -235,12 +241,12 @@ namespace Game.SevenBridge
                 if(!showAbilityCutins)continue;
                 if(ResolveBridgeCutin())
                 {
-                    cutinPlayer.Enqueue(new AbilityCutinRequest(n,Name(n.ActorSeat),actor.Appearance!=null?actor.Appearance.NormalIcon:null,
-                        partner!=null?Name(n.PartnerSeat):"",partner!=null&&partner.Appearance!=null?partner.Appearance.NormalIcon:null,
+                    cutinPlayer.Enqueue(new AbilityCutinRequest(n,Name(n.ActorSeat),actor.EquippedAppearance!=null?actor.EquippedAppearance.NormalIcon:null,
+                        partner!=null?Name(n.PartnerSeat):"",partner!=null&&partner.EquippedAppearance!=null?partner.EquippedAppearance.NormalIcon:null,
                         actor.CharacterId,partner!=null?partner.CharacterId:"",categoryOverride:category,soundOverride:AbilityClip(sound),
                         holdOverride:Duration(abilityHoldSeconds),actorBlackened:match.IsBlackened(n.ActorSeat),
-                        partnerBlackened:n.IsBond&&match.IsBlackened(n.PartnerSeat),actorAppearance:actor.Appearance,
-                        partnerAppearance:partner!=null?partner.Appearance:null));
+                        partnerBlackened:n.IsBond&&match.IsBlackened(n.PartnerSeat),actorAppearance:actor.EquippedAppearance,
+                        partnerAppearance:partner!=null?partner.EquippedAppearance:null));
                     while(cutinPlayer!=null&&cutinPlayer.IsPlaying)yield return null;
                 }
                 else

@@ -16,7 +16,7 @@ namespace Framework.Achievements
         CharacterGameWins = 46, CharacterGameAbilities = 47, CharacterAbilitySuccess = 48,
         OnlineMatch = 49, OnlineWin = 50, OnlineFeature = 51, OnlineStreak = 52, DistinctOnlineGames = 53,
         DistinctBondGames = 54, CharacterAbilityPoints = 55, CharacterOpponentLoss = 56,
-        CharacterAbilityEffect = 57, DistinctGamesWithCharacter = 58, CharacterResourcePeak = 59
+        CharacterAbilityEffect = 57, DistinctGamesWithCharacter = 58, CharacterResourcePeak = 59, CustomizationOwned = 60, CustomizationChanged = 61, CustomizationDistinctEquipped = 62, StampUsed = 63, DistinctStampsUsed = 64, GachaCollection = 65, GachaDrawFeature = 66
     }
 
     /// <summary>一覧の分類。既存実績はAutoのまま分類を推定する。</summary>
@@ -25,7 +25,7 @@ namespace Framework.Achievements
     public enum AchievementRarity { Bronze, Silver, Gold, Platinum, Legend }
 
     /// <summary>コインとは別に付与できる所有権の種別。</summary>
-    public enum AchievementRewardKind { None, Character, Face, Back, Board, Costume }
+    public enum AchievementRewardKind { None, Character, Face, Back, Board, Costume, Bgm, Title, Stamp }
 
     /// <summary>イベントをゲーム・キャラクター・詳細別に集計した保存用カウンター。</summary>
     [Serializable]

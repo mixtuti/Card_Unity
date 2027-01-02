@@ -14,6 +14,9 @@ namespace Game.Table.UI
     [DisallowMultipleComponent]
     public sealed class PlayerSeatView : MonoBehaviour
     {
+        /// <summary>実プレイヤーの称号を名前欄に表示する。</summary>
+        public void PresentLocalTitle(bool localPlayer) => Framework.Customization.CustomizationSeatTitle.Present(nameLabel,localPlayer);
+
         /// <summary>表示名。Inspectorで変更できる。</summary>
         [Header("プレイヤー情報")]
         [SerializeField]

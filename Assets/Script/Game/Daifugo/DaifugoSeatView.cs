@@ -11,6 +11,9 @@ namespace Game.Daifugo
     /// <summary>各席の名前・アイコン・順位・残り枚数を表示する。手札の実データは受け取らない。</summary>
     public sealed class DaifugoSeatView : MonoBehaviour
     {
+        /// <summary>実プレイヤーの称号を名前欄に表示する。</summary>
+        public void PresentLocalTitle(bool localPlayer) => Framework.Customization.CustomizationSeatTitle.Present(playerName,localPlayer);
+
         [Header("表示参照")]
         [SerializeField] private Image icon;
         [SerializeField] private TMP_Text playerName;
@@ -75,7 +78,7 @@ namespace Game.Daifugo
         {
             StopFinishPulse();
             playerName.text = name;
-            style = character != null ? character.Appearance : null;
+            style = character != null ? character.EquippedAppearance : null;
             if (portrait == null && icon != null) portrait = CircularCutinPortrait.Create(icon);
             if (portrait != null) portrait.Apply(style != null ? style.NormalIcon : null,
                 style != null ? style.PrimaryColor : defaultAccent, iconFrameWidth, style);

@@ -26,8 +26,8 @@ namespace Game.Poker
             {
                 var character = setup.Characters[i];
                 seatAbilities[i] = character.PokerAbility;
-                selectedAppearances[i] = character.Appearance;
-                seats[i].SetIdentity(character.DisplayName, character.Appearance != null ? character.Appearance.NormalIcon : null);
+                selectedAppearances[i] = character.EquippedAppearance;
+                seats[i].SetIdentity(character.DisplayName, character.EquippedAppearance != null ? character.EquippedAppearance.NormalIcon : null);
             }
         }
     }

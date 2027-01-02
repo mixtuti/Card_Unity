@@ -50,7 +50,7 @@ namespace Game.Seven
 #endif
         }
         private void PlaySevenBgm()
-        {var audio=AudioManager.Instance;if(audio!=null&&!audio.PlayBgm(sevenBgm))audio.PlayBgm(fallbackBgm);}
+        {var audio=AudioManager.Instance;if(audio!=null&&!audio.PlayEquippedMatchBgm()&&!audio.PlayBgm(sevenBgm))audio.PlayBgm(fallbackBgm);}
         private static AudioClip ClipFor(params string[] ids)
         {
             var cat=AudioManager.Instance?.Catalog;if(cat==null)return null;
@@ -79,12 +79,12 @@ namespace Game.Seven
             marker.gameObject.SetActive(visible);
         }
         private Sprite TwinIcon(int seat)=>setup.SevenAbilities&&setup.Characters[seat].CharacterId=="kingin"?
-            (match.Round%2==1?goldTwinIcon:silverTwinIcon):null;
+            Framework.Customization.CustomizationAppearance.TwinIcon("kingin",match.Round%2==1,match.Round%2==1?goldTwinIcon:silverTwinIcon):null;
         private string TwinSuffix(int seat)=>setup.SevenAbilities&&setup.Characters[seat].CharacterId=="kingin"?
             (match.Round%2==1?"（金角）":"（银角）"):"";
         private Sprite Face(int seat)
         {
-            var style=setup.Characters[seat].Appearance;
+            var style=setup.Characters[seat].EquippedAppearance;
             return TwinIcon(seat)??(style!=null?(match.Blackened(seat)&&style.BlackenedIcon!=null?style.BlackenedIcon:style.NormalIcon):null);
         }
         private void BeginAbilityTracking()
@@ -164,7 +164,7 @@ namespace Game.Seven
                         actor.CharacterId,partner!=null?partner.CharacterId:"",categoryOverride:category,
                         soundOverride:ClipFor(sound,n.Partner>=0?"se.cutin.bond":"se.cutin.ability"),holdOverride:cutinHoldSeconds,
                         actorBlackened:match.Blackened(n.Seat),partnerBlackened:partner!=null&&match.Blackened(n.Partner),
-                        actorAppearance:actor.Appearance,partnerAppearance:partner!=null?partner.Appearance:null));
+                        actorAppearance:actor.EquippedAppearance,partnerAppearance:partner!=null?partner.EquippedAppearance:null));
                     while(cutinPlayer.IsPlaying)yield return null;
                 }
                 else {Sound(sound,"se.cutin.ability");if(cutinHoldSeconds>0)yield return new WaitForSecondsRealtime(cutinHoldSeconds);}
@@ -187,21 +187,17 @@ namespace Game.Seven
         {
             if(busy||navigating||match==null||AbilityMenuOpen||AudioSettingsPanel.IsOpen||!setup.SevenAbilities)return;
             var canvas=messageText.GetComponentInParent<Canvas>();if(canvas==null)return;
-            abilityOverlay=Rect(canvas.transform,"SevenAbilityOverlay",0,0,1,1);
-            abilityOverlay.SetAsLastSibling();abilityOverlay.gameObject.AddComponent<Image>().color=new Color(0,0,0,.67f);
-            var panel=Rect(abilityOverlay,"Panel",.12f,.12f,.88f,.88f);panel.gameObject.AddComponent<Image>().color=skillPanelColor;
+            abilityOverlay=AbilityDetailLayout.Modal(canvas.transform,"SevenAbilityOverlay",out var panel);
             var r=match.AbilityRule(seat);
-            Text(panel,"Title",Name(seat)+TwinSuffix(seat)+" / "+(r!=null?r.DisplayName:"能力なし"),.035f,.865f,.965f,.98f,38);
-            Text(panel,"Status",match.AbilityStatus(seat),.035f,.78f,.965f,.86f,27);
-            Text(panel,"Description",r!=null?r.Description:"固有能力はありません。",.05f,.62f,.95f,.78f,29);
+            AbilityDetailLayout.Heading(panel,messageText.font,Name(seat)+TwinSuffix(seat)+" / 能力情報");
+            string body=r!=null?"<b>【固有能力】 "+r.DisplayName+"</b>\n"+match.AbilityStatus(seat)+"\n"+r.Description:"固有能力なし";
             var bonds=match.BondStatuses(seat);
-            string bondText=bonds.Length==0?"有効な連携なし":string.Join("\n",bonds.Select(b=>b.Rule.DisplayName+" / "+Name(b.Partner)+" / 残り "+b.Remaining+"回\n"+b.Rule.Description));
-            Text(panel,"Bonds",bondText,.04f,.365f,.96f,.62f,25);
-            // 人間の手札確認は本人のみ。観戦ではCPUの確認内容を公開しない。
+            body+="\n\n<b>【連携能力】</b>\n"+(bonds.Length==0?"有効な連携なし":string.Join("\n\n",bonds.Select(b=>b.Rule.DisplayName+" / "+Name(b.Partner)+" / 残り "+b.Remaining+"回\n"+b.Rule.Description)));
             bool own=!spectator&&seat==0;string intel=own?match.PrivateReport(0):"";
             var options=own&&match.Turn==seat?match.AbilityOptions(seat):Array.Empty<SevenAbilityOption>();
-            if(!string.IsNullOrEmpty(intel))Text(panel,"PrivateIntel","自分だけの確認結果："+intel,.035f,.295f,.965f,.365f,26);
-            if(options.Count==0)Text(panel,"Guide",own?"現在任意発動できる能力はありません。":"",.06f,.12f,.94f,.28f,26);
+            if(!string.IsNullOrEmpty(intel))body+="\n\n自分だけの確認結果："+intel;
+            if(own&&options.Count==0)body+="\n\n現在任意発動できる能力はありません。";
+            AbilityDetailLayout.ScrollText(panel,messageText.font,body,28,new Vector2(.035f,options.Count==0?.145f:.34f),new Vector2(.965f,.865f),out _);
             Button first=null;int cols=options.Count>6?4:options.Count>1?2:1,rows=Mathf.Max(1,Mathf.CeilToInt(options.Count/(float)cols));
             for(int i=0;i<options.Count;i++)
             {
@@ -210,8 +206,8 @@ namespace Game.Seven
                     ()=>{CloseAbilityMenu(false);StartCoroutine(ResolveAbility(seat,o));});
                 if(first==null)first=b;
             }
-            var close=ButtonAt(panel,"Close","閉じる",.35f,.015f,.65f,.075f,()=>CloseAbilityMenu(true));
-            RefreshButtons();EventSystem.current?.SetSelectedGameObject((first??close).gameObject);
+            var close=AbilityDetailLayout.Button(panel,messageText.font,"閉じる",new Vector2(.65f,.015f),new Vector2(.95f,.075f),()=>CloseAbilityMenu(true));
+            RefreshButtons();Canvas.ForceUpdateCanvases();AbilityDetailLayout.Focus(abilityOverlay,first??close);
         }
         private void CloseAbilityMenu(bool refresh)
         {

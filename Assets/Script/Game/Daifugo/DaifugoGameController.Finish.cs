@@ -32,7 +32,7 @@ namespace Game.Daifugo
                 int rank = match.Seats[seat].Rank;
                 bool first = rank == 1;
                 var identity = identities[seat];
-                var style = identity != null ? identity.Appearance : null;
+                var style = identity != null ? identity.EquippedAppearance : null;
                 float hold = first ? firstFinishHoldSeconds : otherFinishHoldSeconds;
                 Color color = first ? firstFinishColor : rank == 2 ? secondFinishColor : otherFinishColor;
                 string soundId = first ? firstFinishSoundId : otherFinishSoundId;

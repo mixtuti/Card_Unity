@@ -18,6 +18,10 @@ namespace Framework.Achievements.UI
         private Canvas canvas;
         private RectTransform rows;
         private TMP_FontAsset font;
+        private RectTransform totalTrack;
+        private TMP_Text raritySummary;
+        private string search = "";
+        private TMP_InputField searchInput;
         private TMP_Text summary, filterLabel, gameLabel, pageLabel, categoryLabel, rarityLabel, characterLabel, sortLabel;
         private Button close, prev, next;
         private AchievementGame game = AchievementGame.Any;
@@ -52,22 +56,36 @@ namespace Framework.Achievements.UI
             AchievementUi.Image(root,new Color32(0,0,0,195),true);
             var box = AchievementUi.Rect(root,"Window",new Vector2(.08f,.055f),new Vector2(.92f,.945f),Vector2.zero,Vector2.zero);
             AchievementUi.Image(box,AchievementUi.Background,true);
-            var top = Area(box,"Header",.03f,.87f,.97f,.98f);
+            var top = Area(box,"Header",.03f,.90f,.97f,.99f);
             AchievementUi.Label(Area(top,"Title",0,0,.25f,1),"実績",52,font,AchievementUi.Gold);
-            summary = AchievementUi.Label(Area(top,"Summary",.25f,0,.79f,1),"",24,font,AchievementUi.Text);
+            summary = AchievementUi.Label(Area(top,"Summary",.25f,0,.765f,1),"",24,font,AchievementUi.Text);
             close = MakeButton(Area(top,"Close",.82f,.15f,1,.85f),"閉じる",Close,out _);
-            MakeButton(Area(box,"Filter",.03f,.79f,.23f,.86f),"",() => { filter = (filter+1)%4; page=0; Refresh(); },out filterLabel);
-            MakeButton(Area(box,"GameFilter",.24f,.79f,.51f,.86f),"",() => { game = (AchievementGame)(((int)game+1)%7); page=0; Refresh(); },out gameLabel);
-            MakeButton(Area(box,"CategoryFilter",.52f,.79f,.73f,.86f),"",() => { categoryFilter=(categoryFilter+1)%Categories.Length; page=0; Refresh(); },out categoryLabel);
-            MakeButton(Area(box,"RarityFilter",.74f,.79f,.97f,.86f),"",() => { rarityFilter=(rarityFilter+1)%6; page=0; Refresh(); },out rarityLabel);
-            MakeButton(Area(box,"CharacterPrev",.03f,.705f,.10f,.775f),"◀",() => MoveCharacter(-1),out _);
-            MakeButton(Area(box,"CharacterFilter",.11f,.705f,.40f,.775f),"",() => MoveCharacter(1),out characterLabel);
-            MakeButton(Area(box,"CharacterNext",.41f,.705f,.48f,.775f),"▶",() => MoveCharacter(1),out _);
-            MakeButton(Area(box,"Sort",.50f,.705f,.75f,.775f),"",() => {sort=(sort+1)%3;page=0;Refresh();},out sortLabel);
-            MakeButton(Area(box,"Reset",.76f,.705f,.97f,.775f),"絞り込み解除",() => {filter=page=categoryFilter=rarityFilter=characterIndex=sort=0;game=AchievementGame.Any;Refresh();},out _);
-            rows = Area(box,"Rows",.03f,.12f,.97f,.69f);
+            totalTrack = Area(box,"TotalProgress",.03f,.875f,.97f,.895f);
+            AchievementUi.Image(totalTrack,AchievementUi.Panel);
+            raritySummary = AchievementUi.Label(Area(box,"RaritySummary",.03f,.84f,.97f,.875f),"",23,font,AchievementUi.Gold,TextAlignmentOptions.Center);
+            MakeButton(Area(box,"Filter",.03f,.765f,.23f,.835f),"",() => { filter = (filter+1)%4; page=0; Refresh(); },out filterLabel);
+            MakeButton(Area(box,"GameFilter",.24f,.765f,.51f,.835f),"",() => { game = (AchievementGame)(((int)game+1)%7); page=0; Refresh(); },out gameLabel);
+            MakeButton(Area(box,"CategoryFilter",.52f,.765f,.73f,.835f),"",() => { categoryFilter=(categoryFilter+1)%Categories.Length; page=0; Refresh(); },out categoryLabel);
+            MakeButton(Area(box,"RarityFilter",.74f,.765f,.97f,.835f),"",() => { rarityFilter=(rarityFilter+1)%6; page=0; Refresh(); },out rarityLabel);
+            MakeButton(Area(box,"CharacterPrev",.03f,.69f,.10f,.755f),"◀",() => MoveCharacter(-1),out _);
+            MakeButton(Area(box,"CharacterFilter",.11f,.69f,.40f,.755f),"",() => MoveCharacter(1),out characterLabel);
+            MakeButton(Area(box,"CharacterNext",.41f,.69f,.48f,.755f),"▶",() => MoveCharacter(1),out _);
+            MakeButton(Area(box,"Sort",.50f,.69f,.75f,.755f),"",() => {sort=(sort+1)%5;page=0;Refresh();},out sortLabel);
+            MakeButton(Area(box,"Reset",.76f,.69f,.97f,.755f),"絞り込み解除",() => {filter=page=categoryFilter=rarityFilter=characterIndex=sort=0;search="";searchInput.SetTextWithoutNotify("");game=AchievementGame.Any;Refresh();},out _);
+            var searchRect = Area(box,"Search",.03f,.615f,.97f,.68f);
+            AchievementUi.Image(searchRect,AchievementUi.Panel,true);
+            searchInput = searchRect.gameObject.AddComponent<TMP_InputField>();
+            var viewport = Area(searchRect,"Viewport",.02f,.05f,.98f,.95f);
+            viewport.gameObject.AddComponent<RectMask2D>();
+            var value = AchievementUi.Label(AchievementUi.Fill(viewport,"Value"),"",26,font,AchievementUi.Text);
+            var hint = AchievementUi.Label(AchievementUi.Fill(viewport,"Hint"),"実績名・条件を検索",24,font,AchievementUi.Gold);
+            searchInput.textViewport = viewport;
+            searchInput.textComponent = value;
+            searchInput.placeholder = hint;
+            searchInput.onValueChanged.AddListener(v => { search=v; page=0; Refresh(); });
+            rows = Area(box,"Rows",.03f,.12f,.97f,.605f);
             prev = MakeButton(Area(box,"Previous",.03f,.025f,.21f,.095f),"前へ",() => { page--; Refresh(); },out _);
-            next = MakeButton(Area(box,"Next",.79f,.025f,.97f,.095f),"次へ",() => { page++; Refresh(); },out _);
+            next = MakeButton(Area(box,"Next",.765f,.025f,.97f,.095f),"次へ",() => { page++; Refresh(); },out _);
             pageLabel = AchievementUi.Label(Area(box,"Page",.25f,.025f,.75f,.095f),"",29,font,AchievementUi.Text,TextAlignmentOptions.Center);
             Refresh();
             if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(close.gameObject);
@@ -106,7 +124,12 @@ namespace Framework.Achievements.UI
                 var unlockedIds = new HashSet<string>(ledger.Unlocks.Where(x=>x!=null).Select(x=>x.Id));
                 int pending=all.Count(d=>AchievementService.IsOnline(d.Event)&&!settings.EnableOnlineAchievements&&!unlockedIds.Contains(d.Id));
                 int unlocked=all.Count(d=>unlockedIds.Contains(d.Id));
-                summary.text=unlocked+" / "+(all.Length-pending)+" 解除済み"+(pending>0?"　通信準備 "+pending:"");
+                int total = all.Length-pending;
+                float rate = total == 0 ? 0 : unlocked/(float)total;
+                summary.text=unlocked+" / "+total+" 解除済み  "+rate.ToString("P1");
+                foreach (Transform child in totalTrack) { child.gameObject.SetActive(false); Destroy(child.gameObject); }
+                if(rate>0) AchievementUi.Image(Area(totalTrack,"Fill",0,0,rate,1),AchievementUi.Gold);
+                raritySummary.text=string.Join("     ",Enumerable.Range(0,5).Select(r=>AchievementCatalog.RarityName((AchievementRarity)r)+" "+all.Count(d=>(int)d.Rarity==r&&unlockedIds.Contains(d.Id))));
                 filterLabel.text=filter==0?"表示：すべて":filter==1?"表示：解除済":filter==2?"表示：未解除":"表示：挑戦可能";
                 gameLabel.text="ゲーム："+(game==AchievementGame.Any?"すべて":AchievementCatalog.GameName(game));
                 categoryLabel.text=Categories[categoryFilter];
@@ -115,7 +138,7 @@ namespace Framework.Achievements.UI
                 characterIndex=Mathf.Clamp(characterIndex,0,chars?.Count??0);
                 string characterId=characterIndex==0?"":chars[characterIndex-1].CharacterId;
                 characterLabel.text="キャラ："+(characterIndex==0?"すべて":chars[characterIndex-1].DisplayName);
-                sortLabel.text=sort==0?"順序：登録順":sort==1?"順序：レア度":"順序：達成率";
+                sortLabel.text=sort==0?"順序：登録順":sort==1?"順序：レア度":sort==2?"順序：達成率":sort==3?"順序：解除日時":"順序：名称";
                 var query=all.Where(d=>(categoryFilter==0||(categoryFilter==12?d.HiddenUntilUnlocked:Category(d)==categoryFilter))&&
                     (rarityFilter==0||(int)d.Rarity==rarityFilter-1)&&(game==AchievementGame.Any||d.Game==game)&&
                     (string.IsNullOrEmpty(characterId)||d.CharacterId==characterId)&&
@@ -123,6 +146,9 @@ namespace Framework.Achievements.UI
                         filter==3&&!unlockedIds.Contains(d.Id)&&(!AchievementService.IsOnline(d.Event)||settings.EnableOnlineAchievements)));
                 if(sort==1)query=query.OrderByDescending(d=>d.HiddenUntilUnlocked&&!unlockedIds.Contains(d.Id)?-1:(int)d.Rarity);
                 if(sort==2)query=query.OrderByDescending(d=>d.HiddenUntilUnlocked&&!unlockedIds.Contains(d.Id)?0:Math.Min(1,AchievementService.Count(ledger,d)/(double)d.Target));
+                if(!string.IsNullOrWhiteSpace(search)) query=query.Where(d=>(!d.HiddenUntilUnlocked||unlockedIds.Contains(d.Id))&&((d.Title??"").IndexOf(search,StringComparison.OrdinalIgnoreCase)>=0||(d.Description??"").IndexOf(search,StringComparison.OrdinalIgnoreCase)>=0));
+                if(sort==3) query=query.OrderByDescending(d=>ledger.Unlocks.Find(u=>u!=null&&u.Id==d.Id)?.UnlockedUtc??"");
+                if(sort==4) query=query.OrderBy(d=>d.HiddenUntilUnlocked&&!unlockedIds.Contains(d.Id)?"？？？":d.Title);
                 var items=query.ToArray();
                 int pages = Mathf.Max(1,Mathf.CeilToInt(items.Length/(float)PageSize));
                 page = Mathf.Clamp(page,0,pages-1); prev.interactable=page>0; next.interactable=page+1<pages;
@@ -171,7 +197,7 @@ namespace Framework.Achievements.UI
             bool unlocked=entry!=null,hidden=definition.HiddenUntilUnlocked&&!unlocked;
             var color=unlocked?AchievementUi.RarityColor(definition.Rarity):AchievementUi.Text;
             AchievementUi.Image(row,AchievementUi.Panel);
-            AchievementUi.Image(Area(row,"Accent",0,0,.005f,1),unlocked?AchievementUi.Gold:new Color32(89,107,96,255));
+            AchievementUi.Image(Area(row,"Accent",0,0,.005f,1),hidden?new Color32(89,107,96,255):AchievementUi.RarityColor(definition.Rarity));
             // ほぼ正方形のアイコン欄。元画像の比率を保つ。
             var iconSlot=Area(row,"BadgeSlot",.015f,.13f,.083f,.87f);
             var icon=AchievementUi.Fill(iconSlot,"Badge");
@@ -180,7 +206,7 @@ namespace Framework.Achievements.UI
             AchievementUi.Label(Area(row,"Title",.10f,.57f,.67f,.96f),hidden?"隠し実績":definition.Title,31,font,color);
             AchievementUi.Label(Area(row,"Condition",.10f,.25f,.67f,.57f),hidden?"条件は解除後に表示されます":definition.Description,24,font,AchievementUi.Text);
             string rewardText=unlocked?entry.RewardText:AchievementService.TryRewardText(settings,definition,out var configured)?configured:"報酬未設定";
-            AchievementUi.Label(Area(row,"Reward",.10f,.02f,.67f,.25f),hidden?"報酬：???":"報酬："+rewardText,21,font,color);
+            AchievementUi.Label(Area(row,"Reward",.10f,.02f,.67f,.25f),hidden?"報酬：???":string.IsNullOrWhiteSpace(rewardText)?"":"報酬："+rewardText,21,font,color);
             long count=Math.Min(AchievementService.Count(ledger,definition),definition.Target);
             bool pending=AchievementService.IsOnline(definition.Event)&&!settings.EnableOnlineAchievements&&!unlocked;
             string status=pending?"通信機能準備中":hidden?"???":AchievementCatalog.RarityName(definition.Rarity)+" / "+(unlocked?"解除済み":count+" / "+definition.Target);

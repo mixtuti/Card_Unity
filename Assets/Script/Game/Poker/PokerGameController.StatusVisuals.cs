@@ -68,7 +68,7 @@ namespace Game.Poker
             if (matchCharacterIds[index] == "kingin" && match.Seats[index].Active)
             {
                 bool gold = match.Round % 2 == 1;
-                Sprite twinIcon = gold ? goldTwinIcon : silverTwinIcon;
+                Sprite twinIcon = Framework.Customization.CustomizationAppearance.TwinIcon("kingin", gold, gold ? goldTwinIcon : silverTwinIcon);
                 Color twinTint = useTwinIconTint || twinIcon == null
                     ? (gold ? goldTwinTint : silverTwinTint) : Color.white;
                 seats[index].SetStatusAppearance(gold ? "（金角）" : "（银角）", twinIcon, twinTint);

@@ -94,6 +94,10 @@ namespace Game.Blackjack
                 setup.Characters.Any(c => c == null) || setup.Characters.Select(c => c.CharacterId).Distinct().Count() != BlackjackMatch.SeatCount)
             { setup = null; messageText.text = "対戦準備画面からBJを開始してください。"; DisableControls(); yield break; }
             MatchSetupData.Pending = null; ready = true; StartMatch();
+            if(!spectator)
+                Framework.Customization.MatchStampPanel.Create(this,roundText,(RectTransform)seats[0].transform,
+                    ()=>ready&&!spectator&&match!=null&&match.Phase!=BlackjackPhase.Finished&&!navigating&&!rewardSettled,
+                    ()=>!busy&&!ModalOpen);
         }
 
         private void StartMatch()
@@ -109,7 +113,7 @@ namespace Game.Blackjack
             rewardId = Guid.NewGuid().ToString("N"); rewardSettled = false;
             busy = false; perspective.Reset(); playback.Speed = 1f; playback.Paused = spectator && spectatorStartPaused;
             var audio = AudioManager.Instance;
-            if (audio != null && !audio.PlayBgm(backgroundMusicId)) audio.PlayBgm(fallbackMusicId);
+            if (audio != null && !audio.PlayEquippedMatchBgm() && !audio.PlayBgm(backgroundMusicId)) audio.PlayBgm(fallbackMusicId);
             messageText.text = Name(match.Dealer) + " がディーラーです。";
             Refresh(); Delay(); FocusAction();
         }
@@ -315,7 +319,7 @@ namespace Game.Blackjack
                 if (i > 0 && match.Seats[actor].Points != match.Seats[order[i - 1]].Points) rank = i + 1;
                 if (actor == 0) humanRank = rank;
                 var character = setup.Characters[actor];
-                var style = character.Appearance;
+                var style = character.EquippedAppearance;
                 entries[i] = new MatchResultEntry(rank, character.DisplayName, match.Seats[actor].Points,
                     style != null ? style.NormalIcon : null, style, !spectator && actor == 0);
             }

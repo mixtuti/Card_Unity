@@ -39,8 +39,8 @@ namespace Game.Poker
                 bool gold = match.Round % 2 == 1;
                 string before = gold ? "银角" : "金角";
                 string after = gold ? "金角" : "银角";
-                Sprite oldIcon = (gold ? silverTwinIcon : goldTwinIcon) ?? seats[i].PlayerIcon;
-                Sprite newIcon = (gold ? goldTwinIcon : silverTwinIcon) ?? seats[i].PlayerIcon;
+                Sprite oldIcon = Framework.Customization.CustomizationAppearance.TwinIcon("kingin", !gold, gold ? silverTwinIcon : goldTwinIcon) ?? seats[i].PlayerIcon;
+                Sprite newIcon = Framework.Customization.CustomizationAppearance.TwinIcon("kingin", gold, gold ? goldTwinIcon : silverTwinIcon) ?? seats[i].PlayerIcon;
                 if (!showAbilityCutins || cutinPlayer == null || !cutinPlayer.CanPlay)
                 {
                     PokerSe("se.ability.switch");

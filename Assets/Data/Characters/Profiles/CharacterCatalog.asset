@@ -80,6 +80,13 @@ MonoBehaviour:
     DesignWeight: 20
     EmptyWeight: 10
     MissesPerTicket: 5
+    NormalWeight: 100
+    RareWeight: 40
+    EpicWeight: 12
+    LegendaryWeight: 3
+    AllowDesignTickets: 0
     FaceRewards: []
-    BackRewards: []
-    BoardRewards: []
+    BackRewards:
+    - {fileID: 11400000, guid: 49112ea5a0b103f4086e8ecadcbdd70c, type: 2}
+    BoardRewards:
+    - {fileID: 11400000, guid: 706cdda3de68c9d48a3241355da2b9e0, type: 2}

@@ -260,7 +260,7 @@ namespace Game.SevenBridge
         private IEnumerator PresentWinner(int actor)
         {
             SeatView(actor).StartWinnerGlow(winnerColor, winnerGlowSeconds);
-            var character = setup.Characters[actor]; var style = character.Appearance;
+            var character = setup.Characters[actor]; var style = character.EquippedAppearance;
             var ids = new[] { bridgeFinishSoundId, "se.poker.win", winSoundId, "se.seven.finish" };
             var audio = AudioManager.Instance;
             var catalog = audio != null ? audio.Catalog : null;

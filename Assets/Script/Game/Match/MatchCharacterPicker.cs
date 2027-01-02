@@ -119,7 +119,7 @@ namespace Game.Match
                 bool locked = i > 0 && canSelect != null && !canSelect(activeSeat, choices[i-1]);
                 buttons[i].interactable = !used && !locked;
                 if (i > 0) tileLabels[i].text = choices[i-1].DisplayName + (locked ? " [未解放]" : "");
-                tiles[i].color = seats[activeSeat].value==i?Gold:i>0 && choices[i-1].Appearance!=null?Color.Lerp(Dark,choices[i-1].Appearance.PrimaryColor,.35f):Dark;
+                tiles[i].color = seats[activeSeat].value==i?Gold:i>0 && choices[i-1].EquippedAppearance!=null?Color.Lerp(Dark,choices[i-1].EquippedAppearance.PrimaryColor,.35f):Dark;
             }
         }
         private void Select(int index)
@@ -131,7 +131,7 @@ namespace Game.Match
         }
         private void SetPortrait(Image image,CharacterData character)
         {
-            var appearance=character==null?null:character.Appearance;
+            var appearance=character==null?null:character.EquippedAppearance;
             image.sprite=appearance==null?null:appearance.NormalIcon;
             image.enabled=image.sprite!=null;
             image.transform.parent.parent.GetComponent<Image>().color=appearance==null?Gold:appearance.AccentColor;

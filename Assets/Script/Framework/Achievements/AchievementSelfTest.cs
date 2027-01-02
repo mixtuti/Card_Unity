@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Framework.Match;
+using Framework.Customization;
 using Game.Characters;
 using Game.Cards.Design;
 using UnityEngine;
@@ -137,6 +138,59 @@ namespace Framework.Achievements
             {
                 UnityEngine.Object.DestroyImmediate(back); UnityEngine.Object.DestroyImmediate(character);
                 UnityEngine.Object.DestroyImmediate(characters); UnityEngine.Object.DestroyImmediate(settings);
+            }
+        }
+        /// <summary>実セーブに触れずに、旧IDの4パターンと新規称号の移行を検証する。</summary>
+        public static void RunTitleMigration()
+        {
+            var custom=ScriptableObject.CreateInstance<CustomizationCatalog>();
+            var settings=ScriptableObject.CreateInstance<AchievementCatalog>();
+            var first=ScriptableObject.CreateInstance<CustomizationItemData>();
+            var second=ScriptableObject.CreateInstance<CustomizationItemData>();
+            try
+            {
+                first.Id="test-title-1"; first.DisplayName="称号1"; first.Category=CustomizationCategory.Title;
+                second.Id="test-title-2"; second.DisplayName="称号2"; second.Category=CustomizationCategory.Title;
+                custom.Items=new[]{first,second};
+                var d=new AchievementDefinition{Id="canonical",RewardKind=AchievementRewardKind.Title,RewardId=first.Id,
+                    AdditionalTitleRewardIds=new[]{second.Id},LegacyIds=new[]{"old-reward"},Coins=0,Target=2};
+                settings.Definitions=new[]{d};
+                for(int mask=0;mask<4;mask++)
+                {
+                    var state=new CoinWallet.State{Balance=1234};
+                    var ledger=state.Progress.Achievements;
+                    ledger.Unlocks.Add(new AchievementUnlock{Id="unrelated",Coins=123,RewardText="unchanged"});
+                    ledger.EventIds.Add("saved-event");
+                    ledger.Counters.Add(new AchievementCounter{Event=AchievementEvent.MatchCompleted,Count=1});
+                    if((mask&1)!=0)ledger.Unlocks.Add(new AchievementUnlock{Id=d.Id,Coins=100,UnlockedUtc="2026-01-01T00:00:00.0000000Z"});
+                    if((mask&2)!=0)ledger.Unlocks.Add(new AchievementUnlock{Id="old-reward",Coins=0,UnlockedUtc="2026-02-01T00:00:00.0000000Z"});
+                    bool changed=AchievementTitleMigration.Apply(state,settings.Definitions,custom);
+                    Require(changed==(mask!=0),"旧実績の有無 "+mask);
+                    Require(state.Balance==1234&&ledger.EventIds.Single()=="saved-event"&&ledger.Counters.Single().Count==1,"残高・進捗維持");
+                    Require(ledger.Unlocks.Count==(mask==0?1:2)&&ledger.Unlocks.All(u=>u.Id!="old-reward"),"解除ID統合");
+                    if(mask!=0)
+                    {
+                        var unlock=ledger.Unlocks.Single(u=>u.Id==d.Id);
+                        Require(unlock.Coins==((mask&1)!=0?100:0)&&unlock.UnlockedUtc.StartsWith((mask&1)!=0?"2026-01":"2026-02"),"報酬履歴・解除日");
+                        Require(state.Progress.Customization.Owned.Contains(first.Id)&&state.Progress.Customization.Owned.Contains(second.Id),"称号所有権");
+                    }
+                    else Require(state.Progress.Customization.Owned.Count==0,"未解除の報酬は未付与");
+                    Require(!AchievementTitleMigration.Apply(state,settings.Definitions,custom),"移行の再実行");
+                    var roundtrip=JsonUtility.FromJson<CoinWallet.State>(JsonUtility.ToJson(state));
+                    roundtrip.Progress.Normalize();
+                    Require(!AchievementTitleMigration.Apply(roundtrip,settings.Definitions,custom),"保存後の再移行");
+                }
+                // 称号カタログの不備は解除履歴を消さず保留する。
+                var missing=new CoinWallet.State{Balance=1};
+                missing.Progress.Achievements.Unlocks.Add(new AchievementUnlock{Id="old-reward"});
+                custom.Items=new[]{first};
+                Require(!AchievementTitleMigration.Apply(missing,settings.Definitions,custom)&&missing.Progress.Achievements.Unlocks.Single().Id=="old-reward","未登録称号を保留");
+                Debug.Log("Title Migration Check: PASS (No Save)");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(first); UnityEngine.Object.DestroyImmediate(second);
+                UnityEngine.Object.DestroyImmediate(custom); UnityEngine.Object.DestroyImmediate(settings);
             }
         }
         private static void Require(bool ok,string name)

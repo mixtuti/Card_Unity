@@ -45,7 +45,7 @@ namespace Game.Blackjack
         }
 
         private Button[] ExtraButtons()=>new[]{doubleDown,split,surrender,ability,insurance,insuranceSkip}.Where(b=>b!=null).ToArray();
-        private Sprite TwinIcon(int actor)=>match.AbilitiesEnabled&&setup.Characters[actor].CharacterId=="kingin"?(match.Round%2==1?goldTwinIcon:silverTwinIcon):null;
+        private Sprite TwinIcon(int actor)=>match.AbilitiesEnabled&&setup.Characters[actor].CharacterId=="kingin"?Framework.Customization.CustomizationAppearance.TwinIcon("kingin",match.Round%2==1,match.Round%2==1?goldTwinIcon:silverTwinIcon):null;
         private string TwinSuffix(int actor)=>match.AbilitiesEnabled&&setup.Characters[actor].CharacterId=="kingin"?(match.Round%2==1?"（金角）":"（银角）"):"";
         private void InitializeExtraControls()
         {
@@ -206,16 +206,17 @@ namespace Game.Blackjack
             bool own=!spectator&&actor==0;
             var r=match.AbilityRule(actor);var other=match.AbilityRule(actor,actor!=match.Dealer);
             var options=own&&match.Turn==actor?match.AbilityOptions(actor,true):Array.Empty<BlackjackAbilityOption>();
-            var panel=OpenModal("Ability");
-            Text(panel,"Title",Name(actor)+TwinSuffix(actor)+" / "+(actor==match.Dealer?"ディーラー":"プレイヤー"),
-                .035f,.90f,.965f,.99f,36);
-            Text(panel,"Skill",r!=null?r.DisplayName+"　"+match.AbilityStatus(actor):"能力なし",.04f,.82f,.96f,.90f,31);
-            Text(panel,"Desc",r!=null?(r.Implemented?"":"【次回実装】")+r.Description:"",.05f,.64f,.95f,.82f,28);
-            Text(panel,"Other",other!=null?(other.Dealer?"D":"P")+"： "+other.DisplayName+" / "+(other.Implemented?"":"実装予定・")+other.Description:"",
-                .05f,.46f,.95f,.64f,23);
+            modal=AbilityDetailLayout.Modal(transform,"AbilityOverlay",out var panel);
+            Refresh();
+            AbilityDetailLayout.Heading(panel,messageText.font,Name(actor)+TwinSuffix(actor)+" / 能力情報");
+            string body="<b>【現在の役割："+(actor==match.Dealer?"ディーラー":"プレイヤー")+"】</b>\n"+
+                (r!=null?r.DisplayName+"　"+match.AbilityStatus(actor)+"\n"+(r.Implemented?"":"【実装予定】")+r.Description:"固有能力なし");
+            if(other!=null)body+="\n\n<b>【"+(other.Dealer?"ディーラー":"プレイヤー")+"時】</b>\n"+other.DisplayName+"\n"+(other.Implemented?"":"【実装予定】")+other.Description;
+            body+="\n\n【連携能力】\nブラックジャックには連携能力の実装はありません。";
             string report=own?match.PrivateReport(0):"";
-            Text(panel,"Report",report.Length>0?"自分だけの確認結果："+report:options.Length==0?"現在任意発動できる能力はありません。":"",
-                .05f,.40f,.95f,.46f,25);
+            if(report.Length>0)body+="\n\n自分だけの確認結果："+report;
+            else if(own&&options.Length==0)body+="\n\n現在任意発動できる能力はありません。";
+            AbilityDetailLayout.ScrollText(panel,messageText.font,body,28,new Vector2(.035f,options.Length==0?.145f:.41f),new Vector2(.965f,.865f),out _);
             const int perPage=8;int pages=Mathf.Max(1,Mathf.CeilToInt(options.Length/(float)perPage));
             page=Mathf.Clamp(page,0,pages-1);Button first=null;
             for(int i=0;i<Math.Min(perPage,options.Length-page*perPage);i++)
@@ -232,8 +233,8 @@ namespace Game.Blackjack
                 Text(panel,"Page",(page+1)+"/"+pages,.225f,.015f,.345f,.065f,24);
                 ButtonAt(panel,"Next","次",.35f,.015f,.53f,.065f,()=>{CloseModal(false);OpenAbility(actor,(page+1)%pages);});
             }
-            var close=ButtonAt(panel,"Close","閉じる",.60f,.015f,.95f,.07f,()=>CloseModal(true));
-            EventSystem.current?.SetSelectedGameObject((first??close).gameObject);
+            var close=AbilityDetailLayout.Button(panel,messageText.font,"閉じる",new Vector2(.65f,.015f),new Vector2(.95f,.075f),()=>CloseModal(true));
+            Canvas.ForceUpdateCanvases();AbilityDetailLayout.Focus(modal,first??close);
         }
         private RectTransform OpenModal(string name)
         {

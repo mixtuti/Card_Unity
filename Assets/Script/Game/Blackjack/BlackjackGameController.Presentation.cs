@@ -33,7 +33,7 @@ namespace Game.Blackjack
                 }
                 Sound(soundId);yield break;
             }
-            var character=setup.Characters[actor];var style=character.Appearance;
+            var character=setup.Characters[actor];var style=character.EquippedAppearance;
             var icon=TwinIcon(actor)??(style!=null?style.NormalIcon:null);
             var clip=FindCutinClip(soundId);
             cutinPlayer.Enqueue(new AbilityCutinRequest(new AbilityActivation(match.Round,id,title,actor,detail),

@@ -118,6 +118,15 @@ namespace Game.EditorTools
                 if(required.Distinct().Count()!=d.Target||required.Any(x=>x==d.Id||!ids.Contains(x)))
                 {errors++;Debug.LogError("前提実績に不足・重複があります: "+d.Id,catalog);}
             }
+            var legacy=new HashSet<string>();
+            foreach(var d in (catalog.Definitions??System.Array.Empty<AchievementDefinition>()).Where(d=>d!=null))
+            {
+                foreach(string id in d.LegacyIds??System.Array.Empty<string>())
+                    if(string.IsNullOrWhiteSpace(id)||ids.Contains(id)||!legacy.Add(id)||d.RewardKind!=AchievementRewardKind.Title)
+                    {errors++;Debug.LogError("統合済み旧IDの競合: "+id+" / "+d.Id,catalog);}
+                if((d.AdditionalTitleRewardIds?.Length??0)>0 && d.RewardKind!=AchievementRewardKind.Title)
+                {errors++;Debug.LogError("追加称号の設定が不正です: "+d.Id,catalog);}
+            }
             if(errors==0)Debug.Log("Achievement Catalog Check: PASS");
         }
 

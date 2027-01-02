@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Text;
 using Framework.Abilities;
+using Game.Poker.Abilities;
 using Framework.Abilities.UI;
 using TMPro;
 using UnityEngine;
@@ -17,15 +18,15 @@ namespace Game.Poker
         [SerializeField] private Button abilityStatusButton;
         /// <summary>詳細UIの生成先（任意）。未指定なら操作ボタンのCanvas。</summary>
         [SerializeField] private RectTransform abilityStatusHost;
-        /// <summary>詳細UIの表示領域。既定は盤面右側の開閉式パネル。</summary>
-        [SerializeField] private Vector2 abilityStatusAnchorMin = new Vector2(.68f, .12f);
-        [SerializeField] private Vector2 abilityStatusAnchorMax = new Vector2(.985f, .89f);
+        /// <summary>旧版の個別表示領域。共通モーダルでは中央固定。互換性のため保持。</summary>
+        [SerializeField, HideInInspector] private Vector2 abilityStatusAnchorMin = new Vector2(.68f, .12f);
+        [SerializeField, HideInInspector] private Vector2 abilityStatusAnchorMax = new Vector2(.985f, .89f);
         /// <summary>詳細テキスト用フォント。未指定なら既存の進行ボタンと同じフォント。</summary>
         [SerializeField] private TMP_FontAsset abilityStatusFont;
         /// <summary>詳細UIの文字サイズと配色。</summary>
         [SerializeField, Min(12)] private float abilityStatusFontSize = 24f;
-        [SerializeField] private Color abilityStatusBackground = new Color(.10f, .19f, .16f, .98f);
-        [SerializeField] private Color abilityStatusForeground = new Color(.98f, .95f, .86f, 1f);
+        [SerializeField, HideInInspector] private Color abilityStatusBackground = new Color(.10f, .19f, .16f, .98f);
+        [SerializeField, HideInInspector] private Color abilityStatusForeground = new Color(.98f, .95f, .86f, 1f);
         /// <summary>生成済み詳細画面と、表示中の席（-1なら全員）。</summary>
         private AbilityStatusPanel currentStatusPanel;
         /// <summary>開いている詳細の対象席。-1なら全員。</summary>
@@ -124,7 +125,7 @@ namespace Game.Poker
                 IsCutinPlaying || match.Phase == PokerPhase.Finished) return;
             if (currentStatusPanel == null)
             {
-                Transform host = abilityStatusHost;
+                Transform host = abilityStatusHost != null ? abilityStatusHost.GetComponentInParent<Canvas>(true)?.transform : null;
                 if (host == null)
                 {
                     Canvas canvas = primaryButton.GetComponentInParent<Canvas>(true);
@@ -151,16 +152,19 @@ namespace Game.Poker
                 builder.Append("<b>").Append(seats[i].PlayerName).Append("</b>");
                 if (!match.Seats[i].Active) builder.Append("（脱落）");
                 builder.AppendLine();
+                builder.AppendLine("<color=#E8CB8B><b>【固有能力】</b></color>");
                 var items = match.Abilities.GetStatuses(i, match.Round, settled, match.Seats);
                 if (items.Count == 0) builder.AppendLine("能力なし");
                 foreach (var item in items)
                 {
                     builder.Append("<b>").Append(item.Name).Append("</b>  [").Append(item.Mode).Append("]\n");
                     builder.AppendLine(CompactStatus(item, i, settled));
+                    builder.AppendLine(PokerAbilityDescription.Describe(match.Abilities.DisplayRule(i,item.Id)));
+                    builder.AppendLine();
                 }
                 builder.AppendLine();
             }
-            builder.AppendLine("<b>連携能力（共有残量）</b>");
+            builder.AppendLine("<color=#E8CB8B><b>【連携能力】（共有残量）</b></color>");
             bool any = false;
             foreach (var bond in match.Bonds.GetStatuses(match.Seats, match.Round, settled))
             {
@@ -168,7 +172,8 @@ namespace Game.Poker
                 any = true;
                 builder.Append("<b>").Append(bond.Name).Append("</b>\n");
                 builder.Append(seats[bond.Seat].PlayerName).Append(" × ").Append(seats[bond.PartnerSeat].PlayerName).AppendLine();
-                builder.AppendLine(bond.Describe()).AppendLine();
+                builder.AppendLine(bond.Describe());
+                builder.AppendLine(PokerAbilityDescription.Describe(match.Bonds.DisplayRule(bond.Id))).AppendLine();
             }
             if (!any) builder.AppendLine("成立中のペアなし");
             return builder.ToString();

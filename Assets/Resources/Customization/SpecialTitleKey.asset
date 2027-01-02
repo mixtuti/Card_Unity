@@ -1,0 +1,16 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3eebfda4937a8f7409ffa41c267ed707, type: 3}
+  m_Name: SpecialTitleKey
+  m_EditorClassIdentifier: Assembly-CSharp::Framework.Customization.SpecialTitleKey
+  Modulus: pfvtGiKbxh+F6I2BkFmpK4BScMFzUTtFgNfuY6kHSgR8Ubflkcn9JFIPjM+NC9mlM+b0pHfK2IYUc5jJ+2LECGbg9RaZDDSP6t+/n/Gcyp+R7T97Nr1KewnsUvakAWBHIiIwaZQnh7iLAbGavgQKpmOYrUj4p68IQXJrm2gQaps=
+  Exponent: AQAB

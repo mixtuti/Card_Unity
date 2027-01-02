@@ -78,7 +78,8 @@ namespace Framework.Match.UI
                     else if (entry.Appearance.NormalIcon != null) sprite = entry.Appearance.NormalIcon;
                 }
                 CircularCutinPortrait.Create(icon.gameObject.AddComponent<Image>()).Apply(sprite,accent,frameWidth,entry.Appearance);
-                Text(row,"Name",entry.Name + (entry.IsPlayer ? "  (YOU)" : ""),28,new Vector2(.33f,0),new Vector2(.75f,1),Color.white);
+                var nameLabel = Text(row,"Name",entry.Name + (entry.IsPlayer ? "  (YOU)" : ""),28,new Vector2(.33f,0),new Vector2(.75f,1),Color.white);
+                Framework.Customization.CustomizationSeatTitle.Present(nameLabel,entry.IsPlayer);
                 Text(row,"Points",entry.Points + "点",30,new Vector2(.76f,0),Vector2.one,accent);
             }
             TMP_Text reward = Text(content,"Reward",saved ? "獲得コイン +0" : message,32,new Vector2(0,.22f),new Vector2(1,.34f),new Color(1f,.83f,.4f));

@@ -232,6 +232,11 @@ namespace Game.Poker
             {
                 playback.Paused = spectatorMode && spectatorStartPaused;
                 StartMatch();
+                if (!spectatorMode)
+                    Framework.Customization.MatchStampPanel.Create(this,titleText,(RectTransform)seats[PokerMatch.HumanSeat].transform,
+                        ()=>configured&&!spectatorMode&&match!=null&&match.Phase!=PokerPhase.Finished&&!resultShown&&!resultNavigating,
+                        ()=>!IsCutinPlaying&&!confirmingFold&&(currentStatusPanel==null||!currentStatusPanel.gameObject.activeSelf),
+                        Framework.Customization.MatchStampPanel.Layout.Poker);
                 if (spectatorMode) DelaySpectator();
             }
         }
@@ -298,6 +303,7 @@ namespace Game.Poker
             ResetMatchReward();
             InitializePokerPerspective();
             ResetPokerAudio();
+            Framework.Audio.AudioManager.Instance?.PlayEquippedMatchBgm();
             animatedDealRound = -1;
             twinSwitchRound = -1;
             ClearExchangeSnapshot();
@@ -557,6 +563,7 @@ namespace Game.Poker
                 }
                 PresentSeatStatusAppearance(i);
                 seats[i].Present(score, detail);
+                seats[i].PresentLocalTitle(!spectatorMode && i == PokerMatch.HumanSeat);
                 bool champion = leaders != null && leaders.Contains(i);
                 bool won = match.Phase == PokerPhase.Result && seat.Won;
                 seats[i].PresentWinner(winnerEffects && won, winnerEffects && champion);

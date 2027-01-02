@@ -1,4 +1,7 @@
 using DG.Tweening;
+using System;
+using System.Collections.Generic;
+using TMPro;
 using Framework.UI.Animation;
 using UnityEngine;
 
@@ -53,6 +56,41 @@ namespace Framework.Loading
         [Tooltip("フェードアウト時間（秒）")]
         private float fadeOutDuration = 0.5f;
 
+        [Header("Tips（任意）")]
+        [SerializeField] private TMP_Text tipsLabel;
+        [SerializeField, TextArea(2, 4)] private string[] tips = Array.Empty<string>();
+        // ゲーム側から標準Tipsを登録できる。Inspectorのリストが優先される。
+        public static string[] DefaultTips { get; set; } = Array.Empty<string>();
+        private readonly List<string> tipBag = new List<string>();
+        private string lastTip;
+
+        /// <summary>重複しない順序でTipsを表示し、一周したら再抽選する。</summary>
+        private void RefreshTip()
+        {
+            if (tipsLabel == null)
+                foreach (var label in GetComponentsInChildren<TMP_Text>(true))
+                    if (label.name == "Tip" || label.name == "Tips") { tipsLabel = label; break; }
+            if (tipsLabel == null) return;
+            if (tipBag.Count == 0)
+            {
+                var source = tips != null && Array.Exists(tips, t => !string.IsNullOrWhiteSpace(t)) ? tips : DefaultTips;
+                foreach (string tip in source ?? Array.Empty<string>())
+                    if (!string.IsNullOrWhiteSpace(tip) && !tipBag.Contains(tip)) tipBag.Add(tip);
+            }
+            if (tipBag.Count == 0) return;
+            int index = UnityEngine.Random.Range(0, tipBag.Count);
+            if (tipBag.Count > 1 && tipBag[index] == lastTip) index = (index + 1) % tipBag.Count;
+            lastTip = tipBag[index]; tipBag.RemoveAt(index);
+            tipsLabel.text = "TIP　" + lastTip;
+            tipsLabel.enableWordWrapping = true;
+            if (!tipsLabel.enableAutoSizing)
+            {
+                tipsLabel.fontSizeMax = Mathf.Max(12f, tipsLabel.fontSize);
+                tipsLabel.fontSizeMin = Mathf.Min(18f, tipsLabel.fontSizeMax);
+                tipsLabel.enableAutoSizing = true;
+            }
+        }
+
         /// <summary>
         /// 現在のフェードアニメーション。
         /// </summary>
@@ -90,6 +128,7 @@ namespace Framework.Loading
             progressBar.ResetProgress();
 
             gameObject.SetActive(true);
+            RefreshTip();
 
             if (textWaveAnimator != null)
             {

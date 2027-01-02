@@ -36,8 +36,11 @@ namespace Game.Daifugo
         private void ApplyPerspectiveIdentities()
         {
             for (int seat = 0; seat < seats.Length; seat++)
+            {
                 SeatView(seat).SetIdentity(Name(seat) + (IsHumanSeat(seat) ? "  (YOU)" :
                     spectatorMode && IsFocusSeat(seat) ? "  (視点)" : ""), identities[seat]);
+                SeatView(seat).PresentLocalTitle(IsHumanSeat(seat));
+            }
             if (!spectatorMode || allHandsButton != null) return;
             var canvas = messageText.GetComponentInParent<Canvas>();
             if (canvas != null)

@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dc27a8adf1180544ab9115b9018014ea, type: 3}
+  m_Name: TableDesignCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Table.Design.TableDesignCatalog
+  faceDesigns: []
+  backDesigns:
+  - {fileID: 11400000, guid: d5fda04312e4d2640956168f72a95c76, type: 2}
+  - {fileID: 11400000, guid: 49112ea5a0b103f4086e8ecadcbdd70c, type: 2}
+  boardDesigns:
+  - {fileID: 11400000, guid: 706cdda3de68c9d48a3241355da2b9e0, type: 2}

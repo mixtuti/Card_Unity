@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 10083bc73c5ed35429242a0e2451e675, type: 3}
+  m_Name: costume.sprite.64d4a27770db1b84eb34d11090ba044f.-7727658492600277926.fuzai
+  m_EditorClassIdentifier: Assembly-CSharp::Framework.Abilities.UI.CharacterAppearanceData
+  CharacterId: fuzai
+  PrimaryColor: {r: 0.8745098, g: 0.5882353, b: 0.4862745, a: 1}
+  AccentColor: {r: 0.9309804, g: 0.7735294, b: 0.717451, a: 1}
+  NormalIcon: {fileID: -7727658492600277926, guid: 64d4a27770db1b84eb34d11090ba044f, type: 3}
+  HappyIcon: {fileID: 0}
+  SadIcon: {fileID: 0}
+  CutinPortrait: {fileID: 0}
+  CutinSound: {fileID: 0}
+  BlackenedIcon: {fileID: 0}
+  BlackenedCutinPortrait: {fileID: 0}
+  BlackenedPrimaryColor: {r: 0.1764706, g: 0.14901961, b: 0.23921569, a: 1}
+  BlackenedAccentColor: {r: 0.7490196, g: 0.6509804, b: 0.8745098, a: 1}
+  BlackenedFallbackTint: {r: 0.47058824, g: 0.4392157, b: 0.5647059, a: 1}
+  IconScale: 1
+  IconOffset: {x: 0, y: 0}

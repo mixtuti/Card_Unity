@@ -148,12 +148,12 @@ namespace Game.Daifugo
         {
             int seat = notice.ActorSeat;
             var identity = identities[seat];
-            var style = identity != null ? identity.Appearance : null;
+            var style = identity != null ? identity.EquippedAppearance : null;
             if (cutinPlayer != null && cutinPlayer.CanPlay)
             {
                 int partner = notice.PartnerSeat;
                 var partnerIdentity = notice.IsBond ? identities[partner] : null;
-                var partnerStyle = partnerIdentity != null ? partnerIdentity.Appearance : null;
+                var partnerStyle = partnerIdentity != null ? partnerIdentity.EquippedAppearance : null;
                 cutinPlayer.Enqueue(new AbilityCutinRequest(notice, Name(seat), style != null ? style.NormalIcon : null,
                     partnerName: notice.IsBond ? Name(partner) : "", partnerSprite: partnerStyle != null ? partnerStyle.NormalIcon : null,
                     actorId: identity != null ? identity.CharacterId : "", partnerId: partnerIdentity != null ? partnerIdentity.CharacterId : "",

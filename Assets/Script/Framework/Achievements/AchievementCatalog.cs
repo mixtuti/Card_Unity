@@ -35,6 +35,20 @@ namespace Framework.Achievements
         public AchievementCategory Category;
         [Tooltip("指定された実績を全て解除する条件用（RequiredAchievements）。")]
         public string[] RequiredIds = Array.Empty<string>();
+        [Tooltip("統合前の実績ID。旧セーブ移行用。手動で削除しないでください。")]
+        public string[] LegacyIds = Array.Empty<string>();
+        [Tooltip("同じ条件に別の称号が登録されていた場合だけ保持する追加の称号ID。")]
+        public string[] AdditionalTitleRewardIds = Array.Empty<string>();
+
+        /// <summary>この実績で取得できるすべての称号ID。重複は除く。</summary>
+        public IEnumerable<string> TitleRewardIds()
+        {
+            if (RewardKind != AchievementRewardKind.Title) yield break;
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            if (!string.IsNullOrWhiteSpace(RewardId) && ids.Add(RewardId)) yield return RewardId;
+            foreach (var id in AdditionalTitleRewardIds ?? Array.Empty<string>())
+                if (!string.IsNullOrWhiteSpace(id) && ids.Add(id)) yield return id;
+        }
     }
 
     /// <summary>Resourcesから全シーンで共用する実績・通知設定。</summary>
@@ -47,6 +61,8 @@ namespace Framework.Achievements
         public TMP_FontAsset Font;
         [Header("通知設定")]
         public bool ShowToast = true;
+        [Tooltip("称号報酬のある実績ではコインを付与しない。解除済み報酬は変更しない。")]
+        public bool PreferTitleReward = true;
         public string ToastSoundId = "";
         public AudioClip NormalToastClip;
         public string RareToastSoundId = "";
@@ -164,6 +180,37 @@ namespace Framework.Achievements
                 if (d.Event == AchievementEvent.PokerHand) d.Rarity = d.Coins >= 3000 ? AchievementRarity.Platinum : d.Coins >= 800 ? AchievementRarity.Gold : d.Coins >= 250 ? AchievementRarity.Silver : AchievementRarity.Bronze;
             list.AddRange(AchievementAdvancedDefaults.Build(characters));
             list.AddRange(AchievementChallengeDefaults.Build(characters));
+            // 追加素材の収集・変更の条件はカテゴリごとに設定する。
+            foreach(var category in new[]{"Face","Back","Board","Costume","Bgm","Title","Stamp"})
+            {
+                string name=category=="Face"?"カード表面":category=="Back"?"カード裏面":category=="Board"?"卓上":
+                    category=="Costume"?"衣装":category=="Bgm"?"BGM":category=="Title"?"称号":"スタンプ";
+                foreach(int n in new[]{5,10,25})
+                {
+                    Add("customization.owned."+category+"."+n,name+"コレクター "+n,name+"を"+n+"種類所持する",AchievementEvent.CustomizationOwned,AchievementGame.Any,n,n*25,category);
+                    list[list.Count-1].Category=AchievementCategory.Collection;
+                    list[list.Count-1].Rarity=n>=25?AchievementRarity.Gold:AchievementRarity.Silver;
+                }
+                foreach(int n in new[]{1,5,10})
+                {
+                    Add("customization.equipped."+category+"."+n,name+"を楽しもう "+n,name+"を"+n+"種類装備する",AchievementEvent.CustomizationDistinctEquipped,AchievementGame.Any,n,n*20,category);
+                    list[list.Count-1].Category=AchievementCategory.Collection;
+                    list[list.Count-1].Rarity=n>=10?AchievementRarity.Gold:n>=5?AchievementRarity.Silver:AchievementRarity.Bronze;
+                }
+            }
+            foreach(int n in new[]{1,10,50,100})
+            {
+                Add("stamp.used."+n,"スタンプで交流 "+n,"対戦でスタンプを"+n+"回使用する",AchievementEvent.StampUsed,AchievementGame.Any,n,Mathf.Min(300,n*5));
+                list[list.Count-1].Category=AchievementCategory.Collection;
+                list[list.Count-1].Rarity=n>=100?AchievementRarity.Gold:n>=50?AchievementRarity.Silver:AchievementRarity.Bronze;
+            }
+            foreach(int n in new[]{3,8,20})
+            {
+                Add("stamp.distinct."+n,"表現豊かな仲間 "+n,"異なるスタンプを"+n+"種類使用する",AchievementEvent.DistinctStampsUsed,AchievementGame.Any,n,n*15);
+                list[list.Count-1].Category=AchievementCategory.Collection;
+                list[list.Count-1].Rarity=n>=20?AchievementRarity.Gold:AchievementRarity.Silver;
+            }
+            list.AddRange(global::Game.Progression.GachaCollectionAchievements.BuildDefaults());
             return list.ToArray();
         }
     }

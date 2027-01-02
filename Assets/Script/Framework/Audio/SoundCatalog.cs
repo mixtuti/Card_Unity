@@ -40,6 +40,8 @@ namespace Framework.Audio
         public string SceneName;
         /// <summary>再生するBGMのID。空欄は停止。</summary>
         public string SoundId;
+        /// <summary>装備BGMの用途ID。空欄なら従来通り。</summary>
+        public string CustomizationScope;
     }
 
     /// <summary>音源とシーン別BGMをまとめる共通アセット。</summary>

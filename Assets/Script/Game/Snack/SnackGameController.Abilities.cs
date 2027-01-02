@@ -20,7 +20,7 @@ namespace Game.Snack
         [SerializeField] private SnackBondRule[] bondOverrides=Array.Empty<SnackBondRule>();
         [SerializeField] private AbilityCutinPlayer cutinPlayer;
         [SerializeField] private Sprite goldTwinIcon,silverTwinIcon;
-        private Sprite TwinIcon(int i)=>match.Rule(i)?.CharacterId=="kingin"?(match.Round%2==1?goldTwinIcon:silverTwinIcon):null;
+        private Sprite TwinIcon(int i)=>match.Rule(i)?.CharacterId=="kingin"?Framework.Customization.CustomizationAppearance.TwinIcon("kingin",match.Round%2==1,match.Round%2==1?goldTwinIcon:silverTwinIcon):null;
         /// <summary>調整配列の空欄だけ既定値で初期化。手動編集済みデータは保護する。</summary>
         public void InitializeAbilityTuning()
         {
@@ -137,11 +137,11 @@ namespace Game.Snack
                             if (layer.parent == cutinCanvas.transform && layer != root) layer.SetAsLastSibling();
                         }
                         cutinPlayer.transform.SetAsLastSibling();
-                        cutinPlayer.Enqueue(new AbilityCutinRequest(n,a.DisplayName,TwinIcon(n.ActorSeat)!=null?TwinIcon(n.ActorSeat):a.Appearance!=null?a.Appearance.NormalIcon:null,
-                            b!=null?b.DisplayName:"",b!=null&&b.Appearance!=null?b.Appearance.NormalIcon:null,a.CharacterId,b!=null?b.CharacterId:"",
+                        cutinPlayer.Enqueue(new AbilityCutinRequest(n,a.DisplayName,TwinIcon(n.ActorSeat)!=null?TwinIcon(n.ActorSeat):a.EquippedAppearance!=null?a.EquippedAppearance.NormalIcon:null,
+                            b!=null?b.DisplayName:"",b!=null&&b.EquippedAppearance!=null?b.EquippedAppearance.NormalIcon:null,a.CharacterId,b!=null?b.CharacterId:"",
                             categoryOverride:category,holdOverride:abilityHoldSeconds/Mathf.Max(1,setup.Spectator?speed:1),
                             actorBlackened:match.IsBlackened(n.ActorSeat),partnerBlackened:n.IsBond&&match.IsBlackened(n.PartnerSeat),
-                            actorAppearance:a.Appearance,partnerAppearance:b!=null?b.Appearance:null));
+                            actorAppearance:a.EquippedAppearance,partnerAppearance:b!=null?b.EquippedAppearance:null));
                         while(cutinPlayer!=null&&cutinPlayer.IsPlaying)yield return null;
                     }
                     else
@@ -167,21 +167,30 @@ namespace Game.Snack
             var hit=Stretch("Info",icon.transform,Vector2.zero,Vector2.one);
             var image=hit.gameObject.AddComponent<Image>();image.color=new Color(1,1,1,0);image.raycastTarget=true;
             var button=hit.gameObject.AddComponent<Button>();button.targetGraphic=image;
-            button.onClick.AddListener(()=>ShowAbilityInfo(actor));
+            button.onClick.AddListener(()=>ShowAbilityInfo(actor));UIButtonSound.Attach(button);
         }
 
         private void ShowAbilityInfo(int actor)
         {
             if(abilityBusy||abilityModal!=null||navigating||AudioSettingsPanel.IsOpen)return;
             var r=match.Rule(actor);
-            string body=r==null?"固有能力なし":r.Name+"\n"+match.AbilityStatus(actor)+"\n"+r.Description;
+            string body="<b>【固有能力】</b>\n"+(r==null?"固有能力なし":r.Name+"\n"+match.AbilityStatus(actor)+"\n"+r.Description)+"\n\n<b>【連携能力】</b>";
+            if(!match.Bonds(actor).Any())body+="\n有効な連携なし";
             foreach(var b in match.Bonds(actor))
             {
                 int left=b.Rule.Id=="dragons"?(b.A==actor?b.LeftA:b.LeftB):b.Remaining;
                 body+="\n\n"+b.Rule.Name+" / "+setup.Characters[b.A==actor?b.B:b.A].DisplayName+" / 残り "+left+"回\n"+b.Rule.Description;
             }
             if(!setup.Spectator&&actor==0&&!string.IsNullOrEmpty(match.PrivateIntel(0)))body+="\n\n自分だけの確認情報：\n"+match.PrivateIntel(0);
-            OpenPanel(setup.Characters[actor].DisplayName+" / 能力情報",body,Array.Empty<int>(),null);
+            var overlay=AbilityDetailLayout.Modal(root.parent,"SnackAbilityInfo",out var panel);
+            abilityModal=overlay.gameObject;
+            var group=root.GetComponent<CanvasGroup>();if(group==null)group=root.gameObject.AddComponent<CanvasGroup>();
+            group.interactable=false;group.blocksRaycasts=false;
+            var detailFont=theme!=null&&theme.DefaultFont!=null?theme.DefaultFont:font;
+            AbilityDetailLayout.Heading(panel,detailFont,setup.Characters[actor].DisplayName+" / 能力情報");
+            AbilityDetailLayout.ScrollText(panel,detailFont,body,28,new Vector2(.035f,.145f),new Vector2(.965f,.865f),out _);
+            var close=AbilityDetailLayout.Button(panel,detailFont,"閉じる",new Vector2(.65f,.025f),new Vector2(.95f,.115f),ClosePanel);
+            Canvas.ForceUpdateCanvases();AbilityDetailLayout.Focus(overlay,close);
         }
 
         private void OpenAbility()

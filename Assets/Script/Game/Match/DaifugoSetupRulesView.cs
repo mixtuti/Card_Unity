@@ -18,6 +18,26 @@ namespace Game.Match
         private static readonly Color32 RowBackground = new Color32(35, 65, 52, 255);
         private static readonly Color32 OffBackground = new Color32(21, 42, 34, 255);
 
+        /// <summary>ポーカーの既存ルール設定を維持したまま、他ゲームと同じ位置に戻る操作を補う。</summary>
+        public static void EnsurePokerBack(GameObject template, UnityAction back)
+        {
+            if (template == null) return;
+            foreach (var button in template.GetComponentsInChildren<Button>(true))
+            {
+                var label = button.GetComponentInChildren<TMP_Text>(true);
+                if ((label != null && label.text.Trim() == "戻る") || button.name == "PokerRulesBack")
+                {
+                    // すでに作成済みなら重複生成せず、未接続の場合だけ接続する。
+                    if (button.onClick.GetPersistentEventCount() == 0) button.onClick.AddListener(back);
+                    UIButtonSound.Attach(button);
+                    return;
+                }
+            }
+            var style = template.GetComponentInChildren<Button>(true)?.GetComponentInChildren<TMP_Text>(true);
+            MakeButton(Rect("PokerRulesBack", template.transform, new Vector2(.05f,.035f),
+                new Vector2(.35f,.115f)), "戻る", style, back, false);
+        }
+
         /// <summary>既存のルールパネルの位置とフォントを維持し、見やすい大富豪設定を生成する。</summary>
         public static GameObject Create(GameObject template, MatchSetupData draft, int[] rounds, UnityAction next, UnityAction back)
         {

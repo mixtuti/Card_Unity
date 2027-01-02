@@ -122,6 +122,11 @@ namespace Game.Daifugo
             settings = settings.Copy();
             Array.Copy(pending.Characters, identities, identities.Length);
             CreateMatch();
+            if(!spectatorMode)
+                Framework.Customization.MatchStampPanel.Create(this,roundText,(RectTransform)seats[0].transform,
+                    ()=>ready&&!spectatorMode&&match!=null&&match.Phase!=DaifugoPhase.Finished&&!navigating,
+                    ()=>!busy&&!AbilityMenuOpen&&!StatusPanelOpen);
+            AudioManager.Instance?.PlayEquippedMatchBgm();
             descending = false;
             StartCoroutine(Deal());
         }
@@ -503,7 +508,7 @@ namespace Game.Daifugo
                 int seat = order[i];
                 if (i > 0 && match.Seats[seat].Points != match.Seats[order[i - 1]].Points) rank = i + 1;
                 if (IsHumanSeat(seat)) humanRank = rank;
-                var style = identities[seat] != null ? identities[seat].Appearance : null;
+                var style = identities[seat] != null ? identities[seat].EquippedAppearance : null;
                 entries[i] = new MatchResultEntry(rank, Name(seat), match.Seats[seat].Points,
                     style != null ? (rank == 1 && style.HappyIcon != null ? style.HappyIcon : style.NormalIcon) : null, style, IsHumanSeat(seat));
             }
@@ -519,6 +524,7 @@ namespace Game.Daifugo
             if (busy || navigating || match == null || match.Phase != DaifugoPhase.Finished) return;
             if (result != null) result.Hide();
             CreateMatch();
+            AudioManager.Instance?.PlayEquippedMatchBgm();
             descending = false;
             StartCoroutine(Deal());
         }

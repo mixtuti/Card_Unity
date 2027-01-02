@@ -9,6 +9,7 @@ namespace Game.Match
     {
         /// <summary>開始するゲーム。</summary>
         [SerializeField] private MatchGameKind game;
+        public MatchGameKind Game => game;
         /// <summary>共通対戦準備シーンの参照。</summary>
         [SerializeField] private SceneField targetScene = new SceneField();
         private SceneLoader loader;

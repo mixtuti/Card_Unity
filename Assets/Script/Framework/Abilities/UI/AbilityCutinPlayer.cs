@@ -294,7 +294,7 @@ namespace Framework.Abilities.UI
         {
             if (string.IsNullOrEmpty(id) || characterAppearances == null) return null;
             foreach (CharacterAppearanceData item in characterAppearances)
-                if (item != null && string.Equals(item.CharacterId, id, StringComparison.Ordinal)) return item;
+                if (item != null && string.Equals(item.CharacterId, id, StringComparison.Ordinal)) return Framework.Customization.CustomizationAppearance.Resolve(id, item);
             return null;
         }
 

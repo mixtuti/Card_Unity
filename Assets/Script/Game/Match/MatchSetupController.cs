@@ -247,7 +247,12 @@ namespace Game.Match
                 rulesPanel = DaifugoSetupRulesView.CreateSnack(original, draft, Game.Snack.SnackMatch.RoundOptions, ShowCharacters, BackToGameSelection);
                 original.SetActive(false);
             }
-            else if (previous != null) RestoreRuleControls();
+            else
+            {
+                // ポーカーだけは既存のルールUIを利用するため、戻るボタンを補う。
+                DaifugoSetupRulesView.EnsurePokerBack(rulesPanel, BackToGameSelection);
+                if (previous != null) RestoreRuleControls();
+            }
             if (previous != null && seatDropdowns != null && previous.SelectedIds != null)
                 for (int i = 0; i < seatDropdowns.Length && i < previous.SelectedIds.Length; i++)
                     if (seatDropdowns[i] != null)
@@ -455,6 +460,7 @@ namespace Game.Match
             if (loader != null && loader.IsLoading) { Error("シーン遷移中です。"); return; }
             draft.ScenePath = scenePath;
             draft.SetupScenePath = gameObject.scene.path;
+            draft.ProgressionCatalog = catalog;
             MatchSetupData.Pending = draft;
             starting = true;
             try

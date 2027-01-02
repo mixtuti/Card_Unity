@@ -47,8 +47,9 @@ namespace Game.Blackjack
             string abilityStatus="",Sprite twinIcon=null,string twinSuffix="",bool deferPresentation=false)
         {
             RestoreStatusGraphics();
-            var style=character.Appearance;
+            var style=character.EquippedAppearance;
             playerName.text=character.DisplayName+twinSuffix+(human?" (YOU)":focus?" (視点)":"")+(dealer?" / DEALER":"");
+            Framework.Customization.CustomizationSeatTitle.Present(playerName,human);
             points.text=seat.Points+"点"+(settled?" ("+Signed(seat.Delta)+")":"")+(seat.Insurance>0?" / 保険 "+seat.Insurance:"");
             if(settled&&seat.Insurance>0)points.text+=" ("+Signed(seat.InsuranceDelta)+")";
             if(seat.State==BlackjackHandState.Out)status.text="今局は休み";

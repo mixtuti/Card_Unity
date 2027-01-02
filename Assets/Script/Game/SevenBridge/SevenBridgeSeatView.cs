@@ -15,6 +15,9 @@ namespace Game.SevenBridge
     /// <summary>座席の情報と公開組を表示。手札の実データはここでは扱わない。</summary>
     public sealed class SevenBridgeSeatView : MonoBehaviour
     {
+        /// <summary>実プレイヤーの称号を名前欄に表示する。</summary>
+        public void PresentLocalTitle(bool localPlayer) => Framework.Customization.CustomizationSeatTitle.Present(playerName,localPlayer);
+
         [SerializeField] private Image icon;
         [SerializeField] private TMP_Text playerName, status, points;
         [SerializeField] private Outline turnFrame;
@@ -33,7 +36,7 @@ namespace Game.SevenBridge
         public void Render(CharacterData character, BridgeSeat seat, bool turn, bool winner, bool focus,
             TableAppearanceController appearance, Action<int> attach,string abilityStatus="",bool blackened=false)
         {
-            var style = character.Appearance;
+            var style = character.EquippedAppearance;
             playerName.text = character.DisplayName + (focus ? " (視点)" : "");
             status.text = "手札 " + seat.Hand.Count + "枚 / " + seat.Melds.Count + "組" + (winner ? " / 上がり！" : "") + (string.IsNullOrEmpty(abilityStatus)?"":"\n"+abilityStatus);
             points.text = seat.Points + "点";

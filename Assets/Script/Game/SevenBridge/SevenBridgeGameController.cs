@@ -87,6 +87,10 @@ namespace Game.SevenBridge
             MatchSetupData.Pending = null;
             InitializePresentation(); InitializeAbilityUI();
             StartMatch();
+            if(!Spectator)
+                Framework.Customization.MatchStampPanel.Create(this,roundText,(RectTransform)seats[0].transform,
+                    ()=>!Spectator&&match!=null&&match.Phase!=BridgePhase.Finished&&!navigating&&!rewardSettled,
+                    ()=>!busy&&!ModalOpen);
         }
         private void StartMatch()
         {
@@ -96,7 +100,7 @@ namespace Game.SevenBridge
             rewardId = Guid.NewGuid().ToString("N"); rewardSettled = false;
             selected.Clear(); perspective.Reset(); playback.Paused = false; playback.Speed = 1;
             var audio = AudioManager.Instance;
-            if (audio != null && !audio.PlayBgm(backgroundMusicId)) audio.PlayBgm(fallbackMusicId);
+            if (audio != null && !audio.PlayEquippedMatchBgm() && !audio.PlayBgm(backgroundMusicId)) audio.PlayBgm(fallbackMusicId);
             lastMessage = match.Message; StartCoroutine(PresentDeal());
         }
         private void Update()
@@ -153,6 +157,7 @@ namespace Game.SevenBridge
                 int actor = SeatAt(slot);
                 seats[slot].Render(setup.Characters[actor], match.Seats[actor], !settled && actor == match.Turn,
                     settled && actor == match.Winner, Spectator && actor == focus, appearance, index => AttachTo(actor, index), match.AbilityStatus(actor),match.IsBlackened(actor));
+                seats[slot].PresentLocalTitle(!Spectator && actor==0);
             }
             hand.ShowCards(match.Seats[focus].Hand, true, Human && match.Phase == BridgePhase.Play);
             discard.ShowCards(match.Discard.Count == 0 ? Array.Empty<CardData>() : new[] { match.Discard.Last() }, true, false);
@@ -253,7 +258,7 @@ namespace Game.SevenBridge
                 if (i > 0 && (match.Seats[actor].Points != match.Seats[order[i - 1]].Points || match.Seats[actor].RemainingTotal != match.Seats[order[i-1]].RemainingTotal)) rank = i + 1;
                 if (actor == 0) humanRank = rank;
                 var character = setup.Characters[actor];
-                var style = character.Appearance;
+                var style = character.EquippedAppearance;
                 entries[i] = new MatchResultEntry(rank, character.DisplayName+" / 残"+match.Seats[actor].RemainingTotal+"枚", match.Seats[actor].Points,
                     style != null ? style.NormalIcon : null, style, !Spectator && actor == 0);
             }

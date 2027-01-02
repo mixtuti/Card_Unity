@@ -10,6 +10,8 @@ namespace Game.Characters
         public string CharacterId;
         public string DisplayName;
         public CharacterAppearanceData Appearance;
+        /// <summary>装備衣装を反映した外観。通常アセットは保持する。</summary>
+        public CharacterAppearanceData EquippedAppearance => Framework.Customization.CustomizationAppearance.Resolve(CharacterId, Appearance);
         public PokerAbilityDefinition PokerAbility;
         [TextArea] public string Description;
         [HideInInspector] public bool InitiallyUnlocked = true; // 旧アセット互換。現在はCharacterCatalogで管理する。

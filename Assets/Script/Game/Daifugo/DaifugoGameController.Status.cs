@@ -8,11 +8,11 @@ namespace Game.Daifugo
     public sealed partial class DaifugoGameController
     {
         [Header("能力詳細（自動生成）")]
-        [SerializeField] private Vector2 statusPanelMin = new Vector2(.66f, .20f);
-        [SerializeField] private Vector2 statusPanelMax = new Vector2(.99f, .90f);
+        [SerializeField, HideInInspector] private Vector2 statusPanelMin = new Vector2(.66f, .20f);
+        [SerializeField, HideInInspector] private Vector2 statusPanelMax = new Vector2(.99f, .90f);
         [SerializeField, Min(12f)] private float statusFontSize = 25f;
-        [SerializeField] private Color statusBackground = new Color32(27, 49, 40, 250);
-        [SerializeField] private Color statusForeground = new Color32(252, 241, 213, 255);
+        [SerializeField, HideInInspector] private Color statusBackground = new Color32(27, 49, 40, 250);
+        [SerializeField, HideInInspector] private Color statusForeground = new Color32(252, 241, 213, 255);
         private AbilityStatusPanel statusPanel;
         private int statusSeat = -1;
         private bool StatusPanelOpen => statusPanel != null && statusPanel.gameObject.activeSelf;
@@ -47,6 +47,7 @@ namespace Game.Daifugo
             {
                 if (statusSeat >= 0 && statusSeat != i) continue;
                 text.Append("<color=#F4D68B><b>").Append(Name(i)).Append("</b></color>\n");
+                text.AppendLine("<b>【固有能力】</b>");
                 var rule = match.AbilityRule(i);
                 if (rule == null) text.AppendLine(settings.Abilities ? "固有能力なし" : "固有能力 OFF");
                 else
@@ -56,6 +57,7 @@ namespace Game.Daifugo
                     text.Append("今局の発動：").Append(match.AbilityActivationCount(i)).AppendLine("回");
                 }
                 text.AppendLine();
+                text.AppendLine("<b>【連携能力】</b>");
                 var bonds = match.BondStatus(i);
                 if (!settings.Bonds) text.AppendLine("連携能力 OFF");
                 else if (bonds.Count == 0) text.AppendLine("成立した連携なし");

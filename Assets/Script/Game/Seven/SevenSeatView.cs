@@ -12,6 +12,9 @@ namespace Game.Seven
     /// <summary>表示だけを担当する席。CPUの実札はControllerから渡された場合だけ表示する。</summary>
     public sealed class SevenSeatView : MonoBehaviour
     {
+        /// <summary>実プレイヤーの称号を名前欄に表示する。</summary>
+        public void PresentLocalTitle(bool localPlayer) => Framework.Customization.CustomizationSeatTitle.Present(playerName,localPlayer);
+
         [SerializeField] private Image icon;
         [SerializeField] private TMP_Text playerName, status, points;
         [SerializeField] private Outline turnFrame;
@@ -32,7 +35,7 @@ namespace Game.Seven
         public void SetAbilityInfoEnabled(bool value){if(infoButton!=null)infoButton.gameObject.SetActive(value);}
         public void Render(CharacterData character, SevenSeat seat, bool turn, int limit, string suffix, string abilityStatus = "", bool blackened = false, Sprite twinIcon = null, string twinSuffix = "")
         {
-            var style = character.Appearance;
+            var style = character.EquippedAppearance;
             playerName.text = character.DisplayName + twinSuffix + suffix;
             status.text = seat.Eliminated ? seat.Rank + "位・脱落" : seat.Rank > 0 ?
                 seat.Rank + "位" + (seat.Cleared ? "・上がり" : "・確定") :

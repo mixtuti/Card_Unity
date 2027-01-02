@@ -1,0 +1,702 @@
+fileFormatVersion: 2
+guid: 4818b53857a0aac45abe161c646c6e76
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -6861791692300293708
+    second: TitleSymbols_0
+  - first:
+      213: -2684043535417194688
+    second: TitleSymbols_1
+  - first:
+      213: 8524454746527080804
+    second: TitleSymbols_2
+  - first:
+      213: 5543806602698441162
+    second: TitleSymbols_3
+  - first:
+      213: 4671765028845491872
+    second: TitleSymbols_4
+  - first:
+      213: -8096813515086636544
+    second: TitleSymbols_5
+  - first:
+      213: -6601027370161005941
+    second: TitleSymbols_6
+  - first:
+      213: -436636128078033501
+    second: TitleSymbols_7
+  - first:
+      213: -7984754967334500421
+    second: TitleSymbols_8
+  - first:
+      213: 1679260194002711001
+    second: TitleSymbols_9
+  - first:
+      213: 9116961531103216390
+    second: TitleSymbols_10
+  - first:
+      213: 1152305885614468819
+    second: TitleSymbols_11
+  - first:
+      213: -904816883538835991
+    second: TitleSymbols_12
+  - first:
+      213: -7314779688799134603
+    second: TitleSymbols_13
+  - first:
+      213: -480012306154459626
+    second: TitleSymbols_14
+  - first:
+      213: 1006942603676946944
+    second: TitleSymbols_15
+  - first:
+      213: 1033579163917588472
+    second: TitleSymbols_16
+  - first:
+      213: -7415175963939500555
+    second: TitleSymbols_17
+  - first:
+      213: -4017854606315208705
+    second: TitleSymbols_18
+  - first:
+      213: 54015800213708392
+    second: TitleSymbols_19
+  - first:
+      213: -4298600300811484755
+    second: TitleSymbols_20
+  - first:
+      213: -5138939865481882966
+    second: TitleSymbols_21
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: TitleSymbols_0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 78
+        width: 63
+        height: 46
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4b9e6b9afc406c0a0800000000000000
+      internalID: -6861791692300293708
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TitleSymbols_1
+      rect:
+        serializedVersion: 2
+        x: 65
+        y: 78
+        width: 63
+        height: 46
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 04746cd00ac50cad0800000000000000
+      internalID: -2684043535417194688
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TitleSymbols_2
+      rect:
+        serializedVersion: 2
+        x: 133
+        y: 68
+        width: 55
+        height: 55
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 461a3ae6d62fc4670800000000000000
+      internalID: 8524454746527080804
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TitleSymbols_3
+      rect:
+        serializedVersion: 2
+        x: 197
+        y: 71
+        width: 55
+        height: 50
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ac14e499bbe8fec40800000000000000
+      internalID: 5543806602698441162
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TitleSymbols_4
+      rect:
+        serializedVersion: 2
+        x: 262
+        y: 70
+        width: 53
+        height: 49
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0a69d6aaa8175d040800000000000000
+      internalID: 4671765028845491872
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TitleSymbols_5
+      rect:
+        serializedVersion: 2
+        x: 326
+        y: 69
+        width: 52
+        height: 55
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 00addacb10752af80800000000000000
+      internalID: -8096813515086636544
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TitleSymbols_6
+      rect:
+        serializedVersion: 2
+        x: 398
+        y: 69
+        width: 37
+        height: 53
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b8a1ce0a4907464a0800000000000000
+      internalID: -6601027370161005941
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TitleSymbols_7
+      rect:
+        serializedVersion: 2
+        x: 454
+        y: 73
+        width: 52
+        height: 50
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3ad8ec141c1c0f9f0800000000000000
+      internalID: -436636128078033501
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TitleSymbols_8
+      rect:
+        serializedVersion: 2
+        x: 14
+        y: 70
+        width: 37
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bb7cd7989a3703190800000000000000
+      internalID: -7984754967334500421
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TitleSymbols_9
+      rect:
+        serializedVersion: 2
+        x: 78
+        y: 70
+        width: 37
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9d13cf4df3eed4710800000000000000
+      internalID: 1679260194002711001
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TitleSymbols_10
+      rect:
+        serializedVersion: 2
+        x: 6
+        y: 9
+        width: 52
+        height: 50
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6030f447534f58e70800000000000000
+      internalID: 9116961531103216390
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TitleSymbols_11
+      rect:
+        serializedVersion: 2
+        x: 71
+        y: 3
+        width: 51
+        height: 57
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3de64a80910ddff00800000000000000
+      internalID: 1152305885614468819
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TitleSymbols_12
+      rect:
+        serializedVersion: 2
+        x: 134
+        y: 6
+        width: 53
+        height: 49
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9e544ed96d17173f0800000000000000
+      internalID: -904816883538835991
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TitleSymbols_13
+      rect:
+        serializedVersion: 2
+        x: 198
+        y: 6
+        width: 53
+        height: 54
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 57c92eed0aeac7a90800000000000000
+      internalID: -7314779688799134603
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TitleSymbols_14
+      rect:
+        serializedVersion: 2
+        x: 260
+        y: 5
+        width: 57
+        height: 55
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 61ee8dbc957a659f0800000000000000
+      internalID: -480012306154459626
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TitleSymbols_15
+      rect:
+        serializedVersion: 2
+        x: 321
+        y: 31
+        width: 15
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0021f5986f069fd00800000000000000
+      internalID: 1006942603676946944
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TitleSymbols_16
+      rect:
+        serializedVersion: 2
+        x: 335
+        y: 41
+        width: 15
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8f79d8006c2085e00800000000000000
+      internalID: 1033579163917588472
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TitleSymbols_17
+      rect:
+        serializedVersion: 2
+        x: 355
+        y: 41
+        width: 15
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5fd0f528fb0081990800000000000000
+      internalID: -7415175963939500555
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TitleSymbols_18
+      rect:
+        serializedVersion: 2
+        x: 369
+        y: 31
+        width: 15
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fff3a67e586bd38c0800000000000000
+      internalID: -4017854606315208705
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TitleSymbols_19
+      rect:
+        serializedVersion: 2
+        x: 389
+        y: 4
+        width: 55
+        height: 55
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 86e1ff78517efb000800000000000000
+      internalID: 54015800213708392
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TitleSymbols_20
+      rect:
+        serializedVersion: 2
+        x: 457
+        y: 8
+        width: 47
+        height: 47
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: da18eb62dcd4854c0800000000000000
+      internalID: -4298600300811484755
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TitleSymbols_21
+      rect:
+        serializedVersion: 2
+        x: 333
+        y: 5
+        width: 39
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aa2dbdb6b61dea8b0800000000000000
+      internalID: -5138939865481882966
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      TitleSymbols_0: -6861791692300293708
+      TitleSymbols_1: -2684043535417194688
+      TitleSymbols_10: 9116961531103216390
+      TitleSymbols_11: 1152305885614468819
+      TitleSymbols_12: -904816883538835991
+      TitleSymbols_13: -7314779688799134603
+      TitleSymbols_14: -480012306154459626
+      TitleSymbols_15: 1006942603676946944
+      TitleSymbols_16: 1033579163917588472
+      TitleSymbols_17: -7415175963939500555
+      TitleSymbols_18: -4017854606315208705
+      TitleSymbols_19: 54015800213708392
+      TitleSymbols_2: 8524454746527080804
+      TitleSymbols_20: -4298600300811484755
+      TitleSymbols_21: -5138939865481882966
+      TitleSymbols_3: 5543806602698441162
+      TitleSymbols_4: 4671765028845491872
+      TitleSymbols_5: -8096813515086636544
+      TitleSymbols_6: -6601027370161005941
+      TitleSymbols_7: -436636128078033501
+      TitleSymbols_8: -7984754967334500421
+      TitleSymbols_9: 1679260194002711001
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

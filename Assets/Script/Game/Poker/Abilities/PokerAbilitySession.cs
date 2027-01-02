@@ -43,6 +43,15 @@ namespace Game.Poker.Abilities
 
         /// <summary>優先度順の能力状態一覧。</summary>
         private readonly List<State> states = new List<State>();
+        /// <summary>説明表示用の能力設定コピーを取得する。非公開の試合状態は含めない。</summary>
+        /// <param name="seat">使用者の席番号。</param>
+        /// <param name="id">能力の識別子。</param>
+        /// <returns>能力設定のコピー。該当する能力がなければnull。</returns>
+        internal PokerAbilityRule DisplayRule(int seat, string id)
+        {
+            return states.Find(x => x.Seat == seat && x.Rule.AbilityId == id)?.Rule.Copy();
+        }
+
         /// <summary>最後に処理した局。</summary>
         private int lastRound;
         /// <summary>固有・連携能力と共通の公開発動通知。</summary>
@@ -176,7 +185,7 @@ namespace Game.Poker.Abilities
         }
 
         /// <summary>公開可能な能力の効果を説明する。非公開のカード内容は含めない。</summary>
-        private static string DescribeAction(PokerAbilityRule rule)
+        internal static string DescribeAction(PokerAbilityRule rule)
         {
             switch (rule.Action)
             {

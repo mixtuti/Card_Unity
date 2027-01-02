@@ -5,6 +5,8 @@ namespace Game.Match
     public sealed class MatchSetupData
     {
         public static MatchSetupData Pending;
+        /// <summary>対戦準備で使用した共通カタログ。</summary>
+        public CharacterCatalog ProgressionCatalog;
         public static MatchSetupData Returning;
         public static bool ReturnToCharacters;
         /// <summary>ゲーム選択から一度だけ受け取る種別と遷移先。</summary>

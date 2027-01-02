@@ -91,6 +91,10 @@ namespace Game.Seven
             { setup=null; messageText.text="対戦準備画面から7並べを開始してください。"; yield break; }
             MatchSetupData.Pending=null;
             spectator=setup.Spectator; ready=true; StartMatch();
+            if(!spectator)
+                Framework.Customization.MatchStampPanel.Create(this,roundText,(RectTransform)seats[0].transform,
+                    ()=>ready&&!spectator&&match!=null&&match.Phase!=SevenPhase.Finished&&!navigating&&!rewardSettled,
+                    ()=>!busy&&!AbilityMenuOpen);
         }
         private void StartMatch()
         {
@@ -296,7 +300,7 @@ namespace Game.Seven
             stateText.text=(match.Phase==SevenPhase.Playing ? Name(match.Turn)+" の手番"+(match.BonusTurn?"（追加）":"") : "局終了")+
                 "   配置 "+match.PlacedCount+" / 52   A↔K "+(match.Tunnel?"ON":"OFF")+
                 "   パス上限 "+match.PassLimit+"回"+(match.Direction<0?"   逆回り":"");
-            for(int i=0;i<5;i++) { int seat=SeatAt(i); seats[i].Render(setup.Characters[seat],match.Seats[seat],match.Phase==SevenPhase.Playing&&match.Turn==seat,match.PassLimit,i==0?(spectator?"（視点）":"（YOU）"):"",match.AbilityRule(seat)!=null?match.AbilityStatus(seat):"",match.Blackened(seat),TwinIcon(seat),TwinSuffix(seat)); }
+            for(int i=0;i<5;i++) { int seat=SeatAt(i); seats[i].Render(setup.Characters[seat],match.Seats[seat],match.Phase==SevenPhase.Playing&&match.Turn==seat,match.PassLimit,i==0?(spectator?"（視点）":"（YOU）"):"",match.AbilityRule(seat)!=null?match.AbilityStatus(seat):"",match.Blackened(seat),TwinIcon(seat),TwinSuffix(seat)); seats[i].PresentLocalTitle(!spectator && seat==0); }
         }
         private static void Label(Button b,string text) => b.GetComponentInChildren<TMP_Text>(true).text=text;
         private void RefreshButtons()
@@ -389,7 +393,7 @@ namespace Game.Seven
         {
             messageText.text=Name(actor)+"："+title+" / "+detail;
             if(!showCutins) yield break;
-            var ch=setup.Characters[actor];var style=ch.Appearance;
+            var ch=setup.Characters[actor];var style=ch.EquippedAppearance;
             if(cutinPlayer!=null&&cutinPlayer.CanPlay)
             {
                 AudioClip clip=ClipFor(happy?finishSound:title=="脱落"?eliminateSound:title=="ジョーカー回収"?jokerReturnSound:title=="ジョーカー配置"?jokerSound:"",happy?"se.poker.win":"se.cutin.ability");
@@ -430,7 +434,7 @@ namespace Game.Seven
             {
                 int s=order[i];if(i>0&&match.Seats[s].Points!=match.Seats[order[i-1]].Points)rank=i+1;
                 if(s==0)humanRank=rank;
-                var ch=setup.Characters[s];var style=ch.Appearance;
+                var ch=setup.Characters[s];var style=ch.EquippedAppearance;
                 entries[i]=new MatchResultEntry(rank,ch.DisplayName,match.Seats[s].Points,style!=null?style.NormalIcon:null,style,!spectator&&s==0);
             }
             SettleSevenReward(humanRank);

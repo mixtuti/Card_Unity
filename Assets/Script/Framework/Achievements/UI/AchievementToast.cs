@@ -16,7 +16,7 @@ namespace Framework.Achievements.UI
         private static AchievementToast instance;
         private readonly Queue<Item> queue = new Queue<Item>();
         private RectTransform panel, badge;
-        private TMP_Text title, reward, type;
+        private TMP_Text title, reward, type, condition;
         private CanvasGroup fade;
         private Sequence animation;
         private Coroutine playback;
@@ -44,8 +44,8 @@ namespace Framework.Achievements.UI
         public static void Preview()
         {
             if (!Application.isPlaying) return;
-            Enqueue(new AchievementDefinition { Title = "ストレート成立（テスト）", Rarity = AchievementRarity.Silver }, "+250 コイン（未付与）");
-            Enqueue(new AchievementDefinition { Title = "伝説の役（テスト）", Rarity = AchievementRarity.Legend }, "+5000 コイン（未付与）");
+            Enqueue(new AchievementDefinition { Title = "ストレート成立（テスト）", Description = "ポーカーでストレートを成立させる", Rarity = AchievementRarity.Silver }, "+250 コイン（未付与）");
+            Enqueue(new AchievementDefinition { Title = "伝説の役（テスト）", Description = "ポーカーで特別な役を成立させる", Rarity = AchievementRarity.Legend }, "+5000 コイン（未付与）");
         }
 
         private static void Enqueue(AchievementDefinition definition, string rewardText)
@@ -70,7 +70,7 @@ namespace Framework.Achievements.UI
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920,1080); scaler.matchWidthOrHeight = .5f;
             panel = AchievementUi.Rect(transform, "Toast", new Vector2(1,0), new Vector2(1,0), Vector2.zero, Vector2.zero);
-            panel.pivot = new Vector2(1,0); panel.sizeDelta = new Vector2(540,148);
+            panel.pivot = new Vector2(1,0); panel.sizeDelta = new Vector2(660,220);
             AchievementUi.Image(panel, AchievementUi.Gold);
             var surface = AchievementUi.Rect(panel, "Surface", Vector2.zero, Vector2.one, new Vector2(3,3), new Vector2(-3,-3));
             AchievementUi.Image(surface, AchievementUi.Background);
@@ -79,8 +79,9 @@ namespace Framework.Achievements.UI
             var font = AchievementUi.Font;
             type = AchievementUi.Label(AchievementUi.Rect(surface,"Type",new Vector2(0,1),new Vector2(1,1),new Vector2(136,-38),new Vector2(-12,-10)),
                 "実績解除",25,font,AchievementUi.Gold);
-            title = AchievementUi.Label(AchievementUi.Rect(surface,"Name",new Vector2(0,0),new Vector2(1,1),new Vector2(136,48),new Vector2(-12,-40)),
+            title = AchievementUi.Label(AchievementUi.Rect(surface,"Name",new Vector2(0,0),new Vector2(1,1),new Vector2(136,116),new Vector2(-12,-40)),
                 "",32,font,AchievementUi.Text);
+            condition = AchievementUi.Label(AchievementUi.Rect(surface,"Condition",new Vector2(0,0),new Vector2(1,0),new Vector2(136,48),new Vector2(-12,115)), "",24,font,AchievementUi.Text);
             reward = AchievementUi.Label(AchievementUi.Rect(surface,"Reward",new Vector2(0,0),new Vector2(1,0),new Vector2(136,10),new Vector2(-12,47)),
                 "",23,font,AchievementUi.Gold);
             panel.gameObject.SetActive(false);
@@ -100,6 +101,8 @@ namespace Framework.Achievements.UI
                 var iconRoot = AchievementUi.Fill(badge,"Current");
                 AchievementUi.Badge(iconRoot,item.Definition,true,AchievementUi.Font);
                 title.text = item.Definition.Title; reward.text = item.Reward;
+                condition.text = item.Definition.Description ?? "";
+                reward.gameObject.SetActive(!string.IsNullOrWhiteSpace(item.Reward));
                 type.text = "実績解除 / " + AchievementCatalog.RarityName(item.Definition.Rarity);
                 var accent = AchievementUi.RarityColor(item.Definition.Rarity);
                 panel.GetComponent<Image>().color = accent;
@@ -112,7 +115,7 @@ namespace Framework.Achievements.UI
                 animation = DOTween.Sequence().SetUpdate(true);
                 animation.Append(panel.DOAnchorPos(shown,enter).SetEase(Ease.OutCubic));
                 animation.Join(fade.DOFade(1,enter));
-                animation.AppendInterval(Mathf.Max(.1f, settings.HoldSeconds + (int)item.Definition.Rarity * Mathf.Max(0,settings.RarityHoldBonus)));
+                animation.AppendInterval(Mathf.Max(.1f, settings.HoldSeconds + 1f + (int)item.Definition.Rarity * Mathf.Max(0,settings.RarityHoldBonus)));
                 animation.Append(panel.DOAnchorPos(hidden,finish).SetEase(Ease.InCubic));
                 animation.Join(fade.DOFade(0,finish));
                 yield return animation.WaitForCompletion();
