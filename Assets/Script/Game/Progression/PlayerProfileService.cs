@@ -54,6 +54,20 @@ namespace Game.Progression
             };
         }
 
+        /// <summary>オンラインの試合・局・能力・連携を通常戦績から分離して表示する。</summary>
+        public static Record ForOnline(PlayerProgress progress, AchievementGame game=AchievementGame.Any, string character="")
+        {
+            long streak(string detail)=>string.IsNullOrEmpty(character)?
+                progress.Achievements.Counters.Where(c=>c!=null&&c.Event==AchievementEvent.OnlineStreak&&c.Game==game&&c.Detail==detail)
+                    .Select(c=>c.Count).DefaultIfEmpty(0).Max():0;
+            long feature(string detail)=>Count(progress,AchievementEvent.OnlineFeature,game,character,detail);
+            return new Record {
+                Matches=Count(progress,AchievementEvent.OnlineMatch,game,character),Wins=Count(progress,AchievementEvent.OnlineWin,game,character),
+                Rounds=feature("rounds"),RoundWins=feature("roundWins"),Abilities=feature("abilities"),Bonds=feature("bonds"),
+                BestStreak=streak("best"),CurrentStreak=streak("current")
+            };
+        }
+
         public static bool SetName(string input)
         {
             if(!PlayerProfileData.TryName(input,out var name)) return false;

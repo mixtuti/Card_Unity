@@ -17,17 +17,24 @@ namespace Framework.Customization
         public enum Layout { Common, Poker, Snack }
         private MonoBehaviour owner;
         private Func<bool> visible, available;
-        private RectTransform root, anchor, overlay, bubble;
+        private RectTransform root, anchor, overlay;
         private Button launcher, firstButton;
         private TMP_Text feedback;
         private TMP_FontAsset font;
         private MatchStampSettings settings;
         private bool ownSettings;
         private GameObject previousFocus;
-        private Tween motion;
-        private float nextSend, hideAt;
+        private sealed class BubbleState
+        {
+            public RectTransform View, Anchor;
+            public Tween Motion;
+            public float HideAt;
+        }
+        private readonly List<BubbleState> bubbles = new List<BubbleState>();
+        private float nextSend;
+        private Func<string,bool> onlineSend;
         private bool isOpen;
-        // 将来オンラインで送信する側の連携点。現段階ではローカル表示のみ。
+        // 使用完了通知。ソロでは即時、通信ではホストからの受理通知時。
         public event Action<string> StampSent;
 
         /// <summary>Canvas直下に一度だけ生成。UI素材の事前登録は不要。</summary>
@@ -54,7 +61,22 @@ namespace Framework.Customization
         }
 
         /// <summary>再生成される座席でも演出の起点を最新の表示に合わせる。</summary>
-        public void SetAnchor(RectTransform seatAnchor) => anchor=seatAnchor;
+        public void SetAnchor(RectTransform seatAnchor)
+        {
+            foreach(var b in bubbles)if(b.Anchor==anchor)b.Anchor=seatAnchor;
+            anchor=seatAnchor;
+        }
+
+        /// <summary>オンラインではホストの受理通知を待って表示する。</summary>
+        public void ConfigureOnline(Func<string,bool> send) => onlineSend=send;
+
+        /// <summary>受理済みスタンプを送信者の席に表示する。リモートの所有権やローカル履歴は変更しない。</summary>
+        public void ShowOnlineStamp(CustomizationItemData item, RectTransform seatAnchor, bool own)
+        {
+            if(item==null||!CanShow)return;
+            if(own)StampSent?.Invoke(item.Id);
+            ShowBubble(item,seatAnchor);
+        }
 
         private bool CanShow => owner!=null && owner.isActiveAndEnabled && visible!=null && visible();
         private bool CanOpen => CanShow && available!=null && available() && !AudioSettingsPanel.IsOpen &&
@@ -69,12 +91,13 @@ namespace Framework.Customization
             if(!CanOpen)
             {
                 if(isOpen)Close(show&&!AudioSettingsPanel.IsOpen);
-                if(!show||AudioSettingsPanel.IsOpen||(SceneLoader.Instance!=null&&SceneLoader.Instance.IsLoading))ClearBubble();
+                if(!show||AudioSettingsPanel.IsOpen||(SceneLoader.Instance!=null&&SceneLoader.Instance.IsLoading))ClearBubbles();
             }
-            if(bubble!=null)
+            for(int i=bubbles.Count-1;i>=0;i--)
             {
-                if(Time.unscaledTime>=hideAt)ClearBubble();
-                else PositionBubble();
+                var b=bubbles[i];
+                if(b.View==null||Time.unscaledTime>=b.HideAt)RemoveBubble(i);
+                else PositionBubble(b);
             }
             if(isOpen&&overlay!=null&&EventSystem.current!=null)
             {
@@ -137,51 +160,67 @@ namespace Framework.Customization
         {
             if(!isOpen||!CanOpen||item==null)return;
             if(Time.unscaledTime<nextSend){feedback.text="少し待ってから使用してください。";return;}
+            if(onlineSend!=null)
+            {
+                // 所有は送信側で確認し、サーバーの受理後に使用履歴を保存する。
+                if(!CustomizationService.EquippedStamps().Any(x=>x.Id==item.Id)||!onlineSend(item.Id))
+                {feedback.text="スタンプを送信できません。";return;}
+                nextSend=Time.unscaledTime+Mathf.Max(.1f,settings.CooldownSeconds);
+                Close(true);
+                return;
+            }
             try
             {
-                // 所有・装備が外れていないことを保存処理で再検証。
                 if(!CustomizationService.RecordUse(item.Id)){feedback.text="スタンプを使用できません。";return;}
             }
             catch(Exception e){Debug.LogException(e,this);feedback.text="使用履歴の保存に失敗しました。";return;}
             nextSend=Time.unscaledTime+Mathf.Max(.1f,settings.CooldownSeconds);
             Close(true);
-            ClearBubble();
             transform.SetAsLastSibling();
-            bubble=Rect(root,"StampBubble",Vector2.zero,Vector2.one);
-            var bg=bubble.gameObject.AddComponent<Image>();bg.color=settings.PanelColor;bg.raycastTarget=false;
-            var outline=bubble.gameObject.AddComponent<Outline>();outline.effectColor=settings.AccentColor;outline.effectDistance=new Vector2(2,-2);
-            var group=bubble.gameObject.AddComponent<CanvasGroup>();group.blocksRaycasts=false;group.interactable=false;
-            DrawStamp(bubble,item,false);
-            PositionBubble();
-            hideAt=Time.unscaledTime+Mathf.Max(.1f,settings.DisplaySeconds);
-            if(settings.EnterSeconds>0)
-            {
-                bubble.localScale=Vector3.one*.74f;group.alpha=0;
-                motion=DOTween.Sequence().SetUpdate(true)
-                    .Join(bubble.DOScale(1,settings.EnterSeconds).SetEase(Ease.OutBack))
-                    .Join(group.DOFade(1,settings.EnterSeconds));
-            }
-            if(!string.IsNullOrEmpty(settings.SendSoundId)) AudioManager.Instance?.PlaySe(settings.SendSoundId);
+            ShowBubble(item,anchor);
             StampSent?.Invoke(item.Id);
         }
 
-        /// <summary>プレイヤー座席の上を優先。画面端にかかる場合は内側に収める。</summary>
-        private void PositionBubble()
+        /// <summary>席ごとに吹き出しを保持する。他の席のスタンプと上書きしない。</summary>
+        private void ShowBubble(CustomizationItemData item, RectTransform seatAnchor)
         {
-            if(bubble==null)return;
+            for(int i=bubbles.Count-1;i>=0;i--)if(bubbles[i].Anchor==seatAnchor)RemoveBubble(i);
+            var b=new BubbleState { Anchor=seatAnchor, HideAt=Time.unscaledTime+Mathf.Max(.1f,settings.DisplaySeconds) };
+            b.View=Rect(root,"StampBubble",Vector2.zero,Vector2.one);
+            var bg=b.View.gameObject.AddComponent<Image>();bg.color=settings.PanelColor;bg.raycastTarget=false;
+            var outline=b.View.gameObject.AddComponent<Outline>();outline.effectColor=settings.AccentColor;outline.effectDistance=new Vector2(2,-2);
+            var group=b.View.gameObject.AddComponent<CanvasGroup>();group.blocksRaycasts=false;group.interactable=false;
+            DrawStamp(b.View,item,false);
+            PositionBubble(b);
+            // 選択パレットを表示中なら、受信スタンプはその背面へ置く。
+            if(overlay!=null)b.View.SetSiblingIndex(overlay.GetSiblingIndex());
+            bubbles.Add(b);
+            if(settings.EnterSeconds>0)
+            {
+                b.View.localScale=Vector3.one*.74f;group.alpha=0;
+                b.Motion=DOTween.Sequence().SetUpdate(true)
+                    .Join(b.View.DOScale(1,settings.EnterSeconds).SetEase(Ease.OutBack))
+                    .Join(group.DOFade(1,settings.EnterSeconds));
+            }
+            if(!string.IsNullOrEmpty(settings.SendSoundId))AudioManager.Instance?.PlaySe(settings.SendSoundId);
+        }
+
+        /// <summary>座席上を優先し、画面の内側に収める。</summary>
+        private void PositionBubble(BubbleState b)
+        {
+            if(b.View==null)return;
             var bounds=root.rect;
             if(bounds.width<=1||bounds.height<=1)return;
             Vector2 center=new Vector2(.5f,.68f);
-            if(anchor!=null)
+            if(b.Anchor!=null)
             {
-                // 座席Rectそのものの四隅を使い、動的な手札や子UIの大きさには影響されない。
-                Vector3 world=anchor.TransformPoint(new Vector3(anchor.rect.center.x,anchor.rect.yMax,0));
+                Vector3 world=b.Anchor.TransformPoint(new Vector3(b.Anchor.rect.center.x,b.Anchor.rect.yMax,0));
                 Vector3 local=root.InverseTransformPoint(world);
                 center=new Vector2((local.x-bounds.xMin)/bounds.width,(local.y-bounds.yMin)/bounds.height+.075f);
                 if(center.y>.90f)center.y-=.16f;
             }
             center.x=Mathf.Clamp(center.x,.105f,.895f);center.y=Mathf.Clamp(center.y,.085f,.915f);
-            Set(bubble,center-new Vector2(.10f,.075f),center+new Vector2(.10f,.075f));
+            Set(b.View,center-new Vector2(.10f,.075f),center+new Vector2(.10f,.075f));
         }
 
         private void DrawStamp(RectTransform cell,CustomizationItemData item,bool withName)
@@ -209,13 +248,25 @@ namespace Framework.Customization
             previousFocus=null;
         }
 
-        private void ClearBubble()
+        private void RemoveBubble(int index)
         {
-            if(motion!=null){motion.Kill();motion=null;}
-            if(bubble!=null){bubble.gameObject.SetActive(false);Destroy(bubble.gameObject);bubble=null;}
+            var b=bubbles[index];
+            b.Motion?.Kill();
+            if(b.View!=null){b.View.gameObject.SetActive(false);Destroy(b.View.gameObject);}
+            bubbles.RemoveAt(index);
         }
 
-        private void OnDestroy(){if(motion!=null)motion.Kill();if(ownSettings&&settings!=null)Destroy(settings);}
+        private void ClearBubbles()
+        {
+            for(int i=bubbles.Count-1;i>=0;i--)RemoveBubble(i);
+        }
+
+        private void OnDestroy()
+        {
+            foreach(var b in bubbles)b.Motion?.Kill();
+            bubbles.Clear();
+            if(ownSettings&&settings!=null)Destroy(settings);
+        }
 
         private Button MakeButton(Transform parent,string name,string text,Vector2 min,Vector2 max,UnityEngine.Events.UnityAction action)
         {

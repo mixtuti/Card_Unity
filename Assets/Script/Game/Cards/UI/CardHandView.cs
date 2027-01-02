@@ -50,6 +50,7 @@ namespace Game.Cards.UI
         /// <summary>
         /// 表示に必要な参照が設定済みかを取得する。
         /// </summary>
+        public CardView CardPrefab => cardPrefab;
         public bool IsConfigured => cardPrefab != null && contentRoot != null;
 
         /// <summary>

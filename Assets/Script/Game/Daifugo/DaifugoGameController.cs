@@ -79,6 +79,20 @@ namespace Game.Daifugo
 
         private IEnumerator Start()
         {
+            // オンライン時はソロ用の試合・報酬・入力初期化を行わない。
+            if(Game.Online.OnlineTurnTable.TryEnter(this,Framework.Network.Integrations.Mirror.LobbyGameKind.Daifugo,roundText,null,humanHand!=null?humanHand.CardPrefab:null,
+                (r,onlineSeats)=> {
+                    SyncAbilityRules();SyncBondRules();
+                    var ids=Game.Online.OnlineTurnSession.Characters(onlineSeats);
+                    var rule=(defaultRules??new DaifugoRules()).Copy();
+                    rule.Rounds=r.Rounds;rule.Joker=r.Joker;rule.Revolution=r.Revolution;rule.EightCut=r.EightCut;rule.SpadeThree=r.SpadeThree;
+                    rule.Run=r.Run;rule.SuitLock=r.SuitLock;rule.RankLock=r.RankLock;rule.ElevenBack=r.ElevenBack;rule.SevenGive=r.SevenGive;
+                    rule.TenDiscard=r.TenDiscard;rule.Exchange=r.Exchange;rule.Fall=r.Fall;rule.Abilities=r.Abilities;rule.Bonds=r.Bonds;
+                    var definitions=ids.Select(id=>Array.Find(abilityRules??Array.Empty<DaifugoAbilityRule>(),a=>a!=null&&a.CharacterId==id)).ToArray();
+                    return Game.Online.OnlineTurnSession.Create(Framework.Network.Integrations.Mirror.LobbyGameKind.Daifugo,onlineSeats,
+                        new DaifugoMatch(rule,abilityRules:definitions,bondRules:bondRules,characterIds:ids,useScaling:matchUseScaling));
+                },rewardPolicy,enableCoinRewards,"bgm.daifugo",new Game.Online.OnlineTurnSceneView(roundText,rulesText,messageText,seats, humanHand,fieldHand,fieldText,dealOrigin,new[]{playButton,passButton,sortButton,hintButton,nextButton},cutinPlayer,dealSeconds,dealInterval,playSeconds){ RevolutionPalette=revolutionPalette,BackPalette=backPalette,CombinedPalette=combinedPalette,SetupPanel=setupPanel }))yield break;
+
             if (setupPanel != null) setupPanel.SetActive(false);
             if (!IsConfigured) { Debug.LogError("大富豪UIの参照が不足しています。", this); yield break; }
             humanHand.CardClicked += OnCardClicked;

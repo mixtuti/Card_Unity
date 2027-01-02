@@ -62,6 +62,12 @@ namespace Game.SevenBridge
 
         private IEnumerator Start()
         {
+            // オンライン時はソロ用の試合・報酬・入力初期化を行わない。
+            if(Game.Online.OnlineTurnTable.TryEnter(this,Framework.Network.Integrations.Mirror.LobbyGameKind.SevenBridge,roundText,null,hand!=null?hand.CardPrefab:null,
+                (r,onlineSeats)=>Game.Online.OnlineTurnSession.Create(Framework.Network.Integrations.Mirror.LobbyGameKind.SevenBridge,onlineSeats,
+                    new SevenBridgeMatch(r.Rounds,r.Joker,maxMoves,winPoints,characters:Game.Online.OnlineTurnSession.Characters(onlineSeats),abilityRules:abilityRules,
+                    abilities:r.Abilities,scaleInterval:matchUseBonusInterval,scaleBonus:matchUseBonus,enableBonds:r.Bonds,bondRules:bondRules)),rewardPolicy,enableCoinRewards,backgroundMusicId,new Game.Online.OnlineTurnSceneView(roundText,phaseText,messageText,seats,hand,discard,stockText,handText,new[]{draw,meld,drop,clear,next,pause,step,speed,view},back,cutinPlayer)))yield break;
+
             if (!IsConfigured) { Debug.LogError("セブンブリッジのUI参照が不足しています。", this); yield break; }
             appearance = GetComponent<TableAppearanceController>();
             draw.onClick.AddListener(() => { if (Human) Act(() => match.Draw(0), drawSoundId); });

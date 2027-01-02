@@ -73,6 +73,12 @@ namespace Game.Seven
 
         private IEnumerator Start()
         {
+            // オンライン時はソロ用の試合・報酬・入力初期化を行わない。
+            if(Game.Online.OnlineTurnTable.TryEnter(this,Framework.Network.Integrations.Mirror.LobbyGameKind.Seven,roundText,null,humanHand!=null?humanHand.CardPrefab:null,
+                (r,onlineSeats)=>Game.Online.OnlineTurnSession.Create(Framework.Network.Integrations.Mirror.LobbyGameKind.Seven,onlineSeats,
+                    new SevenMatch(new SevenRules{Rounds=r.Rounds,PassLimit=r.PassLimit,Joker=r.Joker,Tunnel=r.Tunnel,Abilities=r.Abilities,Bonds=r.Bonds,
+                    ScaleEveryRounds=abilityScaleRounds,ScaleBonus=abilityScaleBonus},characterIds:Game.Online.OnlineTurnSession.Characters(onlineSeats),abilityRules:abilityRules,bondRules:bondRules)),rewardPolicy,enableCoinRewards,sevenBgm,new Game.Online.OnlineTurnSceneView(roundText,stateText,messageText,seats,humanHand,boardHands,boardSlots,placeholders,new[]{play,pass,sort,hint,allHands,next},back,cutinPlayer,dealSeconds,dealInterval,playSeconds,ApplyTableLayout)))yield break;
+
             if (!IsConfigured) { Debug.LogError("7並べのUI参照が不足しています。",this); yield break; }
             ApplyTableLayout();
             slotColors = boardSlots.Select(b=>b.targetGraphic.color).ToArray();

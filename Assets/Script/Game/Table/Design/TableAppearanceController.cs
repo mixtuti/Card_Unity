@@ -222,10 +222,18 @@ namespace Game.Table.Design
         }
 
         /// <summary>保存済みで、所有が確認できるデザインだけを反映する。</summary>
+        public void RestoreLocalDesigns(CharacterCatalog catalog)
+        {
+            if(catalog!=null)progressionCatalog=catalog;
+            ApplySavedDesigns();
+            ApplyDesigns();
+        }
+
         private void ApplySavedDesigns()
         {
             // 対戦準備と同じカタログを優先する。古いシーンの参照漏れにも対応する。
             var setup = Game.Match.MatchSetupData.Pending;
+            if (Game.Online.OnlineMatchFlow.Current==null || !Game.Online.OnlineMatchFlow.Current.KeepConnectionOnDestroy)
             if (setup != null && setup.ProgressionCatalog != null)
                 progressionCatalog = setup.ProgressionCatalog;
             if (progressionCatalog == null)

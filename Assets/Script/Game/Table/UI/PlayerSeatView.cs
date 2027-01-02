@@ -17,6 +17,20 @@ namespace Game.Table.UI
         /// <summary>実プレイヤーの称号を名前欄に表示する。</summary>
         public void PresentLocalTitle(bool localPlayer) => Framework.Customization.CustomizationSeatTitle.Present(nameLabel,localPlayer);
 
+        private Framework.Abilities.UI.CircularCutinPortrait onlinePortrait;
+        /// <summary>オンラインで受信した外観を表示する。ソロ用の装備解決から独立。</summary>
+        public void PresentOnlineAppearance(Framework.Abilities.UI.CharacterAppearanceData style, Framework.Customization.CustomizationItemData title)
+        {
+            if(iconImage!=null && style!=null && style.NormalIcon!=null &&
+                (iconImage.transform.parent==null || iconImage.transform.parent.GetComponent<Mask>()==null))
+            {
+                if(onlinePortrait==null)onlinePortrait=Framework.Abilities.UI.CircularCutinPortrait.Create(iconImage);
+                onlinePortrait.Apply(statusAppearanceActive&&statusIcon!=null?statusIcon:style.NormalIcon,style.AccentColor,3f,style,statusAppearanceActive?statusIconMultiplier:Color.white);
+                iconImage.enabled=false;
+            }
+            Framework.Customization.CustomizationSeatTitle.PresentItem(nameLabel,title);
+        }
+
         /// <summary>表示名。Inspectorで変更できる。</summary>
         [Header("プレイヤー情報")]
         [SerializeField]

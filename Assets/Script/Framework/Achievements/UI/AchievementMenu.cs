@@ -12,7 +12,8 @@ namespace Framework.Achievements.UI
     /// <summary>共通の実績一覧。ページ式にしてマウス・キーボード・InControlで操作できる。</summary>
     public sealed class AchievementMenu : MonoBehaviour
     {
-        private const int PageSize = 4;
+        private const int PageSize = 6;
+        private TMP_InputField pageInput;
         private readonly List<Selectable> suspended = new List<Selectable>();
         private GameObject previousFocus;
         private Canvas canvas;
@@ -86,7 +87,18 @@ namespace Framework.Achievements.UI
             rows = Area(box,"Rows",.03f,.12f,.97f,.605f);
             prev = MakeButton(Area(box,"Previous",.03f,.025f,.21f,.095f),"前へ",() => { page--; Refresh(); },out _);
             next = MakeButton(Area(box,"Next",.765f,.025f,.97f,.095f),"次へ",() => { page++; Refresh(); },out _);
-            pageLabel = AchievementUi.Label(Area(box,"Page",.25f,.025f,.75f,.095f),"",29,font,AchievementUi.Text,TextAlignmentOptions.Center);
+            var pageRect = Area(box,"PageInput",.31f,.025f,.44f,.095f);
+            var pageImage = AchievementUi.Image(pageRect,new Color32(52,67,60,255),true);
+            pageInput = pageRect.gameObject.AddComponent<TMP_InputField>();
+            pageInput.targetGraphic = pageImage;
+            var pageViewport = Area(pageRect,"Viewport",.05f,.05f,.95f,.95f);
+            pageViewport.gameObject.AddComponent<RectMask2D>();
+            pageInput.textViewport = pageViewport;
+            pageInput.textComponent = AchievementUi.Label(AchievementUi.Fill(pageViewport,"Value"),"",26,font,Color.white,TextAlignmentOptions.Center);
+            pageInput.contentType = TMP_InputField.ContentType.IntegerNumber;
+            pageInput.characterLimit = 9;
+            pageInput.onEndEdit.AddListener(v => { if(int.TryParse(v,out int number)) page=Mathf.Max(1,number)-1; Refresh(); });
+            pageLabel = AchievementUi.Label(Area(box,"Page",.45f,.025f,.72f,.095f),"",26,font,AchievementUi.Text,TextAlignmentOptions.Left);
             Refresh();
             if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(close.gameObject);
         }
@@ -100,7 +112,7 @@ namespace Framework.Achievements.UI
             var button = rect.gameObject.AddComponent<Button>(); button.targetGraphic=image;
             var colors=button.colors; colors.highlightedColor=new Color32(255,240,195,255); colors.selectedColor=colors.highlightedColor;
             colors.disabledColor=new Color32(100,110,102,255); button.colors=colors;
-            text=AchievementUi.Label(AchievementUi.Fill(rect,"Label"),label,28,font,AchievementUi.Background,TextAlignmentOptions.Center);
+            text=AchievementUi.Label(AchievementUi.Fill(rect,"Label"),label,28,font,new Color32(25,34,29,255),TextAlignmentOptions.Center);
             button.onClick.AddListener(action);
             return button;
         }
@@ -122,7 +134,7 @@ namespace Framework.Achievements.UI
                 var ledger = AchievementService.Read();
                 var all = settings.ValidDefinitions().ToArray();
                 var unlockedIds = new HashSet<string>(ledger.Unlocks.Where(x=>x!=null).Select(x=>x.Id));
-                int pending=all.Count(d=>AchievementService.IsOnline(d.Event)&&!settings.EnableOnlineAchievements&&!unlockedIds.Contains(d.Id));
+                int pending=all.Count(d=>!AchievementService.IsAvailable(d,settings)&&!unlockedIds.Contains(d.Id));
                 int unlocked=all.Count(d=>unlockedIds.Contains(d.Id));
                 int total = all.Length-pending;
                 float rate = total == 0 ? 0 : unlocked/(float)total;
@@ -143,7 +155,7 @@ namespace Framework.Achievements.UI
                     (rarityFilter==0||(int)d.Rarity==rarityFilter-1)&&(game==AchievementGame.Any||d.Game==game)&&
                     (string.IsNullOrEmpty(characterId)||d.CharacterId==characterId)&&
                     (filter==0||filter==1&&unlockedIds.Contains(d.Id)||filter==2&&!unlockedIds.Contains(d.Id)||
-                        filter==3&&!unlockedIds.Contains(d.Id)&&(!AchievementService.IsOnline(d.Event)||settings.EnableOnlineAchievements)));
+                        filter==3&&!unlockedIds.Contains(d.Id)&&AchievementService.IsAvailable(d,settings)));
                 if(sort==1)query=query.OrderByDescending(d=>d.HiddenUntilUnlocked&&!unlockedIds.Contains(d.Id)?-1:(int)d.Rarity);
                 if(sort==2)query=query.OrderByDescending(d=>d.HiddenUntilUnlocked&&!unlockedIds.Contains(d.Id)?0:Math.Min(1,AchievementService.Count(ledger,d)/(double)d.Target));
                 if(!string.IsNullOrWhiteSpace(search)) query=query.Where(d=>(!d.HiddenUntilUnlocked||unlockedIds.Contains(d.Id))&&((d.Title??"").IndexOf(search,StringComparison.OrdinalIgnoreCase)>=0||(d.Description??"").IndexOf(search,StringComparison.OrdinalIgnoreCase)>=0));
@@ -152,7 +164,8 @@ namespace Framework.Achievements.UI
                 var items=query.ToArray();
                 int pages = Mathf.Max(1,Mathf.CeilToInt(items.Length/(float)PageSize));
                 page = Mathf.Clamp(page,0,pages-1); prev.interactable=page>0; next.interactable=page+1<pages;
-                pageLabel.text=(page+1)+" / "+pages+" ページ";
+                pageInput.SetTextWithoutNotify((page+1).ToString());
+                pageLabel.text="/ "+pages+" ページ";
                 var slice=items.Skip(page*PageSize).Take(PageSize).ToArray();
                 if (slice.Length==0) AchievementUi.Label(AchievementUi.Fill(rows,"Empty"),"該当する実績はありません。",32,font,AchievementUi.Text,TextAlignmentOptions.Center);
                 for (int i=0;i<slice.Length;i++) DrawRow(slice[i],ledger,settings,i);
@@ -195,26 +208,37 @@ namespace Framework.Achievements.UI
             var row=AchievementUi.Rect(rows,"Achievement_"+definition.Id,new Vector2(0,bottom),new Vector2(1,top),new Vector2(0,4),new Vector2(0,-4));
             var entry=ledger.Unlocks.Find(u=>u!=null&&u.Id==definition.Id);
             bool unlocked=entry!=null,hidden=definition.HiddenUntilUnlocked&&!unlocked;
-            var color=unlocked?AchievementUi.RarityColor(definition.Rarity):AchievementUi.Text;
-            AchievementUi.Image(row,AchievementUi.Panel);
-            AchievementUi.Image(Area(row,"Accent",0,0,.005f,1),hidden?new Color32(89,107,96,255):AchievementUi.RarityColor(definition.Rarity));
+            long count=Math.Min(AchievementService.Count(ledger,definition),definition.Target);
+            // 未解除でも条件を読みやすくし、背景とアクセントで状態を区別する。
+            var rarityColor=AchievementUi.RarityColor(definition.Rarity);
+            Color color=unlocked?rarityColor:new Color32(210,219,214,255);
+            Color conditionColor=unlocked?new Color32(232,239,225,255):new Color32(190,202,195,255);
+            Color rewardColor=unlocked?rarityColor:new Color32(170,184,176,255);
+            Color rowColor=unlocked?new Color32(58,79,53,255):hidden?new Color32(36,43,42,255):count>0?new Color32(48,60,57,255):new Color32(41,51,48,255);
+            AchievementUi.Image(row,rowColor);
+            AchievementUi.Image(Area(row,"Accent",0,0,.005f,1),unlocked?rarityColor:hidden?new Color32(75,87,81,255):Color.Lerp(rarityColor,rowColor,.65f));
             // ほぼ正方形のアイコン欄。元画像の比率を保つ。
             var iconSlot=Area(row,"BadgeSlot",.015f,.13f,.083f,.87f);
             var icon=AchievementUi.Fill(iconSlot,"Badge");
             var aspect=icon.gameObject.AddComponent<AspectRatioFitter>(); aspect.aspectMode=AspectRatioFitter.AspectMode.FitInParent; aspect.aspectRatio=1;
             AchievementUi.Badge(icon,definition,unlocked,font,hidden);
-            AchievementUi.Label(Area(row,"Title",.10f,.57f,.67f,.96f),hidden?"隠し実績":definition.Title,31,font,color);
-            AchievementUi.Label(Area(row,"Condition",.10f,.25f,.67f,.57f),hidden?"条件は解除後に表示されます":definition.Description,24,font,AchievementUi.Text);
+            // 未解除アイコンは既存スプライトを変更せず暗めに表示する。
+            if(!unlocked)
+            {
+                var badgeImage=icon.Find("Icon")?.GetComponent<Image>();
+                if(badgeImage!=null) badgeImage.color=new Color32(150,157,153,255);
+            }
+            AchievementUi.Label(Area(row,"Title",.10f,.57f,.67f,.96f),hidden?"隠し実績":definition.Title,27,font,color);
+            AchievementUi.Label(Area(row,"Condition",.10f,.25f,.67f,.57f),hidden?"条件は解除後に表示されます":definition.Description,22,font,conditionColor);
             string rewardText=unlocked?entry.RewardText:AchievementService.TryRewardText(settings,definition,out var configured)?configured:"報酬未設定";
-            AchievementUi.Label(Area(row,"Reward",.10f,.02f,.67f,.25f),hidden?"報酬：???":string.IsNullOrWhiteSpace(rewardText)?"":"報酬："+rewardText,21,font,color);
-            long count=Math.Min(AchievementService.Count(ledger,definition),definition.Target);
-            bool pending=AchievementService.IsOnline(definition.Event)&&!settings.EnableOnlineAchievements&&!unlocked;
+            AchievementUi.Label(Area(row,"Reward",.10f,.02f,.67f,.25f),hidden?"報酬：???":string.IsNullOrWhiteSpace(rewardText)?"":"報酬："+rewardText,19,font,rewardColor);
+            bool pending=!AchievementService.IsAvailable(definition,settings)&&!unlocked;
             string status=pending?"通信機能準備中":hidden?"???":AchievementCatalog.RarityName(definition.Rarity)+" / "+(unlocked?"解除済み":count+" / "+definition.Target);
-            AchievementUi.Label(Area(row,"Count",.69f,.53f,.97f,.95f),status,28,font,color,TextAlignmentOptions.Right);
+            AchievementUi.Label(Area(row,"Count",.69f,.53f,.97f,.95f),status,24,font,color,TextAlignmentOptions.Right);
             var track=Area(row,"Progress",.70f,.31f,.97f,.45f);
             AchievementUi.Image(track,AchievementUi.Background);
             float progress=pending||hidden?0:unlocked?1:Mathf.Clamp01(count/(float)definition.Target);
-            if(progress>0) AchievementUi.Image(Area(track,"Fill",0,0,progress,1),AchievementUi.Gold);
+            if(progress>0) AchievementUi.Image(Area(track,"Fill",0,0,progress,1),unlocked?rarityColor:new Color32(190,169,111,255));
             if(unlocked && DateTime.TryParse(entry.UnlockedUtc,null,System.Globalization.DateTimeStyles.RoundtripKind,out var date))
                 AchievementUi.Label(Area(row,"Date",.69f,.01f,.97f,.30f),date.ToLocalTime().ToString("yyyy/MM/dd"),20,font,AchievementUi.Text,TextAlignmentOptions.Right);
         }

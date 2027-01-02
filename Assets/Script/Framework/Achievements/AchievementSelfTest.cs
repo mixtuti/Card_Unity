@@ -118,6 +118,8 @@ namespace Framework.Achievements
                 var onlineState=new CoinWallet.State{Balance=42};
                 onlineState.Progress.Achievements=rare;
                 var previousDefinitions=settings.Definitions;
+                bool previousFriend=settings.EnableFriendOnlineAchievements;
+                settings.EnableFriendOnlineAchievements=false;
                 settings.Definitions=new[]{new AchievementDefinition{Id="test-online",Title="test",Event=AchievementEvent.OnlineMatch,Target=1,Coins=100}};
                 settings.EnableOnlineAchievements=false;
                 AchievementService.Evaluate(onlineState,settings,new List<AchievementService.Notice>());
@@ -125,7 +127,7 @@ namespace Framework.Achievements
                 settings.EnableOnlineAchievements=true;
                 AchievementService.Evaluate(onlineState,settings,new List<AchievementService.Notice>());
                 Require(onlineState.Balance==142,"将来の通信実績報酬");
-                settings.Definitions=previousDefinitions;settings.EnableOnlineAchievements=false;
+                settings.Definitions=previousDefinitions;settings.EnableOnlineAchievements=false;settings.EnableFriendOnlineAchievements=previousFriend;
                 var defaults=AchievementCatalog.BuildDefaults(characters);
                 Require(defaults.Select(x=>x.Id).Distinct().Count()==defaults.Length &&
                     defaults.Any(x=>x.CharacterId==character.CharacterId),"初期定義");

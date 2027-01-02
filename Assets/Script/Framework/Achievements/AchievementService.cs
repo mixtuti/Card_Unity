@@ -174,7 +174,7 @@ namespace Framework.Achievements
                 foreach (var d in definitions)
             {
                 if (unlockedIds.Contains(d.Id) || Count(ledger, d) < d.Target) continue;
-                if (IsOnline(d.Event)&&!settings.EnableOnlineAchievements)continue;
+                if (!IsAvailable(d,settings))continue;
                 // 登録ミスの報酬は解除もコイン付与もせず保留。修正後に再評価する。
                 if (!TryRewardText(settings, d, out string reward)) continue;
                 int coins = EffectiveCoins(settings, d);
@@ -208,6 +208,21 @@ namespace Framework.Achievements
                 changed|=SyncOwned(state,settings);
             } while(unlocked);
             return changed;
+        }
+
+        /// <summary>友人対戦で達成可能な実績だけを解放。未実装のランク戦は準備中。</summary>
+        public static bool IsAvailable(AchievementDefinition definition, AchievementCatalog settings)
+        {
+            if(!IsOnline(definition.Event))return true;
+            if(settings.EnableOnlineAchievements)return true;
+            if(!settings.EnableFriendOnlineAchievements)return false;
+
+            if(definition.Event==AchievementEvent.DistinctOnlineGames)return definition.Target<=6;
+            if(definition.Event==AchievementEvent.OnlineFeature)
+                return definition.Detail=="friend"||definition.Detail=="rematch"||definition.Detail=="fullHuman"||
+                    definition.Detail=="comeback"||definition.Detail=="close"||definition.Detail=="rounds"||
+                    definition.Detail=="roundWins"||definition.Detail=="abilities"||definition.Detail=="bonds";
+            return true;
         }
 
         public static bool IsOnline(AchievementEvent e) => e==AchievementEvent.OnlineMatch||e==AchievementEvent.OnlineWin||

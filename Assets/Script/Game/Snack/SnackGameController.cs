@@ -57,6 +57,11 @@ namespace Game.Snack
         private int speed=1, perspective;
         private float timer;
         private IEnumerator Start(){
+            // オンライン時はソロ用の試合・報酬・入力初期化を行わない。
+            if(Game.Online.OnlineTurnTable.TryEnter(this,Framework.Network.Integrations.Mirror.LobbyGameKind.Snack,null,theme!=null&&theme.DefaultFont!=null?theme.DefaultFont:font,cardPrefab,
+                (r,onlineSeats)=>Game.Online.OnlineTurnSession.Create(Framework.Network.Integrations.Mirror.LobbyGameKind.Snack,onlineSeats,
+                    new SnackMatch(r.Rounds,characterIds:r.Abilities?Game.Online.OnlineTurnSession.Characters(onlineSeats):null,bondsEnabled:r.Abilities&&r.Bonds,overrides:abilityOverrides,bondOverrides:bondOverrides)),rewardPolicy,enableCoinRewards,backgroundMusicId,null,cutinPlayer,faceDesign,backDesign,boardDesign))yield break;
+
             setup=MatchSetupData.Pending;
             if(setup==null||setup.Game!=MatchGameKind.Snack||setup.Characters==null||setup.Characters.Length!=4||setup.Characters.Any(c=>c==null)){Debug.LogError("MatchSetupから開始してください。");yield break;}
             MatchSetupData.Pending=null;

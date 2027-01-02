@@ -33,6 +33,12 @@ namespace Game.SevenBridge
         
         private int direction = 1, longMatchInterval = 8, longMatchBonus = 1;
         private int NextSeat => (Turn + direction + SeatCount) % SeatCount;
+        // 非公開メルドの表示可否はホスト上で判定する。
+        public bool OnlineCanRevealMeld(int owner,int index,int viewer)
+        {
+            var m=seats[owner].melds[index];
+            return owner==viewer || (!m.PrivateForever && m.PrivateUntil<=skills[owner].Clock);
+        }
         public BridgeAbilityRule Rule(int actor) => skills[actor].Rule;
         public int ActivationCount(int actor) => skills[actor].Count;
         public int RecoveryCount(int actor) => skills[actor].Recoveries;
@@ -267,7 +273,7 @@ namespace Game.SevenBridge
                 case "sealSkill": case "attachBan":
                     if(skills[next].Restriction==null) Add(0,"次の相手を妨害"); break;
                 case "publicRank":
-                    if(skills[next].Restriction==null) foreach(int rank in seats.SelectMany(x=>x.melds).SelectMany(x=>x.Cards).Where(x=>!x.IsJoker).Select(x=>(int)x.Rank).Distinct().OrderBy(x=>x)) Add(rank,"数字 "+rank+" を指定"); break;
+                    if(skills[next].Restriction==null) foreach(int rank in Enumerable.Range(0,SeatCount).SelectMany(i=>seats[i].melds.Where((m,j)=>OnlineCanRevealMeld(i,j,actor))).SelectMany(x=>x.Cards).Where(x=>!x.IsJoker).Select(x=>(int)x.Rank).Distinct().OrderBy(x=>x)) Add(rank,"数字 "+rank+" を指定"); break;
                 case "forceDiscard": case "suitLock": case "rankMeld":
                     if(c.Length==1&&!c[0].IsJoker&&skills[next].Restriction==null) Add(r.Effect=="suitLock"?(int)c[0].Suit:(int)c[0].Rank,"次の相手に "+c[0]+" を指定"); break;
                 case "rebuild":

@@ -15,7 +15,7 @@ namespace Game.Progression
     {
         private int profileTab, profileCharacterPage;
         private string characterTitleFilter="";
-        private bool characterSortWins, titleOwnedOnly;
+        private bool characterSortWins, titleOwnedOnly, profileOnlineRecords;
         private static readonly AchievementGame[] ProfileGames = {
             AchievementGame.Poker,AchievementGame.Daifugo,AchievementGame.Seven,
             AchievementGame.Blackjack,AchievementGame.SevenBridge,AchievementGame.Snack
@@ -121,7 +121,7 @@ namespace Game.Progression
                 ProfileText(tile,"Metric",labels[i],new Vector2(.04f,.61f),new Vector2(.96f,.94f),24);
                 Label(Rect("Value",tile,new Vector2(.04f,.09f),new Vector2(.96f,.61f)),numbers[i],48,gold);
             }
-            var definitions=AchievementService.Catalog.ValidDefinitions().Where(d=>!AchievementService.IsOnline(d.Event)||AchievementService.Catalog.EnableOnlineAchievements).ToArray();
+            var definitions=AchievementService.Catalog.ValidDefinitions().Where(d=>AchievementService.IsAvailable(d,AchievementService.Catalog)).ToArray();
             int achieved=definitions.Count(d=>p.Achievements.Unlocks.Any(u=>u!=null&&u.Id==d.Id));
             ProfileText(right,"Achievements","実績 "+achieved+" / "+definitions.Length+
                 (definitions.Length>0?"  ("+(100.0*achieved/definitions.Length).ToString("0.0")+"%)":""),
@@ -148,19 +148,23 @@ namespace Game.Progression
         private void RenderGameRecords()
         {
             var table=ProfilePanel("GameRecords",new Vector2(0,.09f),new Vector2(1,.88f));
-            string[] names={"ゲーム","試合","優勝","優勝率","最高連勝","局数","能力","観戦"};
+            string[] names={"ゲーム","試合","優勝","優勝率","最高連勝","局数","能力",profileOnlineRecords?"連携":"観戦"};
             float[] bounds={.02f,.25f,.35f,.45f,.56f,.67f,.77f,.87f,.98f};
             for(int j=0;j<names.Length;j++) Label(Rect("Head"+j,table,new Vector2(bounds[j],.88f),new Vector2(bounds[j+1],.99f)),names[j],26,gold);
             for(int i=0;i<ProfileGames.Length;i++)
             {
-                var r=PlayerProfileService.ForGame(progress,ProfileGames[i]);
-                var texts=new[]{AchievementCatalog.GameName(ProfileGames[i]),r.Matches.ToString("N0"),r.Wins.ToString("N0"),r.WinRate,r.BestStreak.ToString("N0"),r.Rounds.ToString("N0"),r.Abilities.ToString("N0"),r.Spectated.ToString("N0")};
+                var r=profileOnlineRecords?PlayerProfileService.ForOnline(progress,ProfileGames[i]):PlayerProfileService.ForGame(progress,ProfileGames[i]);
+                var texts=new[]{AchievementCatalog.GameName(ProfileGames[i]),r.Matches.ToString("N0"),r.Wins.ToString("N0"),r.WinRate,r.BestStreak.ToString("N0"),r.Rounds.ToString("N0"),r.Abilities.ToString("N0"),(profileOnlineRecords?r.Bonds:r.Spectated).ToString("N0")};
                 float top=.87f-i*.142f;
                 var row=Rect("Game"+i,table,new Vector2(0,top-.132f),new Vector2(1,top));
                 row.gameObject.AddComponent<Image>().color=i%2==0?background:surface;
                 for(int j=0;j<texts.Length;j++)ProfileText(row,"Value"+j,texts[j],new Vector2(bounds[j],0),new Vector2(bounds[j+1],1),29,j==0);
             }
-            ProfileText(body,"Scope","実績導入後の記録。優勝率＝総合1位 / 完了試合。観戦は試合数に含めません。",new Vector2(.01f,0),new Vector2(.99f,.075f),24);
+            MakeButton(body,profileOnlineRecords?"オンライン戦績":"通常戦績",new Vector2(.01f,.005f),new Vector2(.25f,.075f),
+                ()=>{profileOnlineRecords=!profileOnlineRecords;Render();});
+            var totals=PlayerProfileService.ForOnline(progress);
+            ProfileText(body,"Scope",profileOnlineRecords?"現在連勝 "+totals.CurrentStreak+" / 最高 "+totals.BestStreak+"　人間2人以上の完了試合のみ":"優勝率＝総合1位 / 完了試合。観戦を除く。",
+                new Vector2(.27f,0),new Vector2(.99f,.075f),24);
         }
 
         private void OpenCharacterTitles(string id)
@@ -171,13 +175,14 @@ namespace Game.Progression
 
         private void RenderCharacterRecords()
         {
-            var chars=catalog.GetOrderedCharacters().Select(c=>new { Character=c,Record=PlayerProfileService.ForCharacter(progress,c.CharacterId) });
+            var chars=catalog.GetOrderedCharacters().Select(c=>new { Character=c,Record=profileOnlineRecords?PlayerProfileService.ForOnline(progress,character:c.CharacterId):PlayerProfileService.ForCharacter(progress,c.CharacterId) });
             var ordered=(characterSortWins?chars.OrderByDescending(x=>x.Record.Wins).ThenByDescending(x=>x.Record.Matches):
                 chars.OrderByDescending(x=>x.Record.Matches).ThenByDescending(x=>x.Record.Wins)).ToArray();
             const int size=6;int pages=Mathf.Max(1,(ordered.Length+size-1)/size);
             profileCharacterPage=Mathf.Clamp(profileCharacterPage,0,pages-1);
             MakeButton(body,characterSortWins?"並び：優勝数":"並び：使用数",new Vector2(.72f,.80f),new Vector2(.99f,.89f),()=>{characterSortWins=!characterSortWins;profileCharacterPage=0;Render();});
-            ProfileText(body,"Head","キャラクター                      試合 / 優勝 / 優勝率       能力",new Vector2(.01f,.80f),new Vector2(.71f,.89f),25,true);
+            ProfileText(body,"Head","キャラクター      試合 / 優勝 / 優勝率      能力",new Vector2(.01f,.80f),new Vector2(.51f,.89f),25,true);
+            MakeButton(body,profileOnlineRecords?"オンライン":"通常",new Vector2(.52f,.80f),new Vector2(.70f,.89f),()=>{profileOnlineRecords=!profileOnlineRecords;profileCharacterPage=0;Render();});
             var custom=CustomizationService.Catalog;
             var items=custom?.Items??Array.Empty<CustomizationItemData>();
             foreach(var entry in ordered.Skip(profileCharacterPage*size).Take(size).Select((x,i)=>new { Item=x,Index=i }))
@@ -225,7 +230,7 @@ namespace Game.Progression
             for(int i=0;i<values.Count;i++)ProfileText(a,"Owned"+i,values[i],new Vector2(.06f,.78f-i*.097f),new Vector2(.94f,.87f-i*.097f),28,true);
             var all=PlayerProfileService.ForGame(progress,AchievementGame.Any);
             string[] stats={"所持コイン   "+balance.ToString("N0"),
-                "通常報酬累計   "+PlayerProfileService.Count(progress,AchievementEvent.CoinsEarned).ToString("N0"),
+                "対戦報酬累計   "+PlayerProfileService.Count(progress,AchievementEvent.CoinsEarned).ToString("N0"),
                 "累計消費   "+Math.Max(progress.CoinsSpent,PlayerProfileService.Count(progress,AchievementEvent.CoinsSpent)).ToString("N0"),
                 "ガチャ   "+progress.Draws+"回 / 選択権使用 "+progress.TicketsUsed+"回",
                 "新規収集品（ガチャ）   "+progress.NewCustomizations,
@@ -233,7 +238,10 @@ namespace Game.Progression
                 "連携発動   "+all.Bonds,
                 "オンライン   "+all.OnlineMatches+"試合 / "+all.OnlineWins+"勝"};
             for(int i=0;i<stats.Length;i++)ProfileText(b,"Stat"+i,stats[i],new Vector2(.05f,.78f-i*.093f),new Vector2(.95f,.87f-i*.093f),27,true);
-            ProfileText(b,"OnlineStatus","オンライン対戦本体は未実装",new Vector2(.05f,.025f),new Vector2(.95f,.12f),24);
+            ProfileText(b,"OnlineStatus","友人対戦 / ポーカー",new Vector2(.05f,.025f),new Vector2(.52f,.12f),24);
+            bool hide=progress.Customization.HideStamps;
+            MakeButton(b,hide?"相手スタンプ：非表示":"相手スタンプ：表示",new Vector2(.53f,.025f),new Vector2(.97f,.12f),
+                ()=>{try{CustomizationService.SetHideStamps(!hide);Render();}catch(Exception e){Debug.LogException(e,this);notice.text="設定の保存に失敗しました。";}});
         }
     }
 }

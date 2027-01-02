@@ -75,6 +75,8 @@ namespace Framework.Achievements
         [Header("追加実績設定")]
         [Tooltip("通信対戦の正式実装後に有効化する。ローカル対戦ではオンライン実績を送信しない。")]
         public bool EnableOnlineAchievements;
+        [Tooltip("友人対戦のポーカー実績を有効化する。ランク戦や未実装ゲームは対象外。")]
+        public bool EnableFriendOnlineAchievements = true;
         [Range(0,23)] public int NightStartHour = 0;
         [Range(0,23)] public int NightEndHour = 5;
         [Min(0)] public int SevenFewPassLimit = 1;

@@ -45,7 +45,7 @@ namespace Framework.Match.UI
         }
 
         /// <summary>確定済みの報酬をアニメーション表示する。再生中に保存は行わない。</summary>
-        public void Show(MatchResultEntry[] entries, int rounds, int maxRounds, int coins, long balance, bool saved, string message, Action replay, Action title, Action characters = null, Action rules = null)
+        public void Show(MatchResultEntry[] entries, int rounds, int maxRounds, int coins, long balance, bool saved, string message, Action replay, Action title, Action characters = null, Action rules = null, string replayLabel = "もう一度遊ぶ", Framework.Customization.CustomizationItemData[] receivedTitles = null)
         {
             Hide();
             if (group == null) group = GetComponent<CanvasGroup>();
@@ -79,14 +79,15 @@ namespace Framework.Match.UI
                 }
                 CircularCutinPortrait.Create(icon.gameObject.AddComponent<Image>()).Apply(sprite,accent,frameWidth,entry.Appearance);
                 var nameLabel = Text(row,"Name",entry.Name + (entry.IsPlayer ? "  (YOU)" : ""),28,new Vector2(.33f,0),new Vector2(.75f,1),Color.white);
-                Framework.Customization.CustomizationSeatTitle.Present(nameLabel,entry.IsPlayer);
+                if(receivedTitles!=null && i<receivedTitles.Length) Framework.Customization.CustomizationSeatTitle.PresentItem(nameLabel,receivedTitles[i]);
+                else Framework.Customization.CustomizationSeatTitle.Present(nameLabel,entry.IsPlayer);
                 Text(row,"Points",entry.Points + "点",30,new Vector2(.76f,0),Vector2.one,accent);
             }
             TMP_Text reward = Text(content,"Reward",saved ? "獲得コイン +0" : message,32,new Vector2(0,.22f),new Vector2(1,.34f),new Color(1f,.83f,.4f));
             long before = balance - coins;
             TMP_Text wallet = Text(content,"Wallet",saved ? "所持コイン " + before.ToString("N0") : "",22,new Vector2(0,.14f),new Vector2(1,.22f),Color.white);
             finishCount = () => { if (saved) { reward.text = "獲得コイン +" + coins.ToString("N0"); wallet.text = "所持コイン " + balance.ToString("N0"); } };
-            Button again = MakeButton(content,"もう一度遊ぶ",new Vector2(0,.065f),new Vector2(.48f,.125f),() => { CompleteAnimation(); replay?.Invoke(); });
+            Button again = MakeButton(content,replayLabel,new Vector2(title==null&&characters==null&&rules==null ? .25f : 0,.065f),new Vector2(title==null&&characters==null&&rules==null ? .75f : .48f,.125f),() => { CompleteAnimation(); replay?.Invoke(); });
             if (characters != null) MakeButton(content,"キャラクター変更",new Vector2(.52f,.065f),new Vector2(1,.125f),() => { CompleteAnimation(); characters(); });
             if (rules != null) MakeButton(content,"ルール変更",new Vector2(0,0),new Vector2(.48f,.055f),() => { CompleteAnimation(); rules(); });
             if (title != null) MakeButton(content,"タイトルへ",new Vector2(.52f,0),new Vector2(1,.055f),() => { CompleteAnimation(); title(); });

@@ -207,7 +207,7 @@ namespace Game.Poker
             {
                 case PokerAbilityAction.PeekDeck:
                 case PokerAbilityAction.ReorderDeck:
-                    if (!AllCpu && seat == HumanSeat)
+                    if (IsManualAbilitySeat(seat))
                     {
                         privateCards = deck.Peek(rule.ActionAmount);
                         reordering = rule.Action == PokerAbilityAction.ReorderDeck;
@@ -221,7 +221,7 @@ namespace Game.Poker
                 case PokerAbilityAction.PeekRole:
                     if (target < 0) return false;
                     PokerHandValue known = PokerHandEvaluator.Evaluate(seats[target].Cards);
-                    if (!AllCpu && seat == HumanSeat) AbilityPrivateInfo = "Player " + (target + 1) + ": " + known.DisplayName;
+                    if (IsManualAbilitySeat(seat)) AbilityPrivateInfo = "Player " + (target + 1) + ": " + known.DisplayName;
                     else cpuKnownRank[seat] = (int)known.Rank;
                     break;
                 case PokerAbilityAction.PeekOpponentCards:
@@ -229,7 +229,7 @@ namespace Game.Poker
                     CardData[] copy = seats[target].CopyHand();
                     for (int i = copy.Length - 1; i > 0; i--) { int j = random.Next(i + 1); CardData c = copy[i]; copy[i] = copy[j]; copy[j] = c; }
                     var seen = new List<CardData>(copy).GetRange(0, Math.Min(rule.ActionAmount, copy.Length));
-                    if (!AllCpu && seat == HumanSeat) AbilityPrivateInfo = "Player " + (target + 1) + ": " + string.Join(" ", seen);
+                    if (IsManualAbilitySeat(seat)) AbilityPrivateInfo = "Player " + (target + 1) + ": " + string.Join(" ", seen);
                     else
                     {
                         var counts = new Dictionary<CardRank, int>();
@@ -318,21 +318,27 @@ namespace Game.Poker
             for (int step = AllCpu ? 0 : 1; step < seats.Length; step++)
             {
                 int i = AllCpu ? (CpuRoundActor + step) % seats.Length : step;
-                if (!CanUseAction(i, phase)) continue;
-                var rule = Abilities.ActionRule(i);
-                if (rule.Action == PokerAbilityAction.AttractJoker || rule.Action == PokerAbilityAction.ChooseDraw) continue;
-                if (rule.Action == PokerAbilityAction.PeekDeck || rule.Action == PokerAbilityAction.ReorderDeck) continue;
-                // CPUの基礎手札戦略は通常ルールのものを再利用する。
-                var ids = new List<int>();
-                foreach (int index in PokerCpu.ChooseDiscards(seats[i].Cards))
-                {
-                    if (rule.ProtectRedPair && PokerAbilityMetrics.IsRedPairCard(seats[i].Cards, seats[i].Cards[index])) continue;
-                    ids.Add(seats[i].Cards[index].Id);
-                    if (ids.Count >= (rule.Action == PokerAbilityAction.ExtraDraw ? rule.ActionAmount : 1)) break;
-                }
-                if (rule.Action == PokerAbilityAction.DeclareTwo && PokerCpu.ChooseDiscards(seats[i].Cards).Length != 2) continue;
-                UseAction(i, rule, ids, 0);
+                CpuActionSeat(i, phase);
             }
+        }
+
+        /// <summary>指定CPU席の任意発動をソロ・通信で共用する。</summary>
+        private void CpuActionSeat(int i, PokerPhase phase)
+        {
+            if (!CanUseAction(i, phase)) return;
+            var rule = Abilities.ActionRule(i);
+            if (rule.Action == PokerAbilityAction.AttractJoker || rule.Action == PokerAbilityAction.ChooseDraw) return;
+            if (rule.Action == PokerAbilityAction.PeekDeck || rule.Action == PokerAbilityAction.ReorderDeck) return;
+            // CPUの基礎手札戦略は通常ルールのものを再利用する。
+            var ids = new List<int>();
+            foreach (int index in PokerCpu.ChooseDiscards(seats[i].Cards))
+            {
+                if (rule.ProtectRedPair && PokerAbilityMetrics.IsRedPairCard(seats[i].Cards, seats[i].Cards[index])) continue;
+                ids.Add(seats[i].Cards[index].Id);
+                if (ids.Count >= (rule.Action == PokerAbilityAction.ExtraDraw ? rule.ActionAmount : 1)) break;
+            }
+            if (rule.Action == PokerAbilityAction.DeclareTwo && PokerCpu.ChooseDiscards(seats[i].Cards).Length != 2) return;
+            UseAction(i, rule, ids, 0);
         }
 
         /// <summary>先読みで確認した山札だけを使って、CPUの交換候補を選ぶ。</summary>

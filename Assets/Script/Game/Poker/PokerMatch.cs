@@ -85,7 +85,7 @@ namespace Game.Poker
         /// <param name="abilitySets">席順の能力設定。未指定ならノーマルルール</param>
         /// <param name="bondRules">試合で有効な連携設定。nullなら連携なし</param>
         public PokerMatch(int initialPoints = 20, int maxRounds = 8, bool includeJoker = true,
-            bool allowRaise = true, bool useMultiplier = true, Random random = null, PokerAbilitySetData[] abilitySets = null, PokerBondRule[] bondRules = null, bool allCpu = false, MatchUseScaling useScaling = null)
+            bool allowRaise = true, bool useMultiplier = true, Random random = null, PokerAbilitySetData[] abilitySets = null, PokerBondRule[] bondRules = null, bool allCpu = false, MatchUseScaling useScaling = null, bool[] networkCpu = null)
         {
             if (initialPoints < 1 || initialPoints > 1000) throw new ArgumentOutOfRangeException(nameof(initialPoints));
             if (maxRounds < 1 || maxRounds > 100) throw new ArgumentOutOfRangeException(nameof(maxRounds));
@@ -95,6 +95,8 @@ namespace Game.Poker
             this.useMultiplier = useMultiplier;
             MaxRounds = maxRounds;
             AllCpu = allCpu;
+            onlineCpu = networkCpu == null ? null : (bool[])networkCpu.Clone();
+            if (onlineCpu != null && (onlineCpu.Length != SeatCount || onlineCpu[0])) throw new ArgumentException("通信席設定が不正です。");
             if (useScaling != null)
             {
                 abilitySets = ScaleAbilitySets(abilitySets, useScaling, maxRounds);
@@ -107,6 +109,7 @@ namespace Game.Poker
 
             Round = 1;
             DealRound();
+            if (onlineCpu != null) OnlineStartRound();
         }
 
         /// <summary>元アセット・他試合を変更せず、試合中の有限能力だけを補正する。</summary>
@@ -318,7 +321,7 @@ namespace Game.Poker
 
             foreach (PokerSeat seat in seats) if (seat.Active) seat.InitialRank = PokerHandEvaluator.Evaluate(seat.Cards).Rank;
             Phase = PokerPhase.Bet;
-            CpuActions(PokerPhase.Bet);
+            if (onlineCpu == null) CpuActions(PokerPhase.Bet);
         }
 
         /// <summary>点数を場に移す。</summary>
@@ -337,32 +340,38 @@ namespace Game.Poker
             for (int step = AllCpu ? 0 : 1; step < seats.Length; step++)
             {
                 int i = AllCpu ? (CpuRoundActor + step) % seats.Length : step;
-                if (!seats[i].Active || seats[i].Folded) continue;
-                int[] indices = PokerCpu.ChooseDiscards(seats[i].Cards);
-                Array.Resize(ref indices, Math.Min(indices.Length, Abilities.DrawLimit(i, ExchangeLimit)));
-                indices = CpuPeekDiscards(i, indices);
-                Array.Resize(ref indices, Math.Min(indices.Length, deck.RemainingCount));
-                int forced = -1;
-                PokerAbilityRule rule = Abilities.ActionRule(i);
-                if (indices.Length > 0 && rule != null &&
-                    (rule.Action == PokerAbilityAction.AttractJoker || rule.Action == PokerAbilityAction.ChooseDraw) &&
-                    CanUseAction(i, PokerPhase.Exchange))
-                {
-                    if (rule.Action == PokerAbilityAction.AttractJoker && includeJoker) forced = CardData.JokerId;
-                    else
-                    {
-                        CardData[] choices = deck.Peek(rule.ActionAmount, indices.Length - 1);
-                        if (choices.Length > 0)
-                        {
-                            CardData best = choices[0];
-                            foreach (CardData c in choices) if (c.IsJoker || PokerHandEvaluator.RankValue(c) > PokerHandEvaluator.RankValue(best)) best = c;
-                            forced = best.Id;
-                        }
-                    }
-                    if (forced >= 0) { Abilities.CommitAction(i, Round); if (forced == CardData.JokerId) PublicAbilityInfo = "Player " + (i + 1) + "：ジョーカーを引き寄せた！"; }
-                }
-                Draw(seats[i], indices, true, forced);
+                DrawCpuSeat(i);
             }
+        }
+
+        /// <summary>指定CPU席の交換をソロ・通信で共用する。</summary>
+        private void DrawCpuSeat(int i)
+        {
+            if (!seats[i].Active || seats[i].Folded) return;
+            int[] indices = PokerCpu.ChooseDiscards(seats[i].Cards);
+            Array.Resize(ref indices, Math.Min(indices.Length, Abilities.DrawLimit(i, ExchangeLimit)));
+            indices = CpuPeekDiscards(i, indices);
+            Array.Resize(ref indices, Math.Min(indices.Length, deck.RemainingCount));
+            int forced = -1;
+            PokerAbilityRule rule = Abilities.ActionRule(i);
+            if (indices.Length > 0 && rule != null &&
+                (rule.Action == PokerAbilityAction.AttractJoker || rule.Action == PokerAbilityAction.ChooseDraw) &&
+                CanUseAction(i, PokerPhase.Exchange))
+            {
+                if (rule.Action == PokerAbilityAction.AttractJoker && includeJoker) forced = CardData.JokerId;
+                else
+                {
+                    CardData[] choices = deck.Peek(rule.ActionAmount, indices.Length - 1);
+                    if (choices.Length > 0)
+                    {
+                        CardData best = choices[0];
+                        foreach (CardData c in choices) if (c.IsJoker || PokerHandEvaluator.RankValue(c) > PokerHandEvaluator.RankValue(best)) best = c;
+                        forced = best.Id;
+                    }
+                }
+                if (forced >= 0) { Abilities.CommitAction(i, Round); if (forced == CardData.JokerId) PublicAbilityInfo = "Player " + (i + 1) + "：ジョーカーを引き寄せた！"; }
+            }
+            Draw(seats[i], indices, true, forced);
         }
 
         /// <summary>指定された位置の札を交換する。追加交換は通常交換枚数を変更しない。</summary>

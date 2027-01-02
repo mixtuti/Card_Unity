@@ -189,6 +189,38 @@ namespace Game.Poker
         private void Awake()
         {
             configured = ValidateReferences();
+            // オンライン訪問中はソロの試合・統計・報酬・CPUを一切開始しない。
+            var online = Game.Online.OnlineMatchFlow.Current;
+            if (online != null && online.IsPokerVisit(gameObject.scene.path))
+            {
+                bool onlineReady=false;
+                try
+                {
+                    if (configured)
+                    {
+                        GetComponent<Game.Table.Design.TableAppearanceController>()?.RestoreLocalDesigns(online.Characters);
+                        Framework.Audio.AudioManager.Instance?.PlayEquippedMatchBgm();
+                        online.ConfigurePokerBalance(bondCatalog,matchUseScaling,rewardPolicy,enableCoinRewards);
+                        var table = gameObject.AddComponent<Game.Online.OnlinePokerTable>();
+                        table.Initialize(online,seats,titleText,statusText,primaryButton,primaryLabel,
+                            amountButtons,clearButton,foldButton,sortButton,abilityButton,abilityOptionButton,
+                            animateDeal,dealInterval,dealMoveSeconds,dealEase,dealOrigin,playGameSounds,
+                            cutinPlayer,abilityPrivateText,showAbilityCutins,showResourceProgressCutins,resourceProgressHoldSeconds,
+                            (numbers,roles)=>ApplyReversalPalette(!showReversalColors ? ReversalVisualState.Normal : numbers ?
+                                (roles ? ReversalVisualState.Both : ReversalVisualState.Numbers) :
+                                (roles ? ReversalVisualState.Roles : ReversalVisualState.Normal)),goldTwinIcon,silverTwinIcon);
+                        onlineReady=true;
+                    }
+                }
+                catch (Exception e) { Debug.LogException(e,this); }
+                finally
+                {
+                    online.ReportPokerTable(onlineReady);
+                    configured=false;
+                    enabled=false;
+                }
+                return;
+            }
             if (configured) ApplyPendingSetup();
             if (!configured)
             {

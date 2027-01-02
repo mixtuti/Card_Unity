@@ -15,6 +15,14 @@ namespace Game.Seven
         /// <summary>実プレイヤーの称号を名前欄に表示する。</summary>
         public void PresentLocalTitle(bool localPlayer) => Framework.Customization.CustomizationSeatTitle.Present(playerName,localPlayer);
 
+
+        /// <summary>通信で許可された公開情報を、既存の座席レイアウトで描画する。</summary>
+        internal void PresentOnline(Game.Online.OnlineTurnTable table,int actor)
+        {
+            table.PresentSeat(icon,playerName,status,points,turnFrame,ref portrait,actor);
+            if(preview!=null) table.PresentPreview(preview,actor);
+            if(infoButton!=null)infoButton.transform.SetAsLastSibling();
+        }
         [SerializeField] private Image icon;
         [SerializeField] private TMP_Text playerName, status, points;
         [SerializeField] private Outline turnFrame;

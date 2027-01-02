@@ -35,8 +35,13 @@ namespace Framework.Customization
         /// <summary>実プレイヤーだけに装備称号を表示。CPU席と未装備では称号を表示しない。</summary>
         public static void Present(TMP_Text nameLabel, bool localPlayer)
         {
+            PresentItem(nameLabel,localPlayer ? CustomizationService.Resolve(CustomizationCategory.Title) : null);
+        }
+
+        /// <summary>受信した公開称号を表示。相手の席にはローカル装備を使用しない。</summary>
+        public static void PresentItem(TMP_Text nameLabel, CustomizationItemData item)
+        {
             if (nameLabel == null) return;
-            var item = localPlayer ? CustomizationService.Resolve(CustomizationCategory.Title) : null;
             var view = nameLabel.GetComponent<CustomizationSeatTitle>();
             if (view == null)
             {

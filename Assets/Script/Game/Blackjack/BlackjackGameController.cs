@@ -68,6 +68,13 @@ namespace Game.Blackjack
 
         private IEnumerator Start()
         {
+            // オンライン時はソロ用の試合・報酬・入力初期化を行わない。
+            if(Game.Online.OnlineTurnTable.TryEnter(this,Framework.Network.Integrations.Mirror.LobbyGameKind.Blackjack,roundText,null,null,
+                (r,onlineSeats)=>Game.Online.OnlineTurnSession.Create(Framework.Network.Integrations.Mirror.LobbyGameKind.Blackjack,onlineSeats,
+                    new BlackjackMatch(new BlackjackRules{Rounds=r.Rounds,InitialPoints=r.InitialPoints,FirstDealer=4,BetChoices=betChoices,
+                    RandomDealerEachRound=r.RandomDealer,Double=r.Double,Split=r.Split,Surrender=r.Surrender,Insurance=r.Insurance,Abilities=r.Abilities},
+                    characterIds:Game.Online.OnlineTurnSession.Characters(onlineSeats),customRules:abilityRules,scaleRounds:abilityScaleRounds,scaleBonus:abilityScaleBonus)),rewardPolicy,enableCoinRewards,backgroundMusicId,new Game.Online.OnlineTurnSceneView(roundText,phaseText,messageText,seats,deckOrigin,(bets??Array.Empty<Button>()).Concat(new[]{hit,stand,next,pause,step,speed,view,doubleDown,split,surrender,ability,insurance,insuranceSkip}).ToArray(),back,cutinPlayer,dealSeconds)))yield break;
+
             if (!IsConfigured) { Debug.LogError("BJのUI参照が不足しています。", this); yield break; }
             InitializeExtraControls();
             for (int i = 0; i < bets.Length; i++)

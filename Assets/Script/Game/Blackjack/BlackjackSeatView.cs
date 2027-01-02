@@ -9,12 +9,51 @@ using Game.Table.Design;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using DG.Tweening;
 
 namespace Game.Blackjack
 {
     /// <summary>既存席の手札領域をスプリット時だけ2分割する。シーン・Prefabの再生成は不要。</summary>
     public sealed partial class BlackjackSeatView : MonoBehaviour
     {
+
+        /// <summary>通信で許可された公開情報だけを既存の座席へ表示する。</summary>
+        internal void PresentOnline(Game.Online.OnlineTurnTable table,int actor)
+        {
+            RestoreStatusGraphics();
+            table.PresentSeat(icon,playerName,status,points,turnFrame,ref portrait,actor);
+            var groups=table.Groups(actor);
+            if(groups.Length>1)status.text=string.Join("\n",groups.Select(g=>g.Label))+" / "+status.text;
+            bool split=groups.Length>1;
+            var r=(RectTransform)hand.transform;
+            r.anchorMin=min;r.anchorMax=split?new Vector2(Mathf.Lerp(min.x,max.x,.49f),max.y):max;r.offsetMin=offsetMin;r.offsetMax=offsetMax;
+            if(second!=null)
+            {
+                var sr=(RectTransform)second.transform;sr.anchorMin=new Vector2(Mathf.Lerp(min.x,max.x,.51f),min.y);sr.anchorMax=max;
+                sr.offsetMin=offsetMin;sr.offsetMax=offsetMax;second.gameObject.SetActive(split);
+            }
+            for(int i=0;i<2;i++)
+            {
+                var h=HandAt(i);if(h==null)continue;
+                var ids=i<groups.Length?groups[i].Cards:Array.Empty<int>();
+                table.PresentHand(h,ids,false,table.DealOrigin);
+                var label=i<groups.Length?groups[i].Label:"";
+                // 結果が公開されたハンドのみ色を変える。伏せ札から状態を推測しない。
+                bool visible=ids.Length>0&&ids.All(id=>id>=0);
+                var kind=!visible?HandVisual.Normal:label.Contains("BUST")?HandVisual.Bust:
+                    label.Contains("Natural")||label.Contains("BLACK JACK")?HandVisual.Natural:
+                    label.Contains("SURRENDER")?HandVisual.Surrender:label.Contains("21点")?HandVisual.TwentyOne:HandVisual.Normal;
+                var previous=previousVisuals[i];previousVisuals[i]=kind;PositionFrame(i);
+                var frame=stateFrames[i];if(frame==null)continue;
+                if(pulseTweens[i]!=null){pulseTweens[i].Kill();pulseTweens[i]=null;}
+                frame.gameObject.SetActive(kind!=HandVisual.Normal);
+                if(kind==HandVisual.Bust){frame.color=bustPanelColor;stateOutlines[i].effectColor=bustFrameColor;for(int j=0;j<h.Count;j++)Gray(h.GetCardView(j).transform);}
+                else if(kind!=HandVisual.Normal){frame.color=kind==HandVisual.Natural?naturalPanelColor:new Color(.45f,.65f,.50f,.25f);stateOutlines[i].effectColor=kind==HandVisual.Natural?naturalFrameColor:twentyOneFrameColor;}
+                if(kind!=previous&&(kind==HandVisual.Natural||kind==HandVisual.TwentyOne))PulseState(i);
+            }
+            if(groups.Length>0&&groups.All(g=>g.Label.Contains("BUST"))){Tint(GetComponent<Image>(),bustPanelColor);if(portrait!=null)Gray(portrait.transform);}
+            if(infoButton!=null)infoButton.transform.SetAsLastSibling();
+        }
         [SerializeField] private Image icon;
         [SerializeField] private TMP_Text playerName,status,points;
         [SerializeField] private Outline turnFrame;

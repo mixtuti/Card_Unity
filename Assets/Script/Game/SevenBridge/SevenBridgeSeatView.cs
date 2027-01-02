@@ -18,6 +18,20 @@ namespace Game.SevenBridge
         /// <summary>実プレイヤーの称号を名前欄に表示する。</summary>
         public void PresentLocalTitle(bool localPlayer) => Framework.Customization.CustomizationSeatTitle.Present(playerName,localPlayer);
 
+
+        /// <summary>公開済みの組をソロ版のMeldViewで描画する。伏せ札のIDは受け取らない。</summary>
+        internal void PresentOnline(Game.Online.OnlineTurnTable table,int actor)
+        {
+            table.PresentSeat(icon,playerName,status,points,turnFrame,ref portrait,actor);
+            var groups=table.Groups(actor);
+            while(views.Count>groups.Length){var last=views[views.Count-1];views.RemoveAt(views.Count-1);last.gameObject.SetActive(false);Destroy(last.gameObject);}
+            for(int i=0;i<groups.Length;i++)
+            {
+                if(i>=views.Count){var view=Instantiate(meldTemplate,meldRoot,false);view.gameObject.SetActive(true);views.Add(view);}
+                views[i].PresentOnline(table,groups[i],actor,i);
+            }
+            if(infoButton!=null)infoButton.transform.SetAsLastSibling();
+        }
         [SerializeField] private Image icon;
         [SerializeField] private TMP_Text playerName, status, points;
         [SerializeField] private Outline turnFrame;

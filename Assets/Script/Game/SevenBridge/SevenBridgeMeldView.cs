@@ -35,6 +35,18 @@ namespace Game.SevenBridge
             Framework.Audio.UIButtonSound.Attach(attachButton);
             SetAttachable(false);
         }
+
+        /// <summary>通信の公開組を表示。伏せ札はCardHandViewで安全にマスクする。</summary>
+        internal void PresentOnline(Game.Online.OnlineTurnTable table,Framework.Network.Integrations.Mirror.OnlineTableGroup group,int actor,int index)
+        {
+            table.PresentHand(cards,group.Cards,false,table.ActorOrigin(actor));
+            caption=group.Label;layout.preferredWidth=Mathf.Max(88f,cards.Count*53f+10f);
+            label.text=caption;
+            // 公開組のボタンも既存のオンライン操作候補へ接続する。
+            attachButton.onClick.RemoveAllListeners();
+            int option=table.AttachOption(actor,index);attachButton.interactable=option>=0;
+            if(option>=0){label.text="付け札 / "+caption;attachButton.onClick.AddListener(()=>table.ChooseOption(option));}
+        }
         public CardView FindCard(int id)
         {
             for (int i = 0; i < cards.Count; i++)

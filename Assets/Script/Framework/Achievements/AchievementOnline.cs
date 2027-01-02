@@ -12,7 +12,17 @@ namespace Framework.Achievements
         public AchievementGame Game;
         public string CharacterId;
         public int Rank, SeatCount;
+        public int Rounds, RoundWins, AbilityUses, BondUses;
         public bool Ranked, FriendMatch, Rematch, FullHumanTable, WonFromLastPlace, CloseWin;
+    }
+
+    /// <summary>友人対戦の保存結果。演出からは保存を繰り返さない。</summary>
+    public struct FriendMatchSaveResult
+    {
+        public bool Saved, AlreadyRecorded;
+        public int Coins;
+        public long Balance;
+        public string Message;
     }
 
     /// <summary>オンライン専用の実績窓口。ローカル・CPU観戦・切断・未確定結果からは呼ばない。</summary>
@@ -36,6 +46,48 @@ namespace Framework.Achievements
             catch(Exception e){Debug.LogError("オンライン実績保存失敗: "+e);return false;}
         }
 
+        /// <summary>LAN/VPNの友人対戦を保存する。認証済みランク戦とは区別し、試合ID単位で一度だけ記録する。</summary>
+        public static FriendMatchSaveResult RecordFriendResult(AchievementOnlineResult result, int coins)
+        {
+            if(!Valid(result)||!result.FriendMatch||result.Ranked||coins<0||result.Rounds<1||result.Rounds>100||
+                result.RoundWins<0||result.RoundWins>result.Rounds||result.AbilityUses<0||result.BondUses<0||
+                !Guid.TryParseExact(result.VerifiedMatchId,"N",out _))
+                return new FriendMatchSaveResult { Message="通信結果が不正です。" };
+            var savedResult=new FriendMatchSaveResult();
+            var notices=new List<AchievementService.Notice>();
+            try
+            {
+                bool saved=CoinWallet.TryUpdate(state=>
+                {
+                    savedResult.Balance=state.Balance;
+                    if(!ApplyFriend(state,result,coins))
+                    { savedResult.Saved=true;savedResult.AlreadyRecorded=true;savedResult.Message="記録済み";return false; }
+                    AchievementService.Evaluate(state,AchievementService.Catalog,notices);
+                    savedResult.Balance=state.Balance;savedResult.Coins=coins;savedResult.Saved=true;
+                    return true;
+                });
+                if(saved)AchievementService.Publish(notices);
+                return savedResult;
+            }
+            catch(Exception e)
+            { Debug.LogError("友人対戦保存失敗: "+e); return new FriendMatchSaveResult { Message="オンライン戦績の保存に失敗しました。" }; }
+        }
+
+        /// <summary>ソロ戦績には加算せず、オンライン戦績・報酬を同一のES3トランザクションで確定する。</summary>
+        internal static bool ApplyFriend(CoinWallet.State state, AchievementOnlineResult result, int coins)
+        {
+            var ledger=state.Progress.Achievements;
+            string id="online:"+result.VerifiedMatchId;
+            // 成功時だけ履歴・コインが更新される。
+            if(state.Claims.Contains(id)||!Apply(ledger,result))return false;
+            state.Claims.Add(id);
+            state.Balance=checked(state.Balance+coins);
+            if(coins>0)
+                AchievementService.SetCounter(ledger,AchievementEvent.CoinsEarned,AchievementGame.Any,"",
+                    checked(AchievementService.ReadCounter(ledger,AchievementEvent.CoinsEarned,AchievementGame.Any,"")+coins));
+            return true;
+        }
+
         private static bool Valid(AchievementOnlineResult r) => r!=null&&!string.IsNullOrWhiteSpace(r.VerifiedMatchId)&&
             r.Game!=AchievementGame.Any&&Enum.IsDefined(typeof(AchievementGame),r.Game)&&r.SeatCount>=2&&r.Rank>=1&&r.Rank<=r.SeatCount;
 
@@ -54,6 +106,11 @@ namespace Framework.Achievements
             Feature("friend",result.FriendMatch);Feature("rematch",result.Rematch);
             Feature("fullHuman",result.FullHumanTable);Feature("comeback",won&&result.WonFromLastPlace);
             Feature("close",won&&result.CloseWin);
+            // 種類別の通信戦績。通常のRoundPlayed/AbilityUsedには混ぜない。
+            AchievementService.AddEvent(ledger,id+":rounds",game,AchievementEvent.OnlineFeature,ch,"rounds",result.Rounds);
+            AchievementService.AddEvent(ledger,id+":roundWins",game,AchievementEvent.OnlineFeature,ch,"roundWins",result.RoundWins);
+            AchievementService.AddEvent(ledger,id+":abilities",game,AchievementEvent.OnlineFeature,ch,"abilities",result.AbilityUses);
+            AchievementService.AddEvent(ledger,id+":bonds",game,AchievementEvent.OnlineFeature,ch,"bonds",result.BondUses);
             foreach(var scope in new[]{AchievementGame.Any,game})
             {
                 long n=won?AchievementService.ReadCounter(ledger,AchievementEvent.OnlineStreak,scope,"current")+1:0;

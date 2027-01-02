@@ -580,6 +580,7 @@ namespace Game.Cards.UI
             string suitFallback = Card.Suit == CardSuit.None ? string.Empty : Card.Suit.ToString().Substring(0, 1);
             string rankText = Card.IsJoker ? ResolveSymbol(cornerRank, "★", "JK") : Card.RankLabel;
 
+            if(cornerRank!=null)cornerRank.enableWordWrapping=false;
             SetLabel(cornerRank, showLabels ? rankText : string.Empty, color);
             SetLabel(cornerSuit, showLabels ? ResolveSymbol(cornerSuit, Card.SuitSymbol, suitFallback) : string.Empty, color);
             SetLabel(centerRank, showLabels ? Card.RankLabel : string.Empty, color);
